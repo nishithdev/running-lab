@@ -10,7 +10,7 @@ Endpoints
   POST /api/analyse  {"id", "segs": [[a, b], ...], "crop": {x,y,w,h} | null}
                      -> streamed lines of JSON: {"done": s, "total": s} ... then {"segs": [[{t, lm}, ...], ...]}
 """
-import base64, gzip, ipaddress, json, os, shutil, ssl, subprocess, sys, threading, time, uuid
+import base64, gzip, urllib.parse, ipaddress, json, os, shutil, ssl, subprocess, sys, threading, time, uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import multiprocessing as mp
@@ -28,6 +28,7 @@ try:
         VERSION = _f.read().strip()
 except OSError:
     VERSION = "unknown"
+KEEP_LIVE_VIDEOS = int(os.environ.get("KEEP_LIVE_VIDEOS") or 20)  # live-session replay videos kept
 KEEP_VIDEOS = int(os.environ.get("KEEP_VIDEOS") or 5)  # videos take space: keep the newest few
 sys.path.insert(0, ROOT)
 import store_db  # noqa: E402  SQLite database in engine/data/runninglab.db
@@ -411,6 +412,35 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if self.path.startswith("/api/live/replay/"):  # GET /api/live/replay/<session id>[/video]
+            rest = urllib.parse.unquote(self.path.split("/api/live/replay/", 1)[1].split("?")[0])
+            want_video = rest.endswith("/video")
+            sid = _clean_id(rest[:-6] if want_video else rest)
+            if want_video:
+                p = sid and store_db.live_video_path(sid)
+                if not p:
+                    return self._json({"error": "not found"}, 404)
+                self._file_override = p
+                f = self.send_head()
+                self._file_override = None
+                if f:
+                    try:
+                        self.copyfile(f, self.wfile)
+                    finally:
+                        f.close()
+                return
+            gz = sid and store_db.replay_get(sid)
+            if not gz:
+                return self._json({"error": "not found"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(gz)))
+            self.send_header("X-Has-Video", "1" if store_db.live_video_path(sid) else "0")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(gz)
+            return
         if self.path.startswith("/api/video/"):
             aid = _clean_id(self.path.split("/")[3].split("?")[0])
             p = aid and store_db.video_path(aid)
@@ -430,6 +460,37 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith("/api/") and not self._private_ok():
             return self._json({"error": "forbidden"}, 403)
+        if self.path.startswith("/api/live/replay/"):  # POST replay data (JSON, may be gzip) or /video (raw bytes)
+            rest = urllib.parse.unquote(self.path.split("/api/live/replay/", 1)[1].split("?")[0])
+            is_video = rest.endswith("/video")
+            sid = _clean_id(rest[:-6] if is_video else rest)
+            if not sid.startswith("live:"):
+                return self._json({"error": "bad id"}, 400)
+            if not is_video:
+                raw = self._body()
+                json.loads(raw)  # must be valid JSON
+                store_db.replay_put(sid, gzip.compress(raw, 6))
+                return self._json({"ok": True})
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > MAX_UPLOAD:
+                return self._json({"error": "bad size"}, 413)
+            ext = _clean_id(self.headers.get("X-Ext") or "mp4").lower()
+            dst = store_db.live_video_dest(sid, ext)
+            with open(dst + ".part", "wb") as f:
+                left = n
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 4 << 20))
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    left -= len(chunk)
+            if left > 0:
+                os.remove(dst + ".part")
+                return self._json({"error": "incomplete"}, 400)
+            os.replace(dst + ".part", dst)
+            store_db.replay_set_video(sid, dst)
+            store_db.prune_live_videos(KEEP_LIVE_VIDEOS)
+            return self._json({"ok": True})
         if self.path.startswith("/api/live/frame/"):  # newest small camera frame from a page running live cadence
             dev = _clean_id(self.path.split("/api/live/frame/", 1)[1].split("?")[0])
             n = int(self.headers.get("Content-Length") or 0)

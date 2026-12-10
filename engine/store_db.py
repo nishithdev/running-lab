@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS processing_stats(id TEXT PRIMARY KEY, at TEXT, file T
 CREATE TABLE IF NOT EXISTS live_sessions(id TEXT PRIMARY KEY, at TEXT, seconds INTEGER, steps INTEGER, avg_cadence REAL,
   target INTEGER, on_target_pct INTEGER, bounce_cm REAL, lean_deg REAL, kmh REAL, data TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS live_replays(id TEXT PRIMARY KEY, frames BLOB, video TEXT);
 CREATE TABLE IF NOT EXISTS analyses(aid TEXT PRIMARY KEY, saved TEXT, name TEXT, meta TEXT, frames BLOB, video TEXT);
 CREATE INDEX IF NOT EXISTS runs_date ON runs(date);
 CREATE INDEX IF NOT EXISTS live_at ON live_sessions(at);
@@ -93,6 +94,11 @@ def _delete(c, key):
         c.execute(f"DELETE FROM {t} WHERE {col} = ?", (key,))
     if key == "profile":
         c.execute("DELETE FROM settings WHERE key = 'profile'")
+    if key.startswith("live:"):  # a deleted live session takes its replay and video with it
+        p = live_video_path(key)
+        if p:
+            os.remove(p)
+        c.execute("DELETE FROM live_replays WHERE id = ?", (key,))
 
 
 def write(put, delete):
@@ -188,6 +194,51 @@ def prune_videos(keep):
         for a in with_vid[keep:]:
             os.remove(video_path(a))
             c.execute("UPDATE analyses SET video = NULL WHERE aid = ?", (a,))
+
+
+# ---------- live session replays: pose track and readings (gzip JSON) here, camera video as a file ----------
+def _live_file(sid):
+    return "live-" + "".join(ch if ch.isalnum() or ch in "-_." else "-" for ch in sid.removeprefix("live:"))
+
+
+def live_video_path(sid):
+    for ext in VIDEO_EXTS:
+        p = os.path.join(VID_DIR, f"{_live_file(sid)}.{ext}")
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def live_video_dest(sid, ext):
+    return os.path.join(VID_DIR, f"{_live_file(sid)}.{ext if ext in VIDEO_EXTS else 'mp4'}")
+
+
+def replay_put(sid, gz):
+    with LOCK, _con() as c:
+        c.execute("INSERT INTO live_replays(id, frames) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET frames = excluded.frames",
+                  (sid, gz))
+
+
+def replay_get(sid):
+    with _con() as c:
+        r = c.execute("SELECT frames FROM live_replays WHERE id = ?", (sid,)).fetchone()
+    return bytes(r[0]) if r and r[0] else None
+
+
+def replay_set_video(sid, path):
+    with LOCK, _con() as c:
+        c.execute("INSERT INTO live_replays(id, video) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET video = excluded.video",
+                  (sid, os.path.basename(path)))
+
+
+def prune_live_videos(keep):
+    """Keep the newest `keep` live-session videos; older replays keep their skeleton and readings."""
+    with LOCK, _con() as c:
+        ids = [r[0] for r in c.execute("SELECT id FROM live_replays ORDER BY id DESC")]
+        with_vid = [s for s in ids if live_video_path(s)]
+        for s in with_vid[keep:]:
+            os.remove(live_video_path(s))
+            c.execute("UPDATE live_replays SET video = NULL WHERE id = ?", (s,))
 
 
 # ---------- one-time move from the older JSON files ----------

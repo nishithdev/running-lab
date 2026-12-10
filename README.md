@@ -52,6 +52,13 @@ pose points and small camera frames to the Mac (kept in memory, never saved), wh
 session live; when you stop, the session is
 saved to the Mac's database.
 
+### Replaying live sessions
+
+Each live session records its camera video, skeleton and readings. When you stop, they are saved on the Mac
+(video in `engine/data/videos`, the rest in the database), and Past live sessions shows a Replay button that plays
+the video with the skeleton and the readings as they were. The newest 20 replay videos are kept
+(`KEEP_LIVE_VIDEOS` to change). Deleting a session deletes its replay.
+
 ### Your data: a database on the Mac
 
 When the page is opened from `run-local.command` (on the Mac, or on your phone over Wi-Fi), everything is stored
@@ -63,6 +70,7 @@ in one SQLite database on the Mac, `engine/data/runninglab.db`, and nothing is k
 | `form_results` | latest form-check result |
 | `processing_stats` | upload/processing speed, video info and metrics for every analysis |
 | `live_sessions` | live cadence sessions: time, steps, cadence, bounce, lean, speed |
+| `live_replays` | skeleton and per-second readings for replaying a live session (video is a file) |
 | `settings` | height, cadence target, live camera view |
 | `analyses` | saved analyses (summary and frames); their videos are files in `engine/data/videos` |
 

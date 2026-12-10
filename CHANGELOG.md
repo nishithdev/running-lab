@@ -3,6 +3,18 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.2.0 — 2026-12-10
+
+### Replay live sessions
+- Every live session started from the Mac app (on the Mac or a phone) now records a replay: the camera video
+  (about 1 Mbps), the skeleton 15 times a second and the readings every second.
+- On Stop, the replay goes to the Mac: video as a file in `engine/data/videos`, skeleton and readings in the
+  database (`live_replays` table). The newest 20 replay videos are kept (`KEEP_LIVE_VIDEOS`); older replays keep
+  the skeleton and readings.
+- Past live sessions have a Replay button: video with the skeleton drawn on top, and cadence, target, bounce,
+  lean, speed, steps and the cadence chart (with a playhead) following the video. Play, pause, seek, ½×/1×/2×.
+- Sessions recorded before 1.2.0 have no replay.
+
 ## 1.1.2 — 2026-12-10
 
 - Target cadence now accepts 100–220 steps per minute (it was 130–200, and anything outside silently became 170,

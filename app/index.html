@@ -70,6 +70,9 @@ pre,.scroll{overflow-x:auto}
 .livestats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 14px;font-size:14px;color:var(--mute)}.livestats b{display:block;font:700 26px "Barlow Condensed",Barlow,sans-serif;color:var(--ink)}
 .rshist{border-collapse:collapse;width:100%;font-size:14px}.rshist th,.rshist td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}.rshist th{color:var(--mute);font-weight:600}
 .speedline{margin:4px 0 12px;font-size:17px}.speedline b{font:700 24px "Barlow Condensed",Barlow,sans-serif}
+.rpbtn{padding:4px 10px;font-size:13px}
+.rphead{display:flex;justify-content:space-between;align-items:center;gap:12px}.rphead h3{margin:0}
+.rpctl{display:flex;gap:10px;align-items:center;margin-top:12px}.rpctl input{flex:1}
 .livesum{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px}
 .livegrid:fullscreen{padding:3vw;grid-template-columns:1fr 1fr;align-items:center}.livegrid:fullscreen .livenum{font-size:min(30vw,40vh)}
 .appfoot{padding-top:0;border-top:1px solid var(--line);padding-top:16px}.appfoot a{color:inherit}
@@ -218,6 +221,21 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     </div>
   </div>
   <div id="lSummary" class="livesum" hidden></div>
+  <div id="lReplay" class="livesum" hidden>
+    <div class="rphead"><h3 id="rpTitle">Replay</h3><button type="button" class="ghost" id="rpClose">Close</button></div>
+    <div class="livegrid">
+      <div class="livecam" id="rpCam"><video id="rpVid" playsinline muted preload="auto"></video><canvas id="rpCv" aria-hidden="true"></canvas></div>
+      <div class="livepanel">
+        <div class="livenum num" id="rpNum">–</div><div class="liveunit">steps per minute</div>
+        <div class="livestate" id="rpState"></div>
+        <div class="liveform" id="rpTiles"></div>
+        <svg id="rpSpark" class="livespark" aria-label="Cadence over the session"></svg>
+        <div class="livestats" id="rpStats"></div>
+      </div>
+    </div>
+    <div class="rpctl"><button type="button" id="rpPlay">Play</button><input type="range" id="rpSeek" min="0" max="1" step="0.1" value="0" aria-label="Position"><span class="small muted num" id="rpTime">0:00</span><select id="rpRate" aria-label="Speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+    <p class="small muted" id="rpNote"></p>
+  </div>
   <div id="lHistBox" hidden><h3>Past live sessions</h3><div id="lHist" class="small" style="overflow-x:auto"></div></div>
 </div></section>
 
@@ -297,7 +315,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.1.2</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.2.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -418,7 +436,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.1.2';
+const APP_VERSION='1.2.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1290,6 +1308,62 @@ function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lph').hidden=true;$('#lSt
 function liveMirrorOff(){if(!MIR.on)return;MIR.on=false;{const i=$('#lrimg');if(i.src.startsWith('blob:'))URL.revokeObjectURL(i.src);i.removeAttribute('src');i.hidden=true}$('#lRemote').hidden=true;$('#lph').hidden=false;$('#lStart').disabled=false;liveBox(16,9,true,false);
   $('#lcv').getContext('2d').clearRect(0,0,9999,9999);const n=$('#lnum');n.textContent='–';n.className='livenum num';$('#lstate').textContent='Press Start camera, then start running.';$('#lcue').textContent='';$('#lstats').innerHTML='';$('#lspark').innerHTML='';liveForm(NaN,NaN,false)}
 setInterval(liveMirrorPoll,250);
+// ---- recording and replay: the camera video (small, ~1 Mbps), the skeleton 15 times a second and the
+// readings every second are saved with the session on the Mac (video as a file, the rest in the database)
+function liveRecStart(){LIVE.track=[];LIVE.lastTrack=0;LIVE.rec=null;LIVE.recChunks=[];LIVE.W=$('#lvid').videoWidth;LIVE.H=$('#lvid').videoHeight;if(!ONMAC||!window.MediaRecorder)return;
+  const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch{return false}});
+  try{const r=new MediaRecorder(LIVE.stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:1e6});r.ondataavailable=e=>{if(e.data?.size)LIVE.recChunks.push(e.data)};
+    r.start(1000);LIVE.rec=r;LIVE.recT0=(performance.now()-LIVE.t0)/1000}catch(e){console.warn('recording off',e)}}
+function liveRecStop(){const r=LIVE.rec;if(!r||r.state==='inactive')return Promise.resolve(null);
+  return new Promise(res=>{r.onstop=()=>{const type=r.mimeType||LIVE.recChunks[0]?.type||'video/webm';res(LIVE.recChunks.length?new Blob(LIVE.recChunks,{type}):null)};try{r.stop()}catch{res(null)}})}
+async function gzBody(s){if(!window.CompressionStream)return{body:s,headers:{}};const b=await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).blob();return{body:b,headers:{'Content-Encoding':'gzip'}}}
+async function liveReplaySave(sess,recDone){const note=()=>$('#lSaveNote'),v=$('#lvid');
+  const data={v:1,W:LIVE.W||v.videoWidth,H:LIVE.H||v.videoHeight,mirror:!!LIVE.mirror,recT0:LIVE.recT0||0,heightCm:heightCm(),
+    track:LIVE.track,secs:LIVE.secs.map(s=>({t:+s.t.toFixed(2),c:+s.c.toFixed(1),T:s.T,osc:isFinite(s.osc)?+s.osc.toFixed(1):null,lean:isFinite(s.lean)?+s.lean.toFixed(1):null,kmh:isFinite(s.kmh)?+s.kmh.toFixed(2):null,steps:s.steps,view:s.view}))};
+  try{const g=await gzBody(JSON.stringify(data));const r=await fetch('api/live/replay/'+encodeURIComponent(sess.id),{method:'POST',headers:{'Content-Type':'application/json',...g.headers},body:g.body});if(!r.ok)throw 0}
+  catch{if(note())note().textContent='The replay could not be saved to the Mac.';return}
+  const blob=await recDone;if(!blob){if(note())note().textContent='Replay saved (skeleton and readings; this browser could not record video).';return}
+  if(note())note().textContent=`Saving the replay video to the Mac (${(blob.size/1e6).toFixed(1)} MB)…`;
+  try{const r=await fetch('api/live/replay/'+encodeURIComponent(sess.id)+'/video',{method:'POST',headers:{'Content-Type':blob.type,'X-Ext':/mp4/.test(blob.type)?'mp4':'webm'},body:blob});if(!r.ok)throw 0;
+    if(note())note().textContent='Replay saved with video. Find it under Past live sessions.'}
+  catch{if(note())note().textContent='Replay saved without video (the video upload failed).'}}
+const RP={};
+async function replayOpen(id){const s=liveLoad().find(x=>x.id===id);if(!s)return;replayClose();
+  const box=$('#lReplay');box.hidden=false;$('#rpTitle').textContent='Replay · '+new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});$('#rpNote').textContent='Loading…';
+  let r;try{r=await fetch('api/live/replay/'+encodeURIComponent(id),{cache:'no-store'});if(!r.ok)throw 0}catch{$('#rpNote').textContent='No replay was saved for this session.';return}
+  const D=await r.json(),vid=$('#rpVid'),hasV=r.headers.get('X-Has-Video')==='1';
+  Object.assign(RP,{id,D,s,hasV,t:0,playing:false,dur:Math.max(s.durS||0,D.secs.at(-1)?.t||0,D.track.at(-1)?.[0]||0),last:0});
+  const cam=$('#rpCam');cam.style.aspectRatio=D.W&&D.H?D.W+'/'+D.H:'16/9';cam.classList.toggle('nomirror',!D.mirror);cam.classList.toggle('remote',!hasV);
+  $('#rpSeek').max=RP.dur.toFixed(1);$('#rpSeek').value=0;
+  if(hasV){vid.hidden=false;vid.src='api/live/replay/'+encodeURIComponent(id)+'/video';vid.onended=()=>replayPause()}else{vid.hidden=true;vid.removeAttribute('src')}
+  $('#rpNote').textContent=hasV?'':'No video for this session (older videos are removed to save space, or the browser could not record); the skeleton and readings replay.';
+  replayRender(0);box.scrollIntoView({behavior:'smooth',block:'start'})}
+function replayClose(){replayPause();const v=$('#rpVid');v.pause();v.removeAttribute('src');v.load?.();$('#lReplay').hidden=true;RP.id=null}
+const rpClock=()=>RP.hasV?$('#rpVid').currentTime+(RP.D.recT0||0):RP.t;
+function replayPlay(){if(!RP.id)return;RP.playing=true;$('#rpPlay').textContent='Pause';const rate=+$('#rpRate').value;
+  if(RP.hasV){const v=$('#rpVid');v.playbackRate=rate;if(rpClock()>=RP.dur-.2)v.currentTime=0;v.play().catch(()=>{})}else if(RP.t>=RP.dur-.2)RP.t=0;
+  RP.last=performance.now();cancelAnimationFrame(RP.raf);const step=now=>{if(!RP.playing)return;if(!RP.hasV){RP.t+=(now-RP.last)/1000*+$('#rpRate').value;if(RP.t>=RP.dur){RP.t=RP.dur;replayPause()}}RP.last=now;replayRender(rpClock());RP.raf=requestAnimationFrame(step)};RP.raf=requestAnimationFrame(step)}
+function replayPause(){RP.playing=false;cancelAnimationFrame(RP.raf);$('#rpPlay').textContent='Play';if(RP.hasV)$('#rpVid').pause()}
+function replaySeek(t){if(!RP.id)return;t=Math.max(0,Math.min(RP.dur,t));if(RP.hasV)$('#rpVid').currentTime=Math.max(0,t-(RP.D.recT0||0));else RP.t=t;replayRender(t)}
+function replayRender(t){const D=RP.D;if(!D)return;
+  // skeleton: nearest recorded pose (within 0.25 s)
+  const T=D.track;let lo=0,hi=T.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m][0]<=t)lo=m;else hi=m-1}
+  const f=T.length&&Math.abs(T[lo][0]-t)<.25?T[lo]:null,lm=f?Array.from({length:33},(_,i)=>({x:f[1+2*i],y:f[2+2*i]})):null;
+  let s=null;for(const x of D.secs){if(x.t<=t)s=x;else break}if(s&&t-s.t>2.5)s=null;
+  const n=$('#rpNum');n.className='livenum num';
+  if(s){n.textContent=Math.round(s.c);const d=Math.round(s.c)-s.T;n.classList.add(d>=-2?'ok':d>=-8?'low':'vlow');$('#rpState').textContent=d>=-2?(d>8?'Above target':'On target')+' (target '+s.T+')':`${-d} below target ${s.T}`}
+  else{n.textContent='–';$('#rpState').textContent=t<(D.secs[0]?.t??0)?'Counting steps…':'No reading here'}
+  const side=s?.view==='side';
+  $('#rpTiles').innerHTML=`<div class="${s&&s.osc!=null?oscLvl(s.osc):''}"><b>${s&&s.osc!=null?s.osc.toFixed(1)+' cm':'–'}</b>bounce</div><div class="${side&&s.lean!=null?leanLvl(s.lean):''}"><b>${side&&s.lean!=null?Math.round(s.lean)+'°':'–'}</b>body lean</div><div><b>${side&&s.kmh!=null?spdTxt(s.kmh):'–'}</b>${side&&s.kmh!=null?paceTxt(s.kmh):'speed'}</div>`;
+  $('#rpStats').innerHTML=`<div><b>${fmt(t)}</b>time</div><div><b>${(s?.steps??0).toLocaleString()}</b>steps</div><div><b>${Math.round(RP.s.avg)}</b>session avg</div><div><b>${RP.s.onPct}%</b>on target</div>`;
+  if(lm||RP.lastDrawn){const W=D.W||640,H=D.H||480;liveDraw(lm,W,H,$('#rpCv'),{view:s?.view,lean:s?.lean,num:n});RP.lastDrawn=!!lm}
+  {const svg=$('#rpSpark'),W=svg.clientWidth||300,Hh=90,S=D.secs;if(S.length){const Tg=S.at(-1).T,lo2=Math.min(Tg-15,...S.map(x=>x.c)),hi2=Math.max(Tg+10,...S.map(x=>x.c)),X=x=>x/RP.dur*(W-4)+2,Y=c=>Hh-4-(c-lo2)/(hi2-lo2)*(Hh-8);
+    svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(Tg)}" y2="${Y(Tg)}" stroke="${BLUE}" stroke-dasharray="4 4" opacity=".8"/><path d="${S.map((x,i)=>(i?'L':'M')+X(x.t).toFixed(1)+' '+Y(x.c).toFixed(1)).join('')}" fill="none" stroke="currentColor" stroke-width="2"/><line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${Hh}" stroke="${RED}" stroke-width="1.5"/>`}}
+  if(document.activeElement!==$('#rpSeek'))$('#rpSeek').value=t.toFixed(1);$('#rpTime').textContent=fmt(t)+' / '+fmt(RP.dur)}
+$('#lHist').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(b)replayOpen(b.dataset.replay)});
+$('#rpClose').addEventListener('click',replayClose);$('#rpPlay').addEventListener('click',()=>RP.playing?replayPause():replayPlay());
+$('#rpSeek').addEventListener('input',e=>replaySeek(+e.target.value));$('#rpRate').addEventListener('change',()=>{if(RP.hasV)$('#rpVid').playbackRate=+$('#rpRate').value});
+$('#rpVid').addEventListener('seeked',()=>{if(!RP.playing)replayRender(rpClock())});
 function liveTarget(){const v=+$('#lTarget').value;return v>=100&&v<=220?v:170}
 async function liveModel(){if(LIVE.lm)return LIVE.lm;await loadModel();status('');
   const{fs,PoseLandmarker}=VISION,o=d=>({baseOptions:{modelAssetBuffer:MODEL_BUF,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
@@ -1307,24 +1381,25 @@ async function liveStart(){if(LIVE.on)return;const st=$('#lstate');
   Object.assign(LIVE,{on:true,steps:0,stepT:null,counting:false,autoSide:false,view:null,buf:[],est:[],oscE:[],leanE:[],kmhE:[],lean:NaN,secs:[],cad:NaN,t0:performance.now(),lastCalc:0});
   $('#lStop').hidden=false;$('#lStop2').hidden=false;$('#lFull').disabled=false;$('#lStart').hidden=true;if(PHONE)$('#lStop2').scrollIntoView({block:'start',behavior:'smooth'});st.textContent='Start running: cadence shows after about 5 seconds.';
   try{LIVE.wake=await navigator.wakeLock?.request('screen')}catch{}
-  metroStart();LIVE.pend={};clearInterval(LIVE.shareT);if(ONMAC)LIVE.shareT=setInterval(liveShareTick,200);liveMirrorOff();liveLoop()}
+  liveRecStart();metroStart();LIVE.pend={};clearInterval(LIVE.shareT);if(ONMAC)LIVE.shareT=setInterval(liveShareTick,200);liveMirrorOff();liveLoop()}
 function liveLoop(){const v=$('#lvid');if(!LIVE.on)return;
   const go=()=>{if(!LIVE.on)return;liveFrame();if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)};
   if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)}
 function liveFrame(){const v=$('#lvid');if(!v.videoWidth)return;let ts=Math.round(performance.now());if(ts<=LIVE.lastTs)ts=LIVE.lastTs+1;LIVE.lastTs=ts;
   let lm=null;try{lm=LIVE.lm.detectForVideo(v,ts).landmarks?.[0]||null}catch(e){console.warn(e)}
   const t=ts/1000;LIVE.buf.push({t,lm});while(LIVE.buf.length&&LIVE.buf[0].t<t-10)LIVE.buf.shift();
+  if(lm&&LIVE.track&&ts-LIVE.lastTrack>=66){LIVE.lastTrack=ts;const r=[+((ts-LIVE.t0)/1000).toFixed(2)];for(let i=0;i<33;i++)r.push(+lm[i].x.toFixed(3),+lm[i].y.toFixed(3));LIVE.track.push(r)}
   liveDraw(lm);if(LIVE.pend)LIVE.pend.lm=lm?lm.slice(0,33).map(p=>[+p.x.toFixed(3),+p.y.toFixed(3)]):null;if(t-LIVE.lastCalc>=1){LIVE.lastCalc=t;liveCalc(t)}}
-function liveDraw(lm,W=$('#lvid').videoWidth,H=$('#lvid').videoHeight){const c=$('#lcv');if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+function liveDraw(lm,W=$('#lvid').videoWidth,H=$('#lvid').videoHeight,c=$('#lcv'),O={view:LIVE.view,lean:LIVE.lean,num:$('#lnum')}){if(c.width!==W||c.height!==H){c.width=W;c.height=H}
   const x=c.getContext('2d');x.clearRect(0,0,W,H);if(!lm)return;const P=i=>[lm[i].x*W,lm[i].y*H],lw=Math.max(3,W/220);
   x.lineWidth=lw;x.lineCap='round';x.strokeStyle='rgba(255,255,255,.95)';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=4;
   EDGES.forEach(([a,b])=>{x.beginPath();x.moveTo(...P(a));x.lineTo(...P(b));x.stroke()});
   x.fillStyle='#fff';[11,12,23,24,25,26,27,28].forEach(i=>{const[a,b]=P(i);x.beginPath();x.arc(a,b,lw*1.4,0,7);x.fill()});
   {const S=[(lm[11].x+lm[12].x)/2*W,(lm[11].y+lm[12].y)/2*H],Hh=[(lm[23].x+lm[24].x)/2*W,(lm[23].y+lm[24].y)/2*H];
-   if(LIVE.view==='side'&&isFinite(LIVE.lean)){const lv=leanLvl(LIVE.lean);x.strokeStyle=lv==='ok'?BLUE:lv==='mid'?'#ffb020':RED;x.lineWidth=lw*1.6;x.beginPath();x.moveTo(...Hh);x.lineTo(...S);x.stroke();
+   if(O.view==='side'&&isFinite(O.lean)){const lv=leanLvl(O.lean);x.strokeStyle=lv==='ok'?BLUE:lv==='mid'?'#ffb020':RED;x.lineWidth=lw*1.6;x.beginPath();x.moveTo(...Hh);x.lineTo(...S);x.stroke();
      x.setLineDash([lw*2,lw*2]);x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=lw*.7;x.beginPath();x.moveTo(...Hh);x.lineTo(Hh[0],S[1]);x.stroke();x.setLineDash([])}
    x.fillStyle='#fff';x.beginPath();x.arc(...Hh,lw*2.2,0,7);x.fill()}
-  const col=$('#lnum').classList.contains('ok')?BLUE:$('#lnum').classList.contains('vlow')?RED:'#ffb020';x.fillStyle=col;[27,28].forEach(i=>{const[a,b]=P(i);x.beginPath();x.arc(a,b,lw*3,0,7);x.fill()})}
+  const col=O.num.classList.contains('ok')?BLUE:O.num.classList.contains('vlow')?RED:'#ffb020';x.fillStyle=col;[27,28].forEach(i=>{const[a,b]=P(i);x.beginPath();x.arc(a,b,lw*3,0,7);x.fill()})}
 function liveCadence(t){LIVE.view=liveView();const B=LIVE.buf,G=[];let j=0;if(!B.length||B[0].t>t-7.5)return{c:NaN,seen:1,warm:true};
   for(let s=t-8;s<=t;s+=1/30){while(j+1<B.length&&B[j+1].t<=s)j++;const a=B[j],b=B[j+1],f=b&&Math.abs(b.t-s)<Math.abs(a.t-s)?b:a;G.push({t:s,lm:f&&Math.abs(f.t-s)<.12?f.lm:null})}
   const seen=G.filter(f=>f.lm).length/G.length;if(seen<.6)return{c:NaN,seen};
@@ -1361,7 +1436,7 @@ function liveCalc(t){const{c,seen,warm,osc,lean,kmh}=liveCadence(t),T=liveTarget
   n.classList.remove('ok','low','vlow');
   if(isFinite(show)){n.textContent=Math.round(show);const d=Math.round(show)-T;n.classList.add(d>=-2?'ok':d>=-8?'low':'vlow');
     st.textContent=d>=-2?(d>8?'Above target: fine if it feels easy':'On target'):`${Math.round(-d)} below target: quicker, shorter steps`;
-    LIVE.secs.push({t:(performance.now()-LIVE.t0)/1000,c:show,T,osc:oscS,lean:leanS,kmh:kmhS})}
+    LIVE.secs.push({t:(performance.now()-LIVE.t0)/1000,c:show,T,osc:oscS,lean:leanS,kmh:kmhS,steps:Math.round(LIVE.steps||0),view:LIVE.view})}
   else{n.textContent='–';st.textContent=warm?'Counting your steps…':seen<.6?'Step into view: hips and feet need to be visible':'Start running…'}
   liveStats();liveSpark();
   if(LIVE.pend){const tile=id=>{const e=$(id);return[e.className,e.innerHTML]};Object.assign(LIVE.pend,{name:DEVNAME,W:$('#lvid').videoWidth,H:$('#lvid').videoHeight,mirror:!!LIVE.mirror,view:LIVE.view,lean:LIVE.lean,T,
@@ -1385,7 +1460,7 @@ function metroTick(){const A=LIVE.audio;if(!A||!LIVE.on)return;const mode=$('#lM
     LIVE.next+=60/T}}
 function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');clearInterval(LIVE.shareT);if(ONMAC)fetch('api/live/now',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:DEV,end:true}),keepalive:true}).catch(()=>{});
   if(LIVE.rvfc&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(LIVE.rvfc);cancelAnimationFrame(LIVE.raf);clearInterval(LIVE.tick);
-  LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
+  const recDone=liveRecStop();LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
   try{LIVE.wake?.release()}catch{}LIVE.wake=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   $('#lStop').hidden=true;$('#lStop2').hidden=true;$('#lStart').hidden=false;$('#lStart').disabled=false;$('#lFull').disabled=true;
   const s=liveStats(),S=LIVE.secs,box=$('#lSummary');$('#lnum').textContent='–';$('#lnum').classList.remove('ok','low','vlow');$('#lstate').textContent='Stopped.';liveForm(NaN,NaN,false);
@@ -1393,11 +1468,13 @@ function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');clearInt
   const runS=S.length,sess={id:'live:'+new Date().toISOString(),when:new Date().toISOString(),date:undefined,durS:Math.round(s.dur),runS,avg:+s.avg.toFixed(1),onPct:Math.round(s.on*100),target:s.T,
     steps:Math.round(LIVE.steps||0),bounce:isFinite(s.oscA)?+s.oscA.toFixed(1):null,kmh:isFinite(s.kmhA)?+s.kmhA.toFixed(1):null,lean:isFinite(s.leanA)?Math.round(s.leanA):null,view:LIVE.view||$('#lView').value,min:Math.round(Math.min(...S.map(x=>x.c))),max:Math.round(Math.max(...S.map(x=>x.c))),
     first:+(S.slice(0,Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1),last:+(S.slice(-Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1)};
+  if(ONMAC&&LIVE.track?.length)sess.replay=true;
   delete sess.date;const all=liveLoad();all.push(sess);kvSet('runlab.live',ONMAC?all:all.slice(-100));storePush({[sess.id]:{kind:'live',...sess}});liveHistShow();
-  box.hidden=false;box.innerHTML=`<h3>Session saved</h3><p>${fmt(sess.durS)} · ${sess.steps.toLocaleString()} steps · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm${sess.bounce!=null?' · bounce '+sess.bounce+' cm':''}${sess.lean!=null?' · lean '+sess.lean+'°':''}${sess.kmh!=null?' · about '+spdTxt(sess.kmh)+' ('+paceTxt(sess.kmh)+')':''}.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
+  if(sess.replay)liveReplaySave(sess,recDone);
+  box.hidden=false;box.innerHTML=`<h3>Session saved</h3><p id="lSaveNote" class="small muted"></p><p>${fmt(sess.durS)} · ${sess.steps.toLocaleString()} steps · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm${sess.bounce!=null?' · bounce '+sess.bounce+' cm':''}${sess.lean!=null?' · lean '+sess.lean+'°':''}${sess.kmh!=null?' · about '+spdTxt(sess.kmh)+' ('+paceTxt(sess.kmh)+')':''}.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
   $('#lLog').onclick=()=>{$('#fType').value='treadmill';$('#fDate').value=today();$('#fMin').value=(sess.durS/60).toFixed(1);if(sess.kmh!=null)$('#fDist').value=mi(sess.kmh*sess.durS/3600).toFixed(2);$('#fNote').value=`Live cadence ${Math.round(sess.avg)} spm, ${sess.steps.toLocaleString()} steps (target ${sess.target}, ${sess.onPct}% on target)${sess.bounce!=null?', bounce '+sess.bounce+' cm':''}${sess.lean!=null?', lean '+sess.lean+'°':''}`;location.hash='#log';setTimeout(()=>$('#fDist').focus(),50)}}
 function liveHistShow(){const L=liveLoad().slice().reverse().slice(0,20);$('#lHistBox').hidden=!L.length;
-  $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Steps</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th><th>Bounce</th><th>Lean</th><th>Speed</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${fmt(s.durS)}</td><td>${s.steps!=null?s.steps.toLocaleString():'–'}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td><td>${s.bounce!=null?s.bounce+' cm':'–'}</td><td>${s.lean!=null?s.lean+'°':'–'}</td><td>${s.kmh!=null?spdTxt(s.kmh)+' · '+paceTxt(s.kmh):'–'}</td></tr>`).join('')}</tbody></table>`:''}
+  $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Steps</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th><th>Bounce</th><th>Lean</th><th>Speed</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${fmt(s.durS)}</td><td>${s.steps!=null?s.steps.toLocaleString():'–'}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td><td>${s.bounce!=null?s.bounce+' cm':'–'}</td><td>${s.lean!=null?s.lean+'°':'–'}</td><td>${s.kmh!=null?spdTxt(s.kmh)+' · '+paceTxt(s.kmh):'–'}</td><td>${s.replay&&ONMAC?`<button type="button" class="ghost rpbtn" data-replay="${esc(s.id)}">Replay</button>`:''}</td></tr>`).join('')}</tbody></table>`:''}
 $('#lStart').addEventListener('click',liveStart);$('#lStop').addEventListener('click',liveStop);$('#lStop2').addEventListener('click',liveStop);
 $('#lFull').addEventListener('click',()=>{const g=$('#lGrid');(document.fullscreenElement?document.exitFullscreen():g.requestFullscreen?.())?.catch?.(()=>{})});
 $('#lTarget').addEventListener('change',()=>{const i=$('#lTarget'),v=+i.value;if(!(v>=100&&v<=220)){i.setCustomValidity('Use 100 to 220 steps per minute');i.reportValidity();return}i.setCustomValidity('');kvSet('runlab.target',liveTarget());pushProfile();if(LIVE.on)liveSpark()});
