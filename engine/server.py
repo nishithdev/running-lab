@@ -28,7 +28,7 @@ _img_opts = None
 _gpu = True
 
 
-def _init(counter=None, gpu_procs=3):
+def _init(counter=None, gpu_procs=3, gpu_ok=None, ready=None):
     """The first gpu_procs worker processes use the GPU (Metal), the rest the CPU: more than 3 processes
     on the GPU slows it down, but extra CPU processes add throughput alongside it."""
     global _opts, _img_opts, _gpu
@@ -51,6 +51,10 @@ def _init(counter=None, gpu_procs=3):
             lm.close()
             _opts = o
             _img_opts = vision.PoseLandmarkerOptions(base_options=o.base_options, running_mode=vision.RunningMode.IMAGE, num_poses=1)
+            for v, inc in ((gpu_ok, _gpu), (ready, True)):
+                if v is not None and inc:
+                    with v.get_lock():
+                        v.value += 1
             return
         except Exception:
             continue
@@ -58,6 +62,7 @@ def _init(counter=None, gpu_procs=3):
 
 
 def _delegate(_=0):
+    time.sleep(0.3)  # hold each worker briefly so every process in the pool gets started and reports
     return "GPU" if _gpu else "CPU"
 
 
@@ -398,9 +403,15 @@ def main():
         _ensure_model()
         MANAGER = mp.get_context("spawn").Manager()
         ctx = mp.get_context("spawn")
-        POOL = ProcessPoolExecutor(NPROC, mp_context=ctx, initializer=_init, initargs=(ctx.Value("i", 0), GPU_PROCS))
-        DELEG = sorted(set(POOL.map(_delegate, range(NPROC * 2))))  # start the workers now so the first analysis is quick
-        ENGINE = "+".join(DELEG)
+        gpu_ok, ready = ctx.Value("i", 0), ctx.Value("i", 0)
+        POOL = ProcessPoolExecutor(NPROC, mp_context=ctx, initializer=_init, initargs=(ctx.Value("i", 0), GPU_PROCS, gpu_ok, ready))
+        futs = [POOL.submit(_delegate) for _ in range(NPROC)]  # start every worker now so the first analysis is quick
+        [f.result() for f in futs]
+        t_end = time.time() + 60
+        while ready.value < NPROC and time.time() < t_end:
+            time.sleep(0.2)
+        n_gpu = gpu_ok.value
+        ENGINE = " + ".join(s for s in (f"{n_gpu} GPU" if n_gpu else "", f"{ready.value - n_gpu} CPU" if ready.value > n_gpu else "") if s)
     except Exception as e:
         print("  Mac engine off (" + str(e) + "); the page will analyse in the browser.")
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
