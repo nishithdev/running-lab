@@ -58,15 +58,17 @@ pre,.scroll{overflow-x:auto}
 @media (max-width:760px){.livegrid{grid-template-columns:1fr}}
 .livecam{position:relative;background:#f1efed;border-radius:12px;overflow:hidden;aspect-ratio:16/9;transform:scaleX(-1)}
 .livecam video,.livecam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.liveph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);transform:scaleX(-1)}
+.liveph[hidden]{display:none}.liveph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);transform:scaleX(-1)}
 .livepanel{text-align:center;padding:8px}
 .livenum{font-size:clamp(96px,14vw,200px);line-height:.9;font-variant-numeric:tabular-nums;color:var(--ink);transition:color .3s}
 .livenum.ok{color:var(--blue)}.livenum.low{color:var(--warn)}.livenum.vlow{color:var(--red)}
 .liveunit{font-size:18px;color:var(--mute);margin-top:4px}
 .livestate{font-size:20px;font-weight:600;margin:12px 0 8px;min-height:1.6em}
+.liveform{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:6px 0 4px}.liveform div{border:1px solid var(--line);border-radius:10px;padding:8px 6px;font-size:14px;color:var(--mute)}.liveform b{display:block;font:700 36px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--ink);margin-bottom:2px}.liveform .ok b{color:var(--blue)}.liveform .mid b{color:var(--warn)}.liveform .hi b{color:var(--red)}.livecue{min-height:1.5em;margin-bottom:6px;color:var(--ink)}
 .livespark{width:100%;height:90px;display:block;color:var(--ink)}
 .livestats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px;font-size:14px;color:var(--mute)}.livestats b{display:block;font:700 26px "Barlow Condensed",Barlow,sans-serif;color:var(--ink)}
 .rshist{border-collapse:collapse;width:100%;font-size:14px}.rshist th,.rshist td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}.rshist th{color:var(--mute);font-weight:600}
+.speedline{margin:4px 0 12px;font-size:17px}.speedline b{font:700 24px "Barlow Condensed",Barlow,sans-serif}
 .livesum{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px}
 .livegrid:fullscreen{padding:3vw;grid-template-columns:1fr 1fr;align-items:center}.livegrid:fullscreen .livenum{font-size:min(30vw,40vh)}
 .savedbox{margin-top:14px}.savedbox h3{margin:0 0 6px;font-size:17px}.savedrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.savedrow b{font-weight:600}.savedrow .sp{flex:1;min-width:180px}.savedrow button{padding:4px 12px}.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9d5b;margin-right:6px;vertical-align:middle}.rstats{margin-top:10px;font-size:14px}.rstats summary{cursor:pointer;font-weight:600}.rstats table{border-collapse:collapse;margin-top:6px;width:100%}.rstats td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.rstats td:first-child{color:#6b6460;white-space:nowrap;width:40%}#rsHist table{border-collapse:collapse;white-space:nowrap}#rsHist th,#rsHist td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
@@ -158,6 +160,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
       <p class="muted">Runs a pose model in your browser; the video never leaves your device. Long videos are fine: by default every frame of the whole video is processed, and your scores come from the part where you are running, so set-up and cool-down don't skew them. You also get how your form changes from start to end of the run. Whole body in frame, camera at hip height, steady. Side view for cadence, overstride, lean, foot strike; back or front view for hip drop, knee collapse, arm crossover.</p>
       <div class="row">
         <label>Camera view<select id="view"><option value="side">Side (left or right)</option><option value="back">From behind</option><option value="front">From the front</option></select></label>
+        <label>Your height (for speed)<input type="text" class="hgt" placeholder="e.g. 5'11 or 180 cm" autocomplete="off"></label>
         <label>Session<select id="vType"><option>Treadmill</option><option>Outdoor run</option><option>Jog</option></select></label>
         <label>Analysis<select id="amode"><option value="all" selected>Whole video, every frame</option><option value="whole">Running part only (skip set-up)</option><option value="quick">Quick: 3 × 20 s samples</option></select></label>
         <label class="macopt" id="macOpt" hidden><input type="checkbox" id="useMac" checked> Use this Mac's engine (about 3× faster). Your video is sent to the Mac running Running Lab, over your Wi-Fi when you use a phone, and is deleted when that server stops. It never goes to the internet.</label>
@@ -189,6 +192,8 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <h2>Live cadence</h2>
   <p class="muted">Uses this computer's camera to count your steps while you run, with a metronome at your target. Nothing is recorded or sent anywhere. Put the laptop on the treadmill console facing you, or to your side; it works from the front, side or behind as long as it can see your hips and feet.</p>
   <div class="row liverow">
+    <label>Camera view<select id="lView"><option value="front">Front (laptop on the console)</option><option value="side">Side (shows body lean)</option><option value="back">From behind</option></select></label>
+    <label>Your height<input type="text" class="hgt" placeholder="e.g. 5'11 or 180 cm" autocomplete="off"></label>
     <label>Target cadence<input type="number" id="lTarget" min="130" max="200" step="1" value="170" inputmode="numeric"></label>
     <label>Metronome<select id="lMetro"><option value="always">Always on</option><option value="low" selected>Only when below target</option><option value="off">Off</option></select></label>
     <label>Volume<input type="range" id="lVol" min="0" max="1" step="0.05" value="0.6"></label>
@@ -201,6 +206,8 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
       <div class="livenum num" id="lnum" aria-live="off">–</div>
       <div class="liveunit">steps per minute</div>
       <div class="livestate" id="lstate" aria-live="polite">Press Start camera, then start running.</div>
+      <div class="liveform"><div id="lOsc"><b>–</b>bounce</div><div id="lLean"><b>–</b>body lean</div><div id="lSpd"><b>–</b>speed</div></div>
+      <div class="livecue small" id="lcue" aria-live="polite"></div>
       <svg id="lspark" class="livespark" aria-label="Cadence over this session"></svg>
       <div class="livestats" id="lstats"></div>
       <button type="button" class="ghost" id="lStop" hidden>Stop and save</button>
@@ -299,7 +306,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 $('#fDate').value=today();
-const fmtPace=p=>!isFinite(p)||p<=0?'–':Math.floor(p)+':'+String(Math.round((p%1)*60)).padStart(2,'0');
+const fmtPace=p=>{if(!isFinite(p)||p<=0)return'–';const s=Math.round(p*60);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const fmtMin=m=>m>=60?Math.floor(m/60)+'h '+Math.round(m%60)+'m':Math.round(m)+' min';
 
 // sample data relative to today, shown until first real entry
@@ -375,9 +382,10 @@ async function storeOK(){if(STORE!==null)return STORE;STORE=false;if(!/^https?:$
   try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('api/store/rev',{cache:'no-store',signal:c.signal});if(r.ok)STORE={rev:-1}}catch{}return STORE}
 async function storePush(put,del){if(!await storeOK())return;try{const r=await fetch('api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({put:put||{},del:del||[]})});const j=await r.json();STORE.rev=j.rev}catch{}}
 async function storePull(first){let st;try{st=await (await fetch('api/store',{cache:'no-store'})).json()}catch{return}STORE.rev=st.rev;const docs=st.docs||{},rs=[],stats=[];let g=null;
-  const lives=[];for(const v of Object.values(docs)){if(v.kind==='gait')g=v;else if(v.kind==='stat')stats.push(v);else if(v.kind==='live')lives.push(v);else if(v.date)rs.push(v)}
+  const lives=[];for(const v of Object.values(docs)){if(v.kind==='gait')g=v;else if(v.kind==='stat')stats.push(v);else if(v.kind==='live')lives.push(v);else if(v.kind==='profile'){if(v.heightCm!==heightCm())setHeight(v.heightCm,false)}else if(v.date)rs.push(v)}
   {const mine=liveLoad(),ids=new Set(lives.map(s=>s.id)),put={};if(first)mine.filter(s=>!ids.has(s.id)).forEach(s=>{put[s.id]={kind:'live',...s};lives.push(s)});if(Object.keys(put).length)storePush(put);
     localStorage.setItem('runlab.live',JSON.stringify(lives.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1).slice(-100)));liveHistShow()}
+  if(first&&!docs.profile&&heightCm())storePush({profile:{kind:'profile',heightCm:heightCm()}});
   if(first&&!localStorage.getItem('runlab.synced')){ // first time this device connects: send what only it has
     const ids=new Set(rs.map(r=>r.id)),sw=new Set(stats.map(s=>s.when)),put={};
     runs.filter(r=>!ids.has(r.id)).forEach(r=>{put[r.id]=r;rs.push(r)});
@@ -463,7 +471,7 @@ addEventListener('hashchange',route);
 // ---------- pose analysis ----------
 // IMAGE mode: every frame is detected on its own (no tracking lag), and the exact frame that was
 // analysed is painted on the canvas under the skeleton, so the two can never drift apart.
-let VISION=null,landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
+let VIEW_OVR=null,ASP_OVR=null,VISION=null,landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
 const vid=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d'),status=m=>$('#status').textContent=m,prog=p=>{p=Math.max(0,Math.min(1,p));$('#bar').style.width=(p*100)+'%';$('#pct').textContent=Math.floor(p*100)+'%'};
 // progress shown as a percentage per stage, plus an overall percentage next to the bar
 let STG={process:[0,1]},PSEG={off:0,len:1};
@@ -483,7 +491,7 @@ const RSROWS=[['when','When',v=>new Date(v).toLocaleString()],['name','File'],['
   ['scanS','Finding the run',(v,r)=>v+' s ('+r.scanSamples+' samples, '+r.scanRate+' /s, '+r.scanWhere+')'],['runRange','Running part found'],
   ['processS','Processing',(v,r)=>v+' s for '+fmt(r.processVideoS)+' of video'],['procFps','Processing speed',(v,r)=>v+' frames/s ('+r.realtimeX+'× real time)'],
   ['frames','Frames analysed'],['detected','Frames run through the model',(v,r)=>v+(r.frames&&v<r.frames?' ('+Math.round(v/r.frames*100)+'%; the rest filled in between)':'')],['trackedPct','Frames with you in view',v=>v+'%'],['crop','Crop to runner'],
-  ['totalS','Total time',v=>v+' s'],['cadence','Cadence',v=>v+' spm'],['over','Overstride',v=>v],['knee','Knee at landing',v=>v+'°'],['heel','Heel first',v=>Math.round(v*100)+'%'],['lean','Lean',v=>v+'°'],['oscCm','Bounce',v=>v+' cm']];
+  ['totalS','Total time',v=>v+' s'],['cadence','Cadence',v=>v+' spm'],['over','Overstride',v=>v],['knee','Knee at landing',v=>v+'°'],['heel','Heel first',v=>Math.round(v*100)+'%'],['lean','Lean',v=>v+'°'],['oscCm','Bounce',v=>v+' cm'],['kmh','Speed (estimated)',v=>v+' km/h ('+fmtPace(60/v)+' /km)']];
 function rsShow(){if(!RS)return;$('#rstats').hidden=false;$('#rsTab').innerHTML=RSROWS.filter(([k])=>RS[k]!=null&&RS[k]!=='').map(([k,l,f])=>`<tr><td>${l}</td><td>${esc(String(f?f(RS[k],RS):RS[k]))}</td></tr>`).join('');rsHistShow()}
 const rsLoad=()=>{try{return JSON.parse(localStorage.getItem('runlab.stats')||'[]')}catch{return[]}};
 function rsSave(){if(isSavedView())return;const a=rsLoad();a.push(RS);localStorage.setItem('runlab.stats',JSON.stringify(a.slice(-50)));storePush({['stat:'+RS.when]:{kind:'stat',...RS}})}
@@ -773,12 +781,12 @@ async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=t
   for(const m of mp.length===1?[]:per)if(m.dir){gait.dir=m.dir;break}
   if(per.length>=2)gait.parts=per.map(m=>Object.fromEntries(MKEYS.map(k=>[k,m[k]])));
   frames=all.flat();fps=fpsOf(all[0]);
-  gait.view=$('#view').value;gait.when=today();gait.session=$('#vType').value;gait.from=WIN.run&&WIN.all?WIN.run.a:WIN.a;
+  gait.view=$('#view').value;if(gait.view==='side'){const sp=speedOf(mp.flat(),vid.videoWidth,vid.videoHeight,heightCm());if(sp){gait.kmh=sp.kmh;gait.stepM=sp.ms/(gait.cadence/60);gait.heightCm=heightCm()}}gait.when=today();gait.session=$('#vType').value;gait.from=WIN.run&&WIN.all?WIN.run.a:WIN.a;
   issues=new Set(judge(gait).filter(f=>f.lvl!=='ok').map(f=>f.k));$('#fixChips').innerHTML=[...issues].map(k=>`<span>Fix: ${NAMES[k]}</span>`).join('');
   prog(1);const took=Math.round((performance.now()-t0)/1000);
   if(WIN.all)status('Done in '+took+' s: 100% of the video processed, '+fmt(WIN.b)+' ('+frames.length+' frames, '+seen+' with you in view). '+(WIN.run?'Scores are from your running, '+fmt(WIN.run.a)+'–'+fmt(WIN.run.b)+'; set-up and cool-down are shown in the replay but not scored. ':'')+'Press Replay to see what to fix, highlighted in red.');
   else status('Done in '+took+' s: '+seen+' of '+frames.length+' frames tracked ('+(plan.capture.length>1?plan.capture.length+' × 20 s across '+fmt(WIN.a)+'–'+fmt(WIN.b):fmt(WIN.a)+'–'+fmt(WIN.b))+'). Press Replay to see what to fix, highlighted in red.');
-  {rsOff('total');RS.trackedPct=r1(seen/frames.length*100,0);RS.runRange=WIN.run?fmt(WIN.run.a)+'–'+fmt(WIN.run.b):fmt(WIN.a)+'–'+fmt(WIN.b);['cadence','over','knee','heel','lean','oscCm'].forEach(k=>RS[k]=r1(gait[k],k==='over'||k==='heel'?3:1));rsSave();rsShow()}
+  {rsOff('total');RS.trackedPct=r1(seen/frames.length*100,0);RS.runRange=WIN.run?fmt(WIN.run.a)+'–'+fmt(WIN.run.b):fmt(WIN.a)+'–'+fmt(WIN.b);['cadence','over','knee','heel','lean','oscCm','kmh'].forEach(k=>RS[k]=r1(gait[k],k==='over'||k==='heel'?3:k==='kmh'?2:1));rsSave();rsShow()}
   showFindings();persistGait();renderPlan();if(WIN.save){WIN.save=false;saveAnalysis(raw,plan)}$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek((WIN.all&&WIN.run?WIN.run.a:plan.capture[0][0])+.02);overlayNow(vid.currentTime)}
 $('#scanCv').addEventListener('click',e=>{if(!SCAN||busy)return;const r=e.currentTarget.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*SCAN.dur,len=Math.min(WINS,SCAN.dur);
   const a=Math.max(0,Math.min(SCAN.dur-len,t-len/2));WIN={a,b:a+len};pBase=0;drawScan();runWindow()});
@@ -815,7 +823,7 @@ const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const smooth=(a,k=2)=>a.map((_,i)=>{let s=0,n=0;for(let j=i-k;j<=i+k;j++)if(a[j]!=null){s+=a[j];n++}return n?s/n:null});
 function peaks(sig,minGap){const out=[];for(let i=1;i<sig.length-1;i++){if(sig[i]==null)continue;let ok=true;for(let j=Math.max(0,i-minGap);j<=Math.min(sig.length-1,i+minGap);j++)if(j!==i&&sig[j]!=null&&sig[j]>sig[i]){ok=false;break}if(ok)out.push(i)}return out}
 const med=a=>{const s=a.filter(isFinite).sort((x,y)=>x-y);return s.length?s[s.length>>1]:NaN};
-function metrics(){const F=frames,H=vid.videoHeight,W=vid.videoWidth,asp=W/H;const P=(lm,i)=>({x:lm[i].x*asp,y:lm[i].y});
+function metrics(){const F=frames,H=vid.videoHeight,W=vid.videoWidth,asp=ASP_OVR||W/H;const P=(lm,i)=>({x:lm[i].x*asp,y:lm[i].y});
   const hipY=smooth(F.map(f=>f.lm?mid(P(f.lm,23),P(f.lm,24)).y:null),2);
   const torso=med(F.map(f=>f.lm?Math.hypot(mid(P(f.lm,11),P(f.lm,12)).x-mid(P(f.lm,23),P(f.lm,24)).x,mid(P(f.lm,11),P(f.lm,12)).y-mid(P(f.lm,23),P(f.lm,24)).y):NaN));
   const gap=Math.round(fps*0.22);
@@ -825,7 +833,7 @@ function metrics(){const F=frames,H=vid.videoHeight,W=vid.videoWidth,asp=W/H;con
   const osc=med(steps.map(i=>{const n=lows.filter(j=>Math.abs(j-i)<gap*2.2).map(j=>hipY[i]-hipY[j]);return n.length?Math.max(...n):NaN}));
   const oscCm=osc/torso*50;
   const ac=cadenceAC(F,asp);const m={cadence:isFinite(ac)?ac:cadence,oscCm,frames:F.length};
-  const view=$('#view').value;
+  const view=VIEW_OVR||$('#view').value;
   if(view==='side'){
     const dir=Math.sign(med(F.map(f=>f.lm?P(f.lm,0).x-mid(P(f.lm,11),P(f.lm,12)).x:NaN)))||1;
     const leans=F.map(f=>{if(!f.lm)return NaN;const s=mid(P(f.lm,11),P(f.lm,12)),h=mid(P(f.lm,23),P(f.lm,24));return Math.atan2((s.x-h.x)*dir,h.y-s.y)*180/Math.PI});
@@ -909,7 +917,7 @@ let demoN=0;function tickDemos(t){demoN++;if(!$('#v-form').hidden&&!document.hid
   if(!reduce)requestAnimationFrame(tickDemos)}
 function showFindings(){if(!gait){return}const L=judge(gait);
   $('#findings').classList.remove('muted');
-  $('#findings').innerHTML=`<p class="small muted">${esc(gait.session||'')} · ${esc(gait.view)} view · ${esc(gait.when||'')}</p>`+L.sort((a,b)=>({hi:0,mid:1,ok:2})[a.lvl]-({hi:0,mid:1,ok:2})[b.lvl]).map(f=>`<div class="find"><div class="num ${f.lvl}">${esc(f.txt)}</div><div><b>${NAMES[f.k]}</b> <span class="${f.lvl}">· ${LV[f.lvl]}</span><p class="small">${f.why}</p>${f.lvl!=='ok'?`<p class="small"><b>Do:</b> ${f.fix}</p>`:''}</div>${f.lvl!=='ok'&&(DEMO.has(f.k))?`<div class="demo"><figure>${demoEl(f.k,1)}<figcaption>Now: what the video shows (exaggerated)</figcaption></figure><figure>${demoEl(f.k,0)}<figcaption>Aim for</figcaption></figure></div>`:''}${f.lvl!=='ok'&&CLIP[f.k]?`<details class="fclip"><summary>Watch the fault vs the fix (10 s clip)</summary><video controls playsinline muted preload="none" src="clips/${CLIP[f.k]}.mp4" poster="clips/${CLIP[f.k]}.jpg" aria-label="${NAMES[f.k]}: fault versus fix clip"></video></details>`:''}</div>`).join('');
+  $('#findings').innerHTML=`<p class="small muted">${esc(gait.session||'')} · ${esc(gait.view)} view · ${esc(gait.when||'')}</p>${isFinite(gait.kmh)?`<p class="speedline"><b>${gait.kmh.toFixed(1)} km/h</b> · ${fmtPace(60/gait.kmh)} /km · step length ${Math.round(gait.stepM*100)} cm <span class="small muted">estimated from your height (${gait.heightCm} cm) and how fast your foot moves while it is on the ground; about ±10%</span></p>`:gait.view==='side'&&!heightCm()?'<p class="small muted">Add your height above to see your speed, pace and step length.</p>':''}`+L.sort((a,b)=>({hi:0,mid:1,ok:2})[a.lvl]-({hi:0,mid:1,ok:2})[b.lvl]).map(f=>`<div class="find"><div class="num ${f.lvl}">${esc(f.txt)}</div><div><b>${NAMES[f.k]}</b> <span class="${f.lvl}">· ${LV[f.lvl]}</span><p class="small">${f.why}</p>${f.lvl!=='ok'?`<p class="small"><b>Do:</b> ${f.fix}</p>`:''}</div>${f.lvl!=='ok'&&(DEMO.has(f.k))?`<div class="demo"><figure>${demoEl(f.k,1)}<figcaption>Now: what the video shows (exaggerated)</figcaption></figure><figure>${demoEl(f.k,0)}<figcaption>Aim for</figcaption></figure></div>`:''}${f.lvl!=='ok'&&CLIP[f.k]?`<details class="fclip"><summary>Watch the fault vs the fix (10 s clip)</summary><video controls playsinline muted preload="none" src="clips/${CLIP[f.k]}.mp4" poster="clips/${CLIP[f.k]}.jpg" aria-label="${NAMES[f.k]}: fault versus fix clip"></video></details>`:''}</div>`).join('');
   if(gait.parts&&gait.parts.length>=2)$('#findings').insertAdjacentHTML('beforeend',fatigueTable(gait));
   if(reduce)requestAnimationFrame(()=>tickDemos(400))}
 function fatigueTable(g){const P=g.parts,cols=['Start','Middle','End'].slice(0,P.length),side=g.view==='side';
@@ -1199,6 +1207,29 @@ function drawUser3D(w){if(!U3||!w)return;const{st,bones,joints,head,torso}=U3;co
 try{setup3D()}catch(e){console.warn('3D off',e)}
 setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimationFrame(tickDemos);
 
+// ---------- speed from height ----------
+// Side view only. While a foot is on the ground it moves backwards relative to the hips at running speed
+// (on a treadmill the foot travels with the belt; outdoors the hips travel past the planted foot), so the
+// median foot-vs-hip speed over ground-contact frames, in pixels/s, is the running speed. Pixels become
+// metres via leg length (hip-knee + knee-ankle, which doesn't change as the knee bends): about 0.491 × height
+// (standard body-segment proportions). Typical error ±5–10%, mostly from individual proportions.
+const heightCm=()=>{const v=+localStorage.getItem('runlab.height');return v>=120&&v<=230?v:null};
+function parseHeight(s){s=String(s||'').trim().toLowerCase();if(!s)return null;let m=s.match(/^(\d)\s*(?:'|ft|feet|\s)\s*(\d{1,2}(?:\.\d+)?)?\s*(?:"|in|inches)?$/);
+  if(m)return Math.round((+m[1]*12+(+m[2]||0))*2.54);m=s.match(/^(\d{2,3}(?:\.\d+)?)\s*(?:cm)?$/);if(m)return Math.round(+m[1]);m=s.match(/^(\d(?:\.\d+)?)\s*m$/);return m?Math.round(+m[1]*100):null}
+const showHeight=cm=>cm?`${cm} cm (${Math.floor(cm/2.54/12)}′${Math.round(cm/2.54%12)}″)`:'';
+function setHeight(cm,push=true){if(cm)localStorage.setItem('runlab.height',cm);else localStorage.removeItem('runlab.height');document.querySelectorAll('.hgt').forEach(i=>{if(document.activeElement!==i)i.value=cm?showHeight(cm):''});if(push)storePush({profile:{kind:'profile',heightCm:cm||null}})}
+function speedOf(F,W,H,cm){if(!cm||F.length<30)return null;const span=F.at(-1).t-F[0].t;
+  // long stretches: measure in 8 s chunks (where the feet touch down drifts over minutes) and take the middle value
+  if(span>12){const ks=[];for(let a=F[0].t;a<F.at(-1).t-4;a+=8){const s=speedWin(F.filter(f=>f.t>=a&&f.t<a+8),W,H,cm);if(s)ks.push(s.ms)}
+    if(!ks.length)return null;ks.sort((x,y)=>x-y);const ms=ks[ks.length>>1];return{kmh:ms*3.6,ms}}
+  return speedWin(F,W,H,cm)}
+function speedWin(F,W,H,cm){if(F.length<30)return null;const P=(l,i)=>({x:l[i].x*W,y:l[i].y*H}),D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),med=a=>{a=a.filter(isFinite).sort((x,y)=>x-y);return a.length?a[a.length>>1]:NaN};
+  const legs=[];F.forEach(f=>{if(f.lm)for(const[hh,k,a]of[[23,25,27],[24,26,28]])legs.push(D(P(f.lm,hh),P(f.lm,k))+D(P(f.lm,k),P(f.lm,a)))});const leg=med(legs);if(!(leg>20))return null;
+  const vs=[];for(const an of[27,28,29,30]){const ys=F.map(f=>f.lm?P(f.lm,an).y:NaN).filter(isFinite).sort((a,b)=>b-a);const gy=med(ys.slice(0,Math.ceil(ys.length*.25)));
+    for(let i=1;i<F.length;i++){const a=F[i-1],b=F[i];if(!a.lm||!b.lm)continue;const dt=b.t-a.t;if(dt<=0||dt>.1)continue;if(P(a.lm,an).y<gy-.035*leg||P(b.lm,an).y<gy-.035*leg)continue;
+      const rel=f=>P(f.lm,an).x-(f.lm[23].x+f.lm[24].x)/2*W;vs.push(Math.abs((rel(b)-rel(a))/dt))}}
+  if(vs.length<20)return null;const ms=med(vs)/leg*.491*cm/100;return ms>.5&&ms<8?{kmh:ms*3.6,ms}:null}
+
 // ---------- live cadence (laptop camera) ----------
 // Pose is found on every camera frame in VIDEO mode (tracks between frames, fast enough for 30 fps on one
 // process). Cadence comes from the last 8 s, resampled to 30 Hz, using the same autocorrelation as the
@@ -1219,7 +1250,7 @@ async function liveStart(){if(LIVE.on)return;const st=$('#lstate');
     LIVE.stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
     const v=$('#lvid');v.srcObject=LIVE.stream;await v.play();$('#lph').hidden=true}
   catch(e){$('#lStart').disabled=false;st.textContent=e.name==='NotAllowedError'?'Camera permission was refused. Allow the camera for this page in the browser settings and try again.':'Could not start: '+e.message;return}
-  Object.assign(LIVE,{on:true,buf:[],est:[],secs:[],cad:NaN,t0:performance.now(),lastCalc:0});
+  Object.assign(LIVE,{on:true,buf:[],est:[],oscE:[],leanE:[],kmhE:[],lean:NaN,secs:[],cad:NaN,t0:performance.now(),lastCalc:0});
   $('#lStop').hidden=false;$('#lFull').disabled=false;$('#lStart').hidden=true;st.textContent='Start running: cadence shows after about 5 seconds.';
   try{LIVE.wake=await navigator.wakeLock?.request('screen')}catch{}
   metroStart();liveLoop()}
@@ -1235,24 +1266,44 @@ function liveDraw(lm){const v=$('#lvid'),c=$('#lcv'),W=v.videoWidth,H=v.videoHei
   x.lineWidth=lw;x.lineCap='round';x.strokeStyle='rgba(255,255,255,.95)';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=4;
   EDGES.forEach(([a,b])=>{x.beginPath();x.moveTo(...P(a));x.lineTo(...P(b));x.stroke()});
   x.fillStyle='#fff';[11,12,23,24,25,26,27,28].forEach(i=>{const[a,b]=P(i);x.beginPath();x.arc(a,b,lw*1.4,0,7);x.fill()});
+  {const S=[(lm[11].x+lm[12].x)/2*W,(lm[11].y+lm[12].y)/2*H],Hh=[(lm[23].x+lm[24].x)/2*W,(lm[23].y+lm[24].y)/2*H];
+   if($('#lView').value==='side'&&isFinite(LIVE.lean)){const lv=leanLvl(LIVE.lean);x.strokeStyle=lv==='ok'?BLUE:lv==='mid'?'#ffb020':RED;x.lineWidth=lw*1.6;x.beginPath();x.moveTo(...Hh);x.lineTo(...S);x.stroke();
+     x.setLineDash([lw*2,lw*2]);x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=lw*.7;x.beginPath();x.moveTo(...Hh);x.lineTo(Hh[0],S[1]);x.stroke();x.setLineDash([])}
+   x.fillStyle='#fff';x.beginPath();x.arc(...Hh,lw*2.2,0,7);x.fill()}
   const col=$('#lnum').classList.contains('ok')?BLUE:$('#lnum').classList.contains('vlow')?RED:'#ffb020';x.fillStyle=col;[27,28].forEach(i=>{const[a,b]=P(i);x.beginPath();x.arc(a,b,lw*3,0,7);x.fill()})}
 function liveCadence(t){const B=LIVE.buf,G=[];let j=0;if(!B.length||B[0].t>t-7.5)return{c:NaN,seen:1,warm:true};
   for(let s=t-8;s<=t;s+=1/30){while(j+1<B.length&&B[j+1].t<=s)j++;const a=B[j],b=B[j+1],f=b&&Math.abs(b.t-s)<Math.abs(a.t-s)?b:a;G.push({t:s,lm:f&&Math.abs(f.t-s)<.12?f.lm:null})}
   const seen=G.filter(f=>f.lm).length/G.length;if(seen<.6)return{c:NaN,seen};
-  const v=$('#lvid'),kf=fps;fps=30;let c=NaN;try{c=cadenceAC(G,v.videoWidth/v.videoHeight)}finally{fps=kf}
-  return{c:c>=120&&c<=230?c:NaN,seen}}
-function liveCalc(t){const{c,seen,warm}=liveCadence(t),T=liveTarget(),n=$('#lnum'),st=$('#lstate');
+  const v0=$('#lvid');
+  // same measurements as a recorded video: cadence, bounce, and (side view) lean
+  VIEW_OVR=$('#lView').value;ASP_OVR=v0.videoWidth/v0.videoHeight;let m=null;try{m=metricsOf(G)}finally{VIEW_OVR=null;ASP_OVR=null}
+  const sp=$('#lView').value==='side'?speedOf(G,v0.videoWidth,v0.videoHeight,heightCm()):null;
+  const c=m?.cadence;return{c:c>=120&&c<=230?c:NaN,seen,kmh:sp?sp.kmh:NaN,osc:m&&isFinite(m.oscCm)&&m.oscCm>0&&m.oscCm<30?m.oscCm:NaN,lean:m&&isFinite(m.lean)?m.lean:NaN}}
+const lvMed=a=>{const v=a.filter(isFinite).sort((x,y)=>x-y);return v.length?v[v.length>>1]:NaN};
+const oscLvl=v=>v>11?'hi':v>9?'mid':'ok',leanLvl=v=>v<0?'hi':v<2||v>14?'mid':'ok';
+function liveForm(osc,lean,running,kmh,cad){const side=$('#lView').value==='side',o=$('#lOsc'),l=$('#lLean'),sp=$('#lSpd'),cue=[];
+  sp.firstChild.textContent=!side?'side view':!heightCm()?'add height':isFinite(kmh)&&running?kmh.toFixed(1)+' km/h':'–';
+  sp.lastChild.textContent=side&&heightCm()&&isFinite(kmh)&&running?fmtPace(60/kmh)+' /km · step '+Math.round(kmh/3.6/cad*60*100)+' cm':side&&heightCm()?'speed':side?'for speed':'speed needs';
+  o.className=isFinite(osc)&&running?oscLvl(osc):'';o.firstChild.textContent=isFinite(osc)&&running?osc.toFixed(1)+' cm':'–';
+  l.className=side&&isFinite(lean)&&running?leanLvl(lean):'';l.firstChild.textContent=side?(isFinite(lean)&&running?Math.round(lean)+'°':'–'):'side view';
+  l.lastChild.textContent=side?'body lean':'lean needs';
+  if(running){if(osc>9)cue.push('Bounce high: run quieter, push back not up');if(side&&lean<0)cue.push('Leaning back: tip forward from the ankles');else if(side&&lean<2)cue.push('Very upright: lean slightly forward from the ankles');else if(side&&lean>14)cue.push('Leaning too far: stand tall, lean from the ankles not the hips')}
+  $('#lcue').textContent=cue.join(' · ')}
+function liveCalc(t){const{c,seen,warm,osc,lean,kmh}=liveCadence(t),T=liveTarget(),n=$('#lnum'),st=$('#lstate');
   if(isFinite(c)){LIVE.est.push(c);if(LIVE.est.length>3)LIVE.est.shift()}else LIVE.est=[];
+  LIVE.oscE=(LIVE.oscE||[]).concat(isFinite(c)?[osc]:[]).slice(-3);LIVE.leanE=(LIVE.leanE||[]).concat(isFinite(c)?[lean]:[]).slice(-3);LIVE.kmhE=(LIVE.kmhE||[]).concat(isFinite(c)?[kmh]:[]).slice(-3);if(!isFinite(c)){LIVE.oscE=[];LIVE.leanE=[];LIVE.kmhE=[]}
   const show=LIVE.est.length?[...LIVE.est].sort((a,b)=>a-b)[LIVE.est.length>>1]:NaN;LIVE.cad=show;
+  const oscS=lvMed(LIVE.oscE),leanS=lvMed(LIVE.leanE),kmhS=lvMed(LIVE.kmhE);LIVE.lean=leanS;liveForm(oscS,leanS,isFinite(show),kmhS,show);
   n.classList.remove('ok','low','vlow');
   if(isFinite(show)){n.textContent=Math.round(show);const d=Math.round(show)-T;n.classList.add(d>=-2?'ok':d>=-8?'low':'vlow');
     st.textContent=d>=-2?(d>8?'Above target: fine if it feels easy':'On target'):`${Math.round(-d)} below target: quicker, shorter steps`;
-    LIVE.secs.push({t:(performance.now()-LIVE.t0)/1000,c:show,T})}
+    LIVE.secs.push({t:(performance.now()-LIVE.t0)/1000,c:show,T,osc:oscS,lean:leanS,kmh:kmhS})}
   else{n.textContent='–';st.textContent=warm?'Counting your steps…':seen<.6?'Step into view: hips and feet need to be visible':'Start running…'}
   liveStats();liveSpark()}
 function liveStats(){const S=LIVE.secs,T=liveTarget(),dur=(performance.now()-LIVE.t0)/1000;
   const avg=S.length?S.reduce((a,s)=>a+s.c,0)/S.length:NaN,on=S.length?S.filter(s=>Math.round(s.c)>=s.T-2).length/S.length:NaN;
-  $('#lstats').innerHTML=`<div><b>${fmt(dur)}</b>time</div><div><b>${isFinite(avg)?Math.round(avg):'–'}</b>average spm</div><div><b>${isFinite(on)?Math.round(on*100)+'%':'–'}</b>on target</div>`;return{dur,avg,on,T}}
+  const oscA=lvMed(S.map(s=>s.osc)),leanA=lvMed(S.map(s=>s.lean)),kmhA=lvMed(S.map(s=>s.kmh));
+  $('#lstats').innerHTML=`<div><b>${fmt(dur)}</b>time</div><div><b>${isFinite(avg)?Math.round(avg):'–'}</b>average spm</div><div><b>${isFinite(on)?Math.round(on*100)+'%':'–'}</b>on target</div>`;return{dur,avg,on,T,oscA,leanA,kmhA}}
 function liveSpark(){const svg=$('#lspark'),W=svg.clientWidth||300,H=90,S=LIVE.secs.slice(-300),T=liveTarget();if(!S.length){svg.innerHTML='';return}
   const lo=Math.min(T-15,...S.map(s=>s.c)),hi=Math.max(T+10,...S.map(s=>s.c)),t0=S[0].t,t1=Math.max(t0+30,S.at(-1).t);
   const X=t=>(t-t0)/(t1-t0)*(W-4)+2,Y=c=>H-4-(c-lo)/(hi-lo)*(H-8);
@@ -1270,20 +1321,22 @@ function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');
   LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
   try{LIVE.wake?.release()}catch{}LIVE.wake=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   $('#lStop').hidden=true;$('#lStart').hidden=false;$('#lStart').disabled=false;$('#lFull').disabled=true;
-  const s=liveStats(),S=LIVE.secs,box=$('#lSummary');$('#lnum').textContent='–';$('#lnum').classList.remove('ok','low','vlow');$('#lstate').textContent='Stopped.';
+  const s=liveStats(),S=LIVE.secs,box=$('#lSummary');$('#lnum').textContent='–';$('#lnum').classList.remove('ok','low','vlow');$('#lstate').textContent='Stopped.';liveForm(NaN,NaN,false);
   if(S.length<10){box.hidden=false;box.innerHTML='<p class="muted">Too short to save: run at least 10 seconds with your feet in view.</p>';return}
   const runS=S.length,sess={id:'live:'+new Date().toISOString(),when:new Date().toISOString(),date:undefined,durS:Math.round(s.dur),runS,avg:+s.avg.toFixed(1),onPct:Math.round(s.on*100),target:s.T,
-    min:Math.round(Math.min(...S.map(x=>x.c))),max:Math.round(Math.max(...S.map(x=>x.c))),
+    bounce:isFinite(s.oscA)?+s.oscA.toFixed(1):null,kmh:isFinite(s.kmhA)?+s.kmhA.toFixed(1):null,lean:isFinite(s.leanA)?Math.round(s.leanA):null,view:$('#lView').value,min:Math.round(Math.min(...S.map(x=>x.c))),max:Math.round(Math.max(...S.map(x=>x.c))),
     first:+(S.slice(0,Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1),last:+(S.slice(-Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1)};
   delete sess.date;const all=liveLoad();all.push(sess);localStorage.setItem('runlab.live',JSON.stringify(all.slice(-100)));storePush({[sess.id]:{kind:'live',...sess}});liveHistShow();
-  box.hidden=false;box.innerHTML=`<h3>Session saved</h3><p>${fmt(sess.durS)} · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
-  $('#lLog').onclick=()=>{$('#fType').value='treadmill';$('#fDate').value=today();$('#fMin').value=(sess.durS/60).toFixed(1);$('#fNote').value=`Live cadence ${Math.round(sess.avg)} spm (target ${sess.target}, ${sess.onPct}% on target)`;location.hash='#log';setTimeout(()=>$('#fDist').focus(),50)}}
+  box.hidden=false;box.innerHTML=`<h3>Session saved</h3><p>${fmt(sess.durS)} · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm${sess.bounce!=null?' · bounce '+sess.bounce+' cm':''}${sess.lean!=null?' · lean '+sess.lean+'°':''}${sess.kmh!=null?' · about '+sess.kmh+' km/h ('+fmtPace(60/sess.kmh)+' /km)':''}.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
+  $('#lLog').onclick=()=>{$('#fType').value='treadmill';$('#fDate').value=today();$('#fMin').value=(sess.durS/60).toFixed(1);if(sess.kmh!=null)$('#fDist').value=(sess.kmh*sess.durS/3600).toFixed(2);$('#fNote').value=`Live cadence ${Math.round(sess.avg)} spm (target ${sess.target}, ${sess.onPct}% on target)${sess.bounce!=null?', bounce '+sess.bounce+' cm':''}${sess.lean!=null?', lean '+sess.lean+'°':''}`;location.hash='#log';setTimeout(()=>$('#fDist').focus(),50)}}
 function liveHistShow(){const L=liveLoad().slice().reverse().slice(0,20);$('#lHistBox').hidden=!L.length;
-  $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${fmt(s.durS)}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td></tr>`).join('')}</tbody></table>`:''}
+  $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th><th>Bounce</th><th>Lean</th><th>Speed</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${fmt(s.durS)}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td><td>${s.bounce!=null?s.bounce+' cm':'–'}</td><td>${s.lean!=null?s.lean+'°':'–'}</td><td>${s.kmh!=null?s.kmh+' km/h · '+fmtPace(60/s.kmh)+' /km':'–'}</td></tr>`).join('')}</tbody></table>`:''}
 $('#lStart').addEventListener('click',liveStart);$('#lStop').addEventListener('click',liveStop);
 $('#lFull').addEventListener('click',()=>{const g=$('#lGrid');(document.fullscreenElement?document.exitFullscreen():g.requestFullscreen?.())?.catch?.(()=>{})});
 $('#lTarget').addEventListener('change',()=>{localStorage.setItem('runlab.target',liveTarget());if(LIVE.on)liveSpark()});
-{const t=+localStorage.getItem('runlab.target');if(t>=130&&t<=200)$('#lTarget').value=t}
+document.querySelectorAll('.hgt').forEach(i=>i.addEventListener('change',()=>{const cm=parseHeight(i.value);if(i.value.trim()&&!cm){i.setCustomValidity('Try 5\'11 or 180 cm');i.reportValidity();return}i.setCustomValidity('');setHeight(cm)}));setHeight(heightCm(),false);
+{const t=+localStorage.getItem('runlab.target');if(t>=130&&t<=200)$('#lTarget').value=t;const lv=localStorage.getItem('runlab.lview');if(lv)$('#lView').value=lv;liveForm(NaN,NaN,false)}
+$('#lView').addEventListener('change',()=>{localStorage.setItem('runlab.lview',$('#lView').value);liveForm(NaN,NaN,false)});
 addEventListener('hashchange',()=>{if(location.hash==='#live')liveTip()});liveTip();liveHistShow();
 
 route();render();showFindings();

@@ -29,10 +29,18 @@ checks every 2nd frame except around foot landings, filling the frames in betwee
 
 The **Live cadence** tab uses the computer's camera to count your steps while you run: a large live
 steps-per-minute figure (blue on target, amber/red below), a chart of the session, and a metronome at your
-target (always, only while you are below it, or off). Works from the front, side or behind as long as hips and
+target (always, only while you are below it, or off). Live bounce comes from any view; body lean, and speed/pace/step
+length (with your height set) need the side view. Works from the front, side or behind as long as hips and
 feet are visible. Nothing is recorded; each session's summary (average, time on target, first vs last third) is
 saved and shared like the rest of your data, and can be added to the log. The camera needs the page opened on
 the computer itself (`http://localhost:8766`) or over https; phones on the Wi-Fi address can't use it.
+
+### Speed and pace from your height
+
+With your height set (Form video or Live cadence tab), side-view checks estimate running speed, pace and step
+length: while a foot is on the ground it moves backwards relative to the hips at running speed (on a treadmill
+it travels with the belt), and leg length (about 0.49 × height) turns pixels into metres. Measured in 8-second
+chunks and the middle value is used, so belt ramp-up and drift don't skew it. Expect about ±10%.
 
 ### Shared data between your phone and Mac
 
