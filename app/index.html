@@ -56,7 +56,8 @@ pre,.scroll{overflow-x:auto}
 .clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:14px}.clips figure{margin:0}.clips video{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;background:#f3f0ed}.ftab{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.ftab th,.ftab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.ftab td.hi{color:#c63d2f;font-weight:600}.ftab td.ok{color:var(--mute)}.liverow{align-items:end}.liverow input[type=number],.liverow select{width:100%}.liverow input[type=range]{width:100%;margin-top:12px}.livebtns{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .livegrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:20px;align-items:start;background:#fff}
 @media (max-width:760px){.livegrid{grid-template-columns:1fr}}
-.livecam{position:relative;background:#f1efed;border-radius:12px;overflow:hidden;aspect-ratio:16/9;transform:scaleX(-1)}
+.livecam{position:relative;background:#f1efed;border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:75vh;transform:scaleX(-1)}.livecam.nomirror,.livecam.nomirror .liveph{transform:none}.livecam.remote{background:#26282b}
+.liveremote{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#eef4ff;color:#1d3f8a}.liveremote[hidden]{display:none}.liveremote .syncdot{flex:none}
 .livecam video,.livecam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .liveph[hidden]{display:none}.liveph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);transform:scaleX(-1)}
 .livepanel{text-align:center;padding:8px}
@@ -191,8 +192,9 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 
 <section id="v-live" class="band" hidden><div class="wrap">
   <h2>Live cadence</h2>
-  <p class="muted">Uses this computer's camera to count your steps while you run, with a metronome at your target. Nothing is recorded or sent anywhere. Put the laptop on the treadmill console facing you, or to your side; it works from the front, side or behind as long as it can see your hips and feet.</p>
+  <p class="muted">Uses this device's camera, laptop or phone, to count your steps while you run, with a metronome at your target. Video never leaves the device and nothing is recorded. Put it on the treadmill console facing you, or to your side; it works from the front, side or behind as long as it can see your hips and feet. Running it on your phone? The readings show live on the Mac's Live cadence tab, and the session is saved to the Mac.</p>
   <div class="row liverow">
+    <label id="lCamL" hidden>Camera<select id="lCam"><option value="environment">Back camera</option><option value="user">Front camera (selfie)</option></select></label>
     <label>Camera view<select id="lView"><option value="auto" selected>Auto (detects when you are side-on)</option><option value="front">Front (laptop on the console)</option><option value="side">Side (shows body lean)</option><option value="back">From behind</option></select></label>
     <label>Your height<input type="text" class="hgt" placeholder="e.g. 5'11 or 180 cm" autocomplete="off"></label>
     <label>Target cadence<input type="number" id="lTarget" min="130" max="200" step="1" value="170" inputmode="numeric"></label>
@@ -201,6 +203,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     <div class="livebtns"><button type="button" id="lStart">Start camera</button><button type="button" class="ghost" id="lFull" disabled>Full screen</button></div>
   </div>
   <p class="small muted" id="lTip"></p>
+  <div class="liveremote small" id="lRemote" hidden></div>
   <div class="livegrid" id="lGrid">
     <div class="livecam"><video id="lvid" playsinline muted></video><canvas id="lcv" aria-hidden="true"></canvas><div class="liveph" id="lph">Camera off</div></div>
     <div class="livepanel">
@@ -294,7 +297,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.0.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.1.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -415,7 +418,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.1.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1262,30 +1265,53 @@ const LIVE={on:false,stream:null,lm:null,buf:[],est:[],cad:NaN,lastTs:0,t0:0,sec
 const liveLoad=()=>{const a=kvGet('runlab.live',[]);return Array.isArray(a)?a:[]};
 function liveTip(){const g=gait&&isFinite(gait.cadence)?Math.round(gait.cadence):null;
   $('#lTip').textContent=g?`Your last form check measured ${g} spm. A 5% step up is ${Math.round(g*1.05)} spm; stay there for 2–3 weeks before the next step.`:'Raise cadence about 5% at a time and hold each step for 2–3 weeks. Keep the treadmill speed the same and take shorter steps.'}
+// ---- phone ↔ Mac: a page running live cadence shares its readings and skeleton (no video) with the Mac;
+// the Mac's Live cadence tab shows them as they happen. Sessions are saved to the database as usual.
+const PHONE=matchMedia('(pointer:coarse)').matches&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const DEV=Math.random().toString(36).slice(2,10),DEVNAME=/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android phone':PHONE?'phone':'another computer';
+if(PHONE)$('#lCamL').hidden=false;
+let HEALTH=null;async function secureUrl(){try{HEALTH=HEALTH||await (await fetch('api/health',{cache:'no-store'})).json()}catch{}return HEALTH?.httpsPort?`https://${location.hostname}:${HEALTH.httpsPort}/#live`:null}
+function liveBox(W,H,mirror,remote){const b=$('.livecam');if(W&&H)b.style.aspectRatio=W+'/'+H;b.classList.toggle('nomirror',!mirror);b.classList.toggle('remote',!!remote)}
+function liveShareTick(){const P=LIVE.pend;if(!P||!Object.keys(P).length||LIVE.sending)return;LIVE.pend={};LIVE.sending=true;
+  fetch('api/live/now',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:DEV,...P})}).catch(()=>{}).finally(()=>LIVE.sending=false)}
+const MIR={on:false};
+async function liveMirrorPoll(){if(!ONMAC||LIVE.on||location.hash!=='#live'||document.hidden||MIR.busy)return;MIR.busy=true;
+  try{const F=(await (await fetch('api/live/now',{cache:'no-store'})).json()).filter(f=>f.id!==DEV&&f.ui);if(F.length)liveMirrorShow(F[0]);else liveMirrorOff()}catch{}finally{MIR.busy=false}}
+function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lph').hidden=true;$('#lStart').disabled=true}
+  liveBox(f.W,f.H,f.mirror,true);$('#lRemote').hidden=false;$('#lRemote').innerHTML=`<span class="syncdot"></span>Live from your ${esc(f.name||'phone')}${f.age>3?' (no update for '+Math.round(f.age)+' s)':''}. Stop it on that device to save the session here.`;
+  const n=$('#lnum');n.textContent=f.ui.num;n.className=f.ui.cls;$('#lstate').textContent=f.ui.state;$('#lcue').textContent=f.ui.cue||'';$('#lstats').innerHTML=f.ui.stats;
+  [['#lOsc','osc'],['#lLean','leanT'],['#lSpd','spd']].forEach(([id,k])=>{const e=$(id);e.className=f.ui[k][0];e.innerHTML=f.ui[k][1]});
+  liveSpark((f.secs||[]).map(([t,c])=>({t,c})),f.T||liveTarget());
+  LIVE.view=f.view;LIVE.lean=f.lean;liveDraw(f.lm?f.lm.map(([x,y])=>({x,y})):null,f.W,f.H)}
+function liveMirrorOff(){if(!MIR.on)return;MIR.on=false;$('#lRemote').hidden=true;$('#lph').hidden=false;$('#lStart').disabled=false;liveBox(16,9,true,false);
+  $('#lcv').getContext('2d').clearRect(0,0,9999,9999);const n=$('#lnum');n.textContent='–';n.className='livenum num';$('#lstate').textContent='Press Start camera, then start running.';$('#lcue').textContent='';$('#lstats').innerHTML='';$('#lspark').innerHTML='';liveForm(NaN,NaN,false)}
+setInterval(liveMirrorPoll,400);
 function liveTarget(){const v=+$('#lTarget').value;return v>=130&&v<=200?v:170}
 async function liveModel(){if(LIVE.lm)return LIVE.lm;await loadModel();status('');
   const{fs,PoseLandmarker}=VISION,o=d=>({baseOptions:{modelAssetBuffer:MODEL_BUF,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
   try{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('GPU'))}catch{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('CPU'))}return LIVE.lm}
 async function liveStart(){if(LIVE.on)return;const st=$('#lstate');
-  if(!navigator.mediaDevices?.getUserMedia){st.textContent=window.isSecureContext?'This browser has no camera access.':'The camera only works when this page is opened on the computer itself (http://localhost:8766) or over https.';return}
+  if(!navigator.mediaDevices?.getUserMedia){if(window.isSecureContext)st.textContent='This browser has no camera access.';else{const u=await secureUrl();st.innerHTML=u?`Browsers only allow the camera on a secure address. Open <a href="${esc(u)}">${esc(u)}</a> and accept the one-time warning (the certificate is made by your Mac).`:'The camera only works when this page is opened on the computer itself (http://localhost:8766) or over https.'}return}
   $('#lStart').disabled=true;$('#lSummary').hidden=true;
   try{st.textContent='Loading the pose model…';await liveModel();
     st.textContent='Asking for the camera…';
-    LIVE.stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
-    const v=$('#lvid');v.srcObject=LIVE.stream;await v.play();$('#lph').hidden=true}
+    const face=PHONE?$('#lCam').value:'user';
+    LIVE.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:face},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
+    const v=$('#lvid');v.srcObject=LIVE.stream;await v.play();$('#lph').hidden=true;
+    LIVE.mirror=face==='user';liveBox(v.videoWidth,v.videoHeight,LIVE.mirror,false)}
   catch(e){$('#lStart').disabled=false;st.textContent=e.name==='NotAllowedError'?'Camera permission was refused. Allow the camera for this page in the browser settings and try again.':'Could not start: '+e.message;return}
   Object.assign(LIVE,{on:true,steps:0,stepT:null,counting:false,autoSide:false,view:null,buf:[],est:[],oscE:[],leanE:[],kmhE:[],lean:NaN,secs:[],cad:NaN,t0:performance.now(),lastCalc:0});
   $('#lStop').hidden=false;$('#lFull').disabled=false;$('#lStart').hidden=true;st.textContent='Start running: cadence shows after about 5 seconds.';
   try{LIVE.wake=await navigator.wakeLock?.request('screen')}catch{}
-  metroStart();liveLoop()}
+  metroStart();LIVE.pend={};clearInterval(LIVE.shareT);if(ONMAC)LIVE.shareT=setInterval(liveShareTick,200);liveMirrorOff();liveLoop()}
 function liveLoop(){const v=$('#lvid');if(!LIVE.on)return;
   const go=()=>{if(!LIVE.on)return;liveFrame();if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)};
   if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)}
 function liveFrame(){const v=$('#lvid');if(!v.videoWidth)return;let ts=Math.round(performance.now());if(ts<=LIVE.lastTs)ts=LIVE.lastTs+1;LIVE.lastTs=ts;
   let lm=null;try{lm=LIVE.lm.detectForVideo(v,ts).landmarks?.[0]||null}catch(e){console.warn(e)}
   const t=ts/1000;LIVE.buf.push({t,lm});while(LIVE.buf.length&&LIVE.buf[0].t<t-10)LIVE.buf.shift();
-  liveDraw(lm);if(t-LIVE.lastCalc>=1){LIVE.lastCalc=t;liveCalc(t)}}
-function liveDraw(lm){const v=$('#lvid'),c=$('#lcv'),W=v.videoWidth,H=v.videoHeight;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  liveDraw(lm);if(LIVE.pend)LIVE.pend.lm=lm?lm.slice(0,33).map(p=>[+p.x.toFixed(3),+p.y.toFixed(3)]):null;if(t-LIVE.lastCalc>=1){LIVE.lastCalc=t;liveCalc(t)}}
+function liveDraw(lm,W=$('#lvid').videoWidth,H=$('#lvid').videoHeight){const c=$('#lcv');if(c.width!==W||c.height!==H){c.width=W;c.height=H}
   const x=c.getContext('2d');x.clearRect(0,0,W,H);if(!lm)return;const P=i=>[lm[i].x*W,lm[i].y*H],lw=Math.max(3,W/220);
   x.lineWidth=lw;x.lineCap='round';x.strokeStyle='rgba(255,255,255,.95)';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=4;
   EDGES.forEach(([a,b])=>{x.beginPath();x.moveTo(...P(a));x.lineTo(...P(b));x.stroke()});
@@ -1333,12 +1359,15 @@ function liveCalc(t){const{c,seen,warm,osc,lean,kmh}=liveCadence(t),T=liveTarget
     st.textContent=d>=-2?(d>8?'Above target: fine if it feels easy':'On target'):`${Math.round(-d)} below target: quicker, shorter steps`;
     LIVE.secs.push({t:(performance.now()-LIVE.t0)/1000,c:show,T,osc:oscS,lean:leanS,kmh:kmhS})}
   else{n.textContent='–';st.textContent=warm?'Counting your steps…':seen<.6?'Step into view: hips and feet need to be visible':'Start running…'}
-  liveStats();liveSpark()}
+  liveStats();liveSpark();
+  if(LIVE.pend){const tile=id=>{const e=$(id);return[e.className,e.innerHTML]};Object.assign(LIVE.pend,{name:DEVNAME,W:$('#lvid').videoWidth,H:$('#lvid').videoHeight,mirror:!!LIVE.mirror,view:LIVE.view,lean:LIVE.lean,T,
+    ui:{num:n.textContent,cls:n.className,state:st.textContent,osc:tile('#lOsc'),leanT:tile('#lLean'),spd:tile('#lSpd'),cue:$('#lcue').textContent,stats:$('#lstats').innerHTML},
+    secs:LIVE.secs.slice(-300).map(s=>[+s.t.toFixed(1),+s.c.toFixed(1)])})}}
 function liveStats(){const S=LIVE.secs,T=liveTarget(),dur=(performance.now()-LIVE.t0)/1000;
   const avg=S.length?S.reduce((a,s)=>a+s.c,0)/S.length:NaN,on=S.length?S.filter(s=>Math.round(s.c)>=s.T-2).length/S.length:NaN;
   const oscA=lvMed(S.map(s=>s.osc)),leanA=lvMed(S.map(s=>s.lean)),kmhA=lvMed(S.map(s=>s.kmh));
   $('#lstats').innerHTML=`<div><b>${fmt(dur)}</b>time</div><div><b>${Math.round(LIVE.steps||0).toLocaleString()}</b>steps</div><div><b>${isFinite(avg)?Math.round(avg):'–'}</b>average spm</div><div><b>${isFinite(on)?Math.round(on*100)+'%':'–'}</b>on target</div>`;return{dur,avg,on,T,oscA,leanA,kmhA}}
-function liveSpark(){const svg=$('#lspark'),W=svg.clientWidth||300,H=90,S=LIVE.secs.slice(-300),T=liveTarget();if(!S.length){svg.innerHTML='';return}
+function liveSpark(S=LIVE.secs.slice(-300),T=liveTarget()){const svg=$('#lspark'),W=svg.clientWidth||300,H=90;if(!S.length){svg.innerHTML='';return}
   const lo=Math.min(T-15,...S.map(s=>s.c)),hi=Math.max(T+10,...S.map(s=>s.c)),t0=S[0].t,t1=Math.max(t0+30,S.at(-1).t);
   const X=t=>(t-t0)/(t1-t0)*(W-4)+2,Y=c=>H-4-(c-lo)/(hi-lo)*(H-8);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -1350,7 +1379,7 @@ function metroTick(){const A=LIVE.audio;if(!A||!LIVE.on)return;const mode=$('#lM
   while(LIVE.next<A.currentTime+.12){if(play){const o=A.createOscillator(),g=A.createGain(),vol=+$('#lVol').value;o.frequency.value=1250;o.connect(g).connect(A.destination);
       g.gain.setValueAtTime(0,LIVE.next);g.gain.linearRampToValueAtTime(vol*.8,LIVE.next+.003);g.gain.exponentialRampToValueAtTime(.0001,LIVE.next+.05);o.start(LIVE.next);o.stop(LIVE.next+.06)}
     LIVE.next+=60/T}}
-function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');
+function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');clearInterval(LIVE.shareT);if(ONMAC)fetch('api/live/now',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:DEV,end:true}),keepalive:true}).catch(()=>{});
   if(LIVE.rvfc&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(LIVE.rvfc);cancelAnimationFrame(LIVE.raf);clearInterval(LIVE.tick);
   LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
   try{LIVE.wake?.release()}catch{}LIVE.wake=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -1372,6 +1401,7 @@ document.querySelectorAll('.hgt').forEach(i=>i.addEventListener('change',()=>{co
 {const t=+kvGet('runlab.target',0);if(t>=130&&t<=200)$('#lTarget').value=t;const lv=kvGet('runlab.lview',null);if(lv)$('#lView').value=lv;liveForm(NaN,NaN,false)}
 $('#lView').addEventListener('change',()=>{kvSet('runlab.lview',$('#lView').value);pushProfile();liveForm(NaN,NaN,false)});
 addEventListener('hashchange',()=>{if(location.hash==='#live')liveTip()});liveTip();liveHistShow();
+if(ONMAC&&!window.isSecureContext&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1')secureUrl().then(u=>{if(u){const p=document.createElement('p');p.className='small';p.innerHTML=`To use this phone's camera, open <a href="${esc(u)}">${esc(u)}</a> and accept the one-time warning (the certificate is made by your Mac, so the browser does not recognise it).`;$('#lTip').after(p)}});
 
 route();render();showFindings();
 }

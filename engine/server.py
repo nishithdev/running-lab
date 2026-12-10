@@ -10,7 +10,7 @@ Endpoints
   POST /api/analyse  {"id", "segs": [[a, b], ...], "crop": {x,y,w,h} | null}
                      -> streamed lines of JSON: {"done": s, "total": s} ... then {"segs": [[{t, lm}, ...], ...]}
 """
-import base64, gzip, ipaddress, json, os, shutil, sys, threading, time, uuid
+import base64, gzip, ipaddress, json, os, shutil, ssl, subprocess, sys, threading, time, uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import multiprocessing as mp
@@ -32,6 +32,54 @@ KEEP_VIDEOS = int(os.environ.get("KEEP_VIDEOS") or 5)  # videos take space: keep
 sys.path.insert(0, ROOT)
 import store_db  # noqa: E402  SQLite database in engine/data/runninglab.db
 LOCK = threading.Lock()
+
+
+HTTPS_PORT = int(os.environ.get("HTTPS_PORT") or 8767)
+HTTPS_ON, LAN_IPS = False, []
+LIVE_NOW = {}  # device id -> latest live readings from a page running live cadence (kept in memory only)
+LIVE_LOCK = threading.Lock()
+
+
+def _lan_ips():
+    ips = set()
+    for ifc in ("en0", "en1", "en2"):
+        try:
+            ip = subprocess.run(["ipconfig", "getifaddr", ifc], capture_output=True, text=True, timeout=2).stdout.strip()
+            if ip:
+                ips.add(ip)
+        except Exception:
+            pass
+    return sorted(ips)
+
+
+def _tls_context():
+    """A self-made certificate for this Mac's addresses, so phones can use the camera (browsers only allow it
+    on https). Made with openssl the first time, and again when the Mac's Wi-Fi address changes. Phones show a
+    one-time warning because no public authority signed it."""
+    d = os.path.join(DATA, "tls")
+    os.makedirs(d, exist_ok=True)
+    crt, key, ipf = (os.path.join(d, n) for n in ("cert.pem", "key.pem", "ips.txt"))
+    ips = _lan_ips()
+    want = ",".join(ips)
+    have = open(ipf).read().strip() if os.path.exists(ipf) else None
+    if not (os.path.exists(crt) and os.path.exists(key)) or have != want:
+        san = ",".join(["DNS:localhost", "IP:127.0.0.1"] + [f"IP:{i}" for i in ips])
+        for exe in (shutil.which("openssl"), "/usr/bin/openssl"):
+            if not exe:
+                continue
+            r = subprocess.run([exe, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "825", "-keyout", key,
+                                "-out", crt, "-subj", "/CN=Running Lab on this Mac", "-addext", f"subjectAltName={san}",
+                                "-addext", "extendedKeyUsage=serverAuth"], capture_output=True, text=True)
+            if r.returncode == 0:
+                break
+        else:
+            return None, ips
+        os.chmod(key, 0o600)
+        with open(ipf, "w") as f:
+            f.write(want)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(crt, key)
+    return ctx, ips
 
 
 def _clean_id(s):
@@ -316,9 +364,17 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/api/health"):
-            return self._json({"ok": bool(ENGINE), "procs": NPROC, "delegate": ENGINE or None, "store": True, "version": VERSION})
+            return self._json({"ok": bool(ENGINE), "procs": NPROC, "delegate": ENGINE or None, "store": True, "version": VERSION,
+                               "httpsPort": HTTPS_PORT if HTTPS_ON else None, "ips": LAN_IPS})
         if self.path.startswith("/api/") and not self._private_ok():
             return self._json({"error": "forbidden"}, 403)
+        if self.path.startswith("/api/live/now"):
+            now = time.time()
+            with LIVE_LOCK:
+                for k in [k for k, v in LIVE_NOW.items() if now - v["_at"] > 8]:
+                    del LIVE_NOW[k]
+                feeds = [dict(v, age=round(now - v["_at"], 2)) for v in LIVE_NOW.values()]
+            return self._json(feeds)
         if self.path.startswith("/api/store/rev"):
             return self._json({"rev": store_db.rev()})
         if self.path.startswith("/api/store"):
@@ -357,6 +413,19 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith("/api/") and not self._private_ok():
             return self._json({"error": "forbidden"}, 403)
+        if self.path.startswith("/api/live/now"):  # a page running live cadence shares its readings
+            req = json.loads(self._body() or b"{}")
+            dev = _clean_id(req.get("id"))
+            if dev:
+                with LIVE_LOCK:
+                    if req.get("end"):
+                        LIVE_NOW.pop(dev, None)
+                    else:
+                        cur = LIVE_NOW.get(dev, {})
+                        cur.update(req)
+                        cur["_at"] = time.time()
+                        LIVE_NOW[dev] = cur
+            return self._json({"ok": True})
         if self.path.startswith("/api/store"):
             return self._store_write()
         if self.path.startswith("/api/analysis"):
@@ -566,6 +635,21 @@ def main():
         print("  Mac engine off (" + str(e) + "); the page will analyse in the browser.")
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     srv.daemon_threads = True
+    global HTTPS_ON, LAN_IPS
+    try:  # second, secure address for phone cameras
+        ctx, LAN_IPS = _tls_context()
+        if ctx:
+            ssrv = ThreadingHTTPServer(("0.0.0.0", HTTPS_PORT), Handler)
+            ssrv.daemon_threads = True
+            ssrv.handle_error = lambda *a: None  # phones that refuse the certificate just disconnect
+            # handshake in each request's own thread, so a slow phone never holds up the others
+            ssrv.socket = ctx.wrap_socket(ssrv.socket, server_side=True, do_handshake_on_connect=False)
+            threading.Thread(target=ssrv.serve_forever, daemon=True).start()
+            HTTPS_ON = True
+            for ip in LAN_IPS:
+                print(f"  Phone camera (live cadence): https://{ip}:{HTTPS_PORT}/#live   (accept the one-time warning)")
+    except Exception as e:
+        print("  Secure address off (" + str(e) + "); phone cameras need it.")
     print(f"  Serving on port {port}" + (f", Mac engine on ({NPROC} processes, {ENGINE})" if ENGINE else ""))
     sys.stdout.flush()
     try:

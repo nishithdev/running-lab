@@ -42,6 +42,15 @@ length (mph, min/mile, inches): while a foot is on the ground it moves backwards
 it travels with the belt), and leg length (about 0.49 × height) turns pixels into metres. Measured in 8-second
 chunks and the middle value is used, so belt ramp-up and drift don't skew it. Expect about ±10%.
 
+### Live cadence on your phone, shown on the Mac
+
+Phone browsers only allow the camera on a secure (https) address, so the server also listens on
+`https://<Mac's Wi-Fi address>:8767` (it prints the address at start, `HTTPS_PORT` to change). The certificate is
+made by your Mac with `openssl` and kept in `engine/data/tls`; the phone warns once that it does not recognise it:
+choose to continue (Safari: Show Details, visit this website). Pose tracking runs on the phone. It sends only the
+readings and pose points to the Mac, whose Live cadence tab shows the session live; when you stop, the session is
+saved to the Mac's database.
+
 ### Your data: a database on the Mac
 
 When the page is opened from `run-local.command` (on the Mac, or on your phone over Wi-Fi), everything is stored
