@@ -120,7 +120,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
       <div class="muted small" id="sampleNote"></div><div class="small muted" id="syncNote"></div>
       <div class="bars" id="bars"></div>
       <div class="legend" id="legend"></div>
-      <h3 style="margin-top:22px">Easy-run pace trend <span class="muted small">(jog, run, treadmill; min/km, lower is faster)</span></h3>
+      <h3 style="margin-top:22px">Easy-run pace trend <span class="muted small">(jog, run, treadmill; min/mile, lower is faster)</span></h3>
       <div class="fig" id="paceFig"><svg id="paceSvg" role="img" aria-label="Pace over time"></svg></div>
     </div>
     <form class="card" id="runForm">
@@ -130,7 +130,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
         <label>Type<select id="fType"></select></label>
       </div>
       <div class="row">
-        <label>Distance (km)<input type="number" id="fDist" step="0.01" min="0" required inputmode="decimal"></label>
+        <label>Distance (miles)<input type="number" id="fDist" step="0.01" min="0" required inputmode="decimal"></label>
         <label>Time (min)<input type="number" id="fMin" step="0.1" min="1" required inputmode="decimal"></label>
       </div>
       <div class="row">
@@ -146,7 +146,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     <h2>Sessions</h2>
     <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Distance</th><th>Time</th><th>Pace</th><th>HR</th><th>Effort</th><th>Notes</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
     <details><summary>Import or copy your data (CSV)</summary>
-      <p class="small muted">Columns: date,type,km,minutes,hr,rpe,incline,notes. Type is one of walk, jog, treadmill, run, long, tempo.</p>
+      <p class="small muted">Columns: date,type,miles,minutes,hr,rpe,incline,notes (a header row with km instead of miles is read as km). Type is one of walk, jog, treadmill, run, long, tempo.</p>
       <textarea id="csv" rows="5"></textarea>
       <p><button type="button" class="ghost" id="impBtn">Import rows</button> <button type="button" class="ghost" id="cpyBtn">Copy all as CSV</button> <span class="small muted" id="csvMsg"></span></p>
     </details>
@@ -306,6 +306,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 $('#fDate').value=today();
+// Distances are stored in km (older entries and synced data), shown and entered in miles.
+const MI=1.609344,mi=km=>km/MI,pMi=minPerKm=>minPerKm*MI;
 const fmtPace=p=>{if(!isFinite(p)||p<=0)return'–';const s=Math.round(p*60);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const fmtMin=m=>m>=60?Math.floor(m/60)+'h '+Math.round(m%60)+'m':Math.round(m)+' min';
 
@@ -330,32 +332,32 @@ function render(){
   const now=weekStart(pd(today())),wk=[];for(let i=7;i>=0;i--){const s=new Date(now);s.setDate(now.getDate()-i*7);wk.push({s,by:{},tot:0})}
   R.forEach(r=>{const w=weekStart(pd(r.date)).getTime();const b=wk.find(x=>x.s.getTime()===w);if(b){b.by[r.type]=(b.by[r.type]||0)+r.km;b.tot+=r.km}});
   const max=Math.max(10,...wk.map(w=>w.tot));
-  $('#bars').innerHTML=wk.map(w=>`<div class="bar"><span>${w.s.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="t">${Object.keys(TYPES).filter(k=>w.by[k]).map(k=>`<i style="width:${w.by[k]/max*100}%;background:${TYPES[k].c}" title="${TYPES[k].n} ${w.by[k].toFixed(1)} km"></i>`).join('')}</span><span class="v">${w.tot.toFixed(1)} km</span></div>`).join('');
+  $('#bars').innerHTML=wk.map(w=>`<div class="bar"><span>${w.s.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="t">${Object.keys(TYPES).filter(k=>w.by[k]).map(k=>`<i style="width:${w.by[k]/max*100}%;background:${TYPES[k].c}" title="${TYPES[k].n} ${mi(w.by[k]).toFixed(1)} mi"></i>`).join('')}</span><span class="v">${mi(w.tot).toFixed(1)} mi</span></div>`).join('');
   $('#legend').innerHTML=Object.values(TYPES).map(t=>`<span><b style="background:${t.c}"></b>${t.n}</span>`).join('');
   // table
-  $('#tbody').innerHTML=R.map(r=>`<tr><td class="n">${esc(r.date)}</td><td><span class="tag" style="background:${(TYPES[r.type]||TYPES.run).c}">${esc((TYPES[r.type]||{n:r.type}).n)}</span></td><td class="n">${(+r.km).toFixed(2)} km</td><td class="n">${fmtMin(+r.min)}</td><td class="n">${fmtPace(r.min/r.km)} /km</td><td class="n">${r.hr?esc(r.hr):''}</td><td class="n">${r.rpe?esc(r.rpe):''}</td><td>${esc(r.note)}${r.inc?` <span class="muted small">${esc(r.inc)}% incline</span>`:''}</td><td>${isSample?'':`<button class="x" data-del="${esc(r.id)}" aria-label="Delete">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">No sessions yet.</td></tr>';
+  $('#tbody').innerHTML=R.map(r=>`<tr><td class="n">${esc(r.date)}</td><td><span class="tag" style="background:${(TYPES[r.type]||TYPES.run).c}">${esc((TYPES[r.type]||{n:r.type}).n)}</span></td><td class="n">${mi(+r.km).toFixed(2)} mi</td><td class="n">${fmtMin(+r.min)}</td><td class="n">${fmtPace(pMi(r.min/r.km))} /mi</td><td class="n">${r.hr?esc(r.hr):''}</td><td class="n">${r.rpe?esc(r.rpe):''}</td><td>${esc(r.note)}${r.inc?` <span class="muted small">${esc(r.inc)}% incline</span>`:''}</td><td>${isSample?'':`<button class="x" data-del="${esc(r.id)}" aria-label="Delete">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">No sessions yet.</td></tr>';
   // kpis
   const tw=wk[7].tot,lw=wk[6].tot,last4=wk.slice(4).reduce((a,w)=>a+w.tot,0)/4;
   const ez=R.filter(r=>['jog','run','treadmill'].includes(r.type));
   const recent=ez.slice(0,4),older=ez.slice(4,8);
-  const avgP=a=>a.length?a.reduce((s,r)=>s+r.min,0)/a.reduce((s,r)=>s+r.km,0):NaN;
+  const avgP=a=>a.length?pMi(a.reduce((s,r)=>s+r.min,0)/a.reduce((s,r)=>s+r.km,0)):NaN;
   const p1=avgP(recent),p0=avgP(older);
   let streak=0;for(let i=7;i>=0&&wk[i].tot>0;i--)streak++;
   const longest=Math.max(0,...R.map(r=>r.km));
   const dp=p0-p1;
   $('#kpis').innerHTML=[
-   [tw.toFixed(1)+' km','This week',(tw-lw>=0?'+':'')+(tw-lw).toFixed(1)+' km vs last week'],
-   [last4.toFixed(1)+' km','4-week average','per week'],
-   [fmtPace(p1)+' /km','Easy pace, last 4',isFinite(dp)?(dp>=0?Math.round(dp*60)+' s faster':Math.round(-dp*60)+' s slower')+' than 4 before':''],
-   [streak+' wk','Active streak','longest session '+longest.toFixed(1)+' km']
+   [mi(tw).toFixed(1)+' mi','This week',(tw-lw>=0?'+':'')+mi(tw-lw).toFixed(1)+' mi vs last week'],
+   [mi(last4).toFixed(1)+' mi','4-week average','per week'],
+   [fmtPace(p1)+' /mi','Easy pace, last 4',isFinite(dp)?(dp>=0?Math.round(dp*60)+' s faster':Math.round(-dp*60)+' s slower')+' than 4 before':''],
+   [streak+' wk','Active streak','longest session '+mi(longest).toFixed(1)+' mi']
   ].map(k=>`<div class="kpi"><div class="num">${k[0]}</div><small>${k[1]}</small><div class="ch">${k[2]}</div></div>`).join('');
-  $('#headline').textContent=isSample?'Running Lab':(tw>=lw?`Up ${(tw-lw).toFixed(1)} km on last week`:`${tw.toFixed(1)} km so far this week`);
+  $('#headline').textContent=isSample?'Running Lab':(tw>=lw?`Up ${mi(tw-lw).toFixed(1)} mi on last week`:`${mi(tw).toFixed(1)} mi so far this week`);
   drawPace();renderPlan();
 }
 const paceSvg=$('#paceSvg');
 function drawPace(){
   const W=paceSvg.clientWidth,H=paceSvg.clientHeight;if(!W)return;
-  const pts=shown().filter(r=>['jog','run','treadmill'].includes(r.type)&&r.km>0).sort((a,b)=>a.date<b.date?-1:1).map(r=>({t:pd(r.date).getTime(),p:r.min/r.km,ty:r.type}));
+  const pts=shown().filter(r=>['jog','run','treadmill'].includes(r.type)&&r.km>0).sort((a,b)=>a.date<b.date?-1:1).map(r=>({t:pd(r.date).getTime(),p:pMi(r.min/r.km),ty:r.type}));
   if(pts.length<2){paceSvg.innerHTML=`<text x="12" y="30" fill="currentColor" opacity=".6">Log two runs to see a trend.</text>`;return}
   const L=W<520?34:44,Rr=12,T=12,B=26;const t0=pts[0].t,t1=pts.at(-1).t||t0+1;
   const pmin=Math.floor(Math.min(...pts.map(p=>p.p))*2)/2,pmax=Math.ceil(Math.max(...pts.map(p=>p.p))*2)/2+.01;
@@ -450,16 +452,16 @@ async function openSaved(aid){if(busy)return;busy=true;stopReplay();$('#replay')
     if(g){gait=g;showFindings()}lsSave();render()},()=>{})}catch{}})();
 
 $('#runForm').addEventListener('submit',e=>{e.preventDefault();
-  const r={id:'r'+Date.now(),date:$('#fDate').value,type:$('#fType').value,km:+$('#fDist').value,min:+$('#fMin').value,hr:+$('#fHr').value||null,rpe:+$('#fRpe').value||null,inc:+$('#fInc').value||0,note:$('#fNote').value.trim(),saved:new Date().toISOString()};
+  const r={id:'r'+Date.now(),date:$('#fDate').value,type:$('#fType').value,km:+(+$('#fDist').value*MI).toFixed(3),min:+$('#fMin').value,hr:+$('#fHr').value||null,rpe:+$('#fRpe').value||null,inc:+$('#fInc').value||0,note:$('#fNote').value.trim(),saved:new Date().toISOString()};
   if(!r.km||!r.min)return;runs.push(r);isSample=false;render();persistRun(r);
-  $('#saveMsg').textContent='Saved: '+r.km+' km at '+fmtPace(r.min/r.km)+' /km.';['#fDist','#fMin','#fHr','#fRpe','#fInc','#fNote'].forEach(s=>$(s).value='')});
+  $('#saveMsg').textContent='Saved: '+mi(r.km).toFixed(2)+' mi at '+fmtPace(pMi(r.min/r.km))+' /mi.';['#fDist','#fMin','#fHr','#fRpe','#fInc','#fNote'].forEach(s=>$(s).value='')});
 $('#tbody').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;runs=runs.filter(r=>r.id!==id);isSample=!runs.length;render();removeRun(id)});
-$('#impBtn').addEventListener('click',()=>{const lines=$('#csv').value.trim().split(/\r?\n/);let n=0;
+$('#impBtn').addEventListener('click',()=>{const lines=$('#csv').value.trim().split(/\r?\n/);let n=0;const inKm=/^date\s*,\s*type\s*,\s*km\b/i.test(lines[0]||'');
   lines.forEach((l,i)=>{const c=l.split(',');if(!/^\d{4}-\d\d-\d\d$/.test(c[0]))return;const ty=(c[1]||'run').trim().toLowerCase();
-    const r={id:'r'+Date.now()+'_'+i,date:c[0],type:TYPES[ty]?ty:'run',km:+c[2],min:+c[3],hr:+c[4]||null,rpe:+c[5]||null,inc:+c[6]||0,note:(c.slice(7).join(',')||'').trim()};
+    const r={id:'r'+Date.now()+'_'+i,date:c[0],type:TYPES[ty]?ty:'run',km:inKm?+c[2]:+(+c[2]*MI).toFixed(3),min:+c[3],hr:+c[4]||null,rpe:+c[5]||null,inc:+c[6]||0,note:(c.slice(7).join(',')||'').trim()};
     if(r.km>0&&r.min>0){runs.push(r);persistRun(r);n++}});
   isSample=!runs.length;render();$('#csvMsg').textContent=n+' rows imported.'});
-$('#cpyBtn').addEventListener('click',async()=>{const t='date,type,km,minutes,hr,rpe,incline,notes\n'+runs.map(r=>[r.date,r.type,r.km,r.min,r.hr||'',r.rpe||'',r.inc||'',(r.note||'').replace(/,/g,';')].join(',')).join('\n');
+$('#cpyBtn').addEventListener('click',async()=>{const t='date,type,miles,minutes,hr,rpe,incline,notes\n'+runs.map(r=>[r.date,r.type,+mi(r.km).toFixed(2),r.min,r.hr||'',r.rpe||'',r.inc||'',(r.note||'').replace(/,/g,';')].join(',')).join('\n');
   $('#csv').value=t;try{await navigator.clipboard.writeText(t);$('#csvMsg').textContent='Copied.'}catch{$('#csvMsg').textContent='Shown above; select and copy.'}});
 
 // ---------- tabs ----------
@@ -938,20 +940,20 @@ function renderPlan(){
   const base=Math.max(goal==='start'?6:10,R.filter(r=>pd(r.date)>=cut).reduce((a,r)=>a+r.km,0)/4);
   const issues=gait?judge(gait).filter(f=>f.lvl!=='ok'):[];
   const z=(a,b)=>`${Math.round(hrmax*a)}–${Math.round(hrmax*b)} bpm`;
-  $('#planWhy').textContent=`Built from your last 4 weeks (${base.toFixed(1)} km/week)${gait?' and your form check':''}. Easy = ${z(.6,.75)}, tempo = ${z(.8,.88)} (max HR ≈ ${hrmax}). Week 4 and 8 ease off so you absorb the work.`;
+  $('#planWhy').textContent=`Built from your last 4 weeks (${mi(base).toFixed(1)} mi/week)${gait?' and your form check':''}. Easy = ${z(.6,.75)}, tempo = ${z(.8,.88)} (max HR ≈ ${hrmax}). Week 4 and 8 ease off so you absorb the work.`;
   const mult=[1,1.08,1.16,.85,1.2,1.28,1.36,.9];const cad=gait&&isFinite(gait.cadence)&&gait.cadence<165?` at ${Math.round(gait.cadence*1.05)} spm`:'';
   const wks=mult.map((m,i)=>{const km=base*m;const L=[];
     if(goal==='start'){const run=[1,2,3,5,5,8,10,30][i],walk=[2,2,2,2,1.5,1.5,1,0][i],reps=i===7?1:Math.round([8,6,5,4,5,3,3,1][i]);
       L.push(['Mon',`Walk–jog: ${reps}× (${run} min jog + ${walk} min walk)${cad}`,'walk']);L.push(['Wed','Treadmill walk–jog, same as Mon, 1% incline','treadmill']);
       L.push(['Sat',i===7?'Run 30 min continuous, easy':`Walk–jog, add 1 rep`,'jog']);if(days>3)L.push(['Sun','Brisk walk 30–45 min','walk']);if(days>4)L.push(['Thu','Brisk walk 30 min + strength','walk'])}
     else{const long=km*(goal==='half'?.38:.33),tempo=km*.22,easy=(km-long-tempo)/Math.max(1,days-2);
-      L.push(['Tue',i%4===3?`Treadmill easy ${easy.toFixed(1)} km, 1% incline + 6 strides`:goal==='5k'?`Intervals: ${4+Math.min(i,4)}× 400 m fast, 90 s jog between`:`Treadmill tempo ${tempo.toFixed(1)} km incl. ${10+i*2} min at tempo`,i%4===3?'treadmill':'tempo']);
-      L.push(['Thu',`Easy jog ${easy.toFixed(1)} km${cad}`,'jog']);
-      L.push(['Sun',`Long run ${long.toFixed(1)} km, easy, conversational`,'long']);
-      if(days>3)L.push(['Sat',`Easy outdoor run ${easy.toFixed(1)} km + 4× 20 s strides`,'run']);
+      L.push(['Tue',i%4===3?`Treadmill easy ${mi(easy).toFixed(1)} mi, 1% incline + 6 strides`:goal==='5k'?`Intervals: ${4+Math.min(i,4)}× 400 m fast, 90 s jog between`:`Treadmill tempo ${mi(tempo).toFixed(1)} mi incl. ${10+i*2} min at tempo`,i%4===3?'treadmill':'tempo']);
+      L.push(['Thu',`Easy jog ${mi(easy).toFixed(1)} mi${cad}`,'jog']);
+      L.push(['Sun',`Long run ${mi(long).toFixed(1)} mi, easy, conversational`,'long']);
+      if(days>3)L.push(['Sat',`Easy outdoor run ${mi(easy).toFixed(1)} mi + 4× 20 s strides`,'run']);
       if(days>4)L.push(['Mon','Recovery walk 30–40 min','walk']);}
     L.sort((a,b)=>'MonTueWedThuFriSatSun'.indexOf(a[0])-'MonTueWedThuFriSatSun'.indexOf(b[0]));
-    return `<div class="card wk"><h3><span>Week ${i+1}</span><span class="muted">${goal==='start'?(i===3||i===7?'easier':''):km.toFixed(0)+' km'}</span></h3><ul>${L.map(l=>`<li><b>${l[0]}</b> <span class="tag" style="background:${TYPES[l[2]].c}">${TYPES[l[2]].n}</span> ${l[1]}</li>`).join('')}<li class="muted"><b>+</b> ${issues.length?'10 min form drills before 2 runs':'Strength 20 min, 2×'}</li></ul></div>`});
+    return `<div class="card wk"><h3><span>Week ${i+1}</span><span class="muted">${goal==='start'?(i===3||i===7?'easier':''):mi(km).toFixed(0)+' mi'}</span></h3><ul>${L.map(l=>`<li><b>${l[0]}</b> <span class="tag" style="background:${TYPES[l[2]].c}">${TYPES[l[2]].n}</span> ${l[1]}</li>`).join('')}<li class="muted"><b>+</b> ${issues.length?'10 min form drills before 2 runs':'Strength 20 min, 2×'}</li></ul></div>`});
   $('#weeks').innerHTML=wks.join('');
   const base_d=[['Strength, twice a week','Squats, single-leg deadlifts, calf raises 3×15, side planks.']];
   const dr=issues.map(f=>[NAMES[f.k],f.fix]);
@@ -960,8 +962,8 @@ function renderPlan(){
 
 // ---------- guide ----------
 const G=[
- ['Walk','#8a8f98',[['Effort','2–3 of 10; you could sing'],['Heart rate','50–65% of max'],['Pace','9–12 min/km brisk'],['Cadence','110–130 steps/min'],['Form','Heel to toe roll, arms swing from shoulders, tall posture'],['Use for','Recovery days, warm-ups, building a base if new']]],
- ['Jog','#3b9a8f',[['Effort','3–4 of 10; full sentences'],['Heart rate','60–75% of max'],['Pace','~1.5–2 min/km slower than 5K pace'],['Cadence','160–170'],['Form','Short steps, land under hips, relaxed hands'],['Use for','Most of your weekly distance (about 80%)']]],
+ ['Walk','#8a8f98',[['Effort','2–3 of 10; you could sing'],['Heart rate','50–65% of max'],['Pace','15–19 min/mile brisk'],['Cadence','110–130 steps/min'],['Form','Heel to toe roll, arms swing from shoulders, tall posture'],['Use for','Recovery days, warm-ups, building a base if new']]],
+ ['Jog','#3b9a8f',[['Effort','3–4 of 10; full sentences'],['Heart rate','60–75% of max'],['Pace','~2.5–3 min/mile slower than 5K pace'],['Cadence','160–170'],['Form','Short steps, land under hips, relaxed hands'],['Use for','Most of your weekly distance (about 80%)']]],
  ['Treadmill run','#1f6fd1',[['Settings','1% incline mimics outdoor effort; warm up 5 min at walk'],['Effort','Easy days 4 of 10, tempo 6–7'],['Form','Do not hold the rails; run centred on the belt; look ahead, not down'],['Cadence','Same as outside; the belt makes overstriding easy to miss'],['Watch for','Heat: use a fan and drink; boredom: use intervals'],['Use for','Controlled tempo, bad weather, form practice with a mirror']]],
  ['Outdoor run','#c63d2f',[['Effort','Easy 4–5, tempo 6–7, intervals 8–9'],['Heart rate','Easy 65–75%, tempo 80–88%'],['Cadence','165–185, rises with speed'],['Form','Slight forward lean, quick light feet, shorten stride uphill'],['Terrain','Mix road, park and trail to spread the load'],['Use for','Long runs, races, strides and hills']]]];
 $('#guide').innerHTML=G.map(([n,c,rows])=>`<div class="card" style="--c:${c}"><h3>${n}</h3><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>`).join('');
@@ -1213,7 +1215,7 @@ setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimati
 // median foot-vs-hip speed over ground-contact frames, in pixels/s, is the running speed. Pixels become
 // metres via leg length (hip-knee + knee-ankle, which doesn't change as the knee bends): about 0.491 × height
 // (standard body-segment proportions). Typical error ±5–10%, mostly from individual proportions.
-const MI=1.609344,mph=k=>k/MI,spdTxt=k=>mph(k).toFixed(1)+' mph',paceTxt=k=>fmtPace(60/mph(k))+' /mile',stepTxt=m=>Math.round(m*39.3701)+' in';
+const mph=k=>k/MI,spdTxt=k=>mph(k).toFixed(1)+' mph',paceTxt=k=>fmtPace(60/mph(k))+' /mile',stepTxt=m=>Math.round(m*39.3701)+' in';
 const heightCm=()=>{const v=+localStorage.getItem('runlab.height');return v>=120&&v<=230?v:null};
 function parseHeight(s){s=String(s||'').trim().toLowerCase();if(!s)return null;let m=s.match(/^(\d)\s*(?:'|ft|feet|\s)\s*(\d{1,2}(?:\.\d+)?)?\s*(?:"|in|inches)?$/);
   if(m)return Math.round((+m[1]*12+(+m[2]||0))*2.54);m=s.match(/^(\d{2,3}(?:\.\d+)?)\s*(?:cm)?$/);if(m)return Math.round(+m[1]);m=s.match(/^(\d(?:\.\d+)?)\s*m$/);return m?Math.round(+m[1]*100):null}
@@ -1329,7 +1331,7 @@ function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');
     first:+(S.slice(0,Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1),last:+(S.slice(-Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1)};
   delete sess.date;const all=liveLoad();all.push(sess);localStorage.setItem('runlab.live',JSON.stringify(all.slice(-100)));storePush({[sess.id]:{kind:'live',...sess}});liveHistShow();
   box.hidden=false;box.innerHTML=`<h3>Session saved</h3><p>${fmt(sess.durS)} · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm${sess.bounce!=null?' · bounce '+sess.bounce+' cm':''}${sess.lean!=null?' · lean '+sess.lean+'°':''}${sess.kmh!=null?' · about '+spdTxt(sess.kmh)+' ('+paceTxt(sess.kmh)+')':''}.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
-  $('#lLog').onclick=()=>{$('#fType').value='treadmill';$('#fDate').value=today();$('#fMin').value=(sess.durS/60).toFixed(1);if(sess.kmh!=null)$('#fDist').value=(sess.kmh*sess.durS/3600).toFixed(2);$('#fNote').value=`Live cadence ${Math.round(sess.avg)} spm (target ${sess.target}, ${sess.onPct}% on target)${sess.bounce!=null?', bounce '+sess.bounce+' cm':''}${sess.lean!=null?', lean '+sess.lean+'°':''}`;location.hash='#log';setTimeout(()=>$('#fDist').focus(),50)}}
+  $('#lLog').onclick=()=>{$('#fType').value='treadmill';$('#fDate').value=today();$('#fMin').value=(sess.durS/60).toFixed(1);if(sess.kmh!=null)$('#fDist').value=mi(sess.kmh*sess.durS/3600).toFixed(2);$('#fNote').value=`Live cadence ${Math.round(sess.avg)} spm (target ${sess.target}, ${sess.onPct}% on target)${sess.bounce!=null?', bounce '+sess.bounce+' cm':''}${sess.lean!=null?', lean '+sess.lean+'°':''}`;location.hash='#log';setTimeout(()=>$('#fDist').focus(),50)}}
 function liveHistShow(){const L=liveLoad().slice().reverse().slice(0,20);$('#lHistBox').hidden=!L.length;
   $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th><th>Bounce</th><th>Lean</th><th>Speed</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${fmt(s.durS)}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td><td>${s.bounce!=null?s.bounce+' cm':'–'}</td><td>${s.lean!=null?s.lean+'°':'–'}</td><td>${s.kmh!=null?spdTxt(s.kmh)+' · '+paceTxt(s.kmh):'–'}</td></tr>`).join('')}</tbody></table>`:''}
 $('#lStart').addEventListener('click',liveStart);$('#lStop').addEventListener('click',liveStop);
