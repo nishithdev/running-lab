@@ -31,6 +31,10 @@ One-time install (Python 3.9 to 3.12, about 600 MB) of MediaPipe and OpenCV into
   "Running part only" and "Quick: 3 x 20 s samples" are also available.
 - **Fast in the browser:** workers decode the MP4/MOV directly with WebCodecs (`app/mp4demux.js`, `app/pose-worker.js`),
   crop to the runner, and run MediaPipe Pose on several threads (GPU + CPU). Falls back to playback capture where unsupported.
+- **Processing details:** after each upload a panel shows file size, length, resolution, frame rate, codec, rotation and bitrate;
+  the engine and device used; model download and upload speed (MB/s); scan and processing time and speed (frames/s, x real time);
+  frames analysed, run through the model and tracked; the crop and the running part found; and the form metrics. The last 50
+  uploads are kept on the device (localStorage `runlab.stats`) and can be downloaded as CSV.
 - **Metrics:** cadence, vertical oscillation, lean, overstride, knee bend at landing, heel strike, hip drop, knee valgus, arm crossover.
 
 ## Layout
