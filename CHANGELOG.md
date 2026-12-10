@@ -3,6 +3,12 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.1.2 — 2026-12-10
+
+- Target cadence now accepts 100–220 steps per minute (it was 130–200, and anything outside silently became 170,
+  on the phone and the Mac). An out-of-range value now shows a message instead.
+- Live readings down to 90 steps per minute are shown, so walking cadence counts.
+
 ## 1.1.1 — 2026-12-10
 
 - The Mac's live view now shows the phone's camera picture under the skeleton (small frames, about 5 a second,

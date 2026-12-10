@@ -197,7 +197,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     <label id="lCamL" hidden>Camera<select id="lCam"><option value="environment">Back camera</option><option value="user">Front camera (selfie)</option></select></label>
     <label>Camera view<select id="lView"><option value="auto" selected>Auto (detects when you are side-on)</option><option value="front">Front (laptop on the console)</option><option value="side">Side (shows body lean)</option><option value="back">From behind</option></select></label>
     <label>Your height<input type="text" class="hgt" placeholder="e.g. 5'11 or 180 cm" autocomplete="off"></label>
-    <label>Target cadence<input type="number" id="lTarget" min="130" max="200" step="1" value="170" inputmode="numeric"></label>
+    <label>Target cadence<input type="number" id="lTarget" min="100" max="220" step="1" value="170" inputmode="numeric"></label>
     <label>Metronome<select id="lMetro"><option value="always">Always on</option><option value="low" selected>Only when below target</option><option value="off">Off</option></select></label>
     <label>Volume<input type="range" id="lVol" min="0" max="1" step="0.05" value="0.6"></label>
     <div class="livebtns"><button type="button" id="lStart">Start camera</button><button type="button" id="lStop2" hidden>Stop and save</button><button type="button" class="ghost" id="lFull" disabled>Full screen</button></div>
@@ -297,7 +297,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.1.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.1.2</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -418,7 +418,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.1.1';
+const APP_VERSION='1.1.2';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1240,7 +1240,7 @@ setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimati
 const mph=k=>k/MI,spdTxt=k=>mph(k).toFixed(1)+' mph',paceTxt=k=>fmtPace(60/mph(k))+' /mile',stepTxt=m=>Math.round(m*39.3701)+' in';
 const heightCm=()=>{const v=+kvGet('runlab.height',0);return v>=120&&v<=230?v:null};
 const pushProfile=()=>storePush({profile:{kind:'profile',heightCm:heightCm(),target:+kvGet('runlab.target',0)||null,lview:kvGet('runlab.lview',null)}});
-function applyProfile(p){if(!p)return;if(p.heightCm!==heightCm())setHeight(p.heightCm,false);if(p.target>=130&&p.target<=200){kvSet('runlab.target',p.target);if(document.activeElement!==$('#lTarget'))$('#lTarget').value=p.target}if(p.lview){kvSet('runlab.lview',p.lview);$('#lView').value=p.lview}}
+function applyProfile(p){if(!p)return;if(p.heightCm!==heightCm())setHeight(p.heightCm,false);if(p.target>=100&&p.target<=220){kvSet('runlab.target',p.target);if(document.activeElement!==$('#lTarget'))$('#lTarget').value=p.target}if(p.lview){kvSet('runlab.lview',p.lview);$('#lView').value=p.lview}}
 function parseHeight(s){s=String(s||'').trim().toLowerCase();if(!s)return null;let m=s.match(/^(\d)\s*(?:'|ft|feet|\s)\s*(\d{1,2}(?:\.\d+)?)?\s*(?:"|in|inches)?$/);
   if(m)return Math.round((+m[1]*12+(+m[2]||0))*2.54);m=s.match(/^(\d{2,3}(?:\.\d+)?)\s*(?:cm)?$/);if(m)return Math.round(+m[1]);m=s.match(/^(\d(?:\.\d+)?)\s*m$/);return m?Math.round(+m[1]*100):null}
 const showHeight=cm=>cm?`${cm} cm (${Math.floor(cm/2.54/12)}′${Math.round(cm/2.54%12)}″)`:'';
@@ -1290,7 +1290,7 @@ function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lph').hidden=true;$('#lSt
 function liveMirrorOff(){if(!MIR.on)return;MIR.on=false;{const i=$('#lrimg');if(i.src.startsWith('blob:'))URL.revokeObjectURL(i.src);i.removeAttribute('src');i.hidden=true}$('#lRemote').hidden=true;$('#lph').hidden=false;$('#lStart').disabled=false;liveBox(16,9,true,false);
   $('#lcv').getContext('2d').clearRect(0,0,9999,9999);const n=$('#lnum');n.textContent='–';n.className='livenum num';$('#lstate').textContent='Press Start camera, then start running.';$('#lcue').textContent='';$('#lstats').innerHTML='';$('#lspark').innerHTML='';liveForm(NaN,NaN,false)}
 setInterval(liveMirrorPoll,250);
-function liveTarget(){const v=+$('#lTarget').value;return v>=130&&v<=200?v:170}
+function liveTarget(){const v=+$('#lTarget').value;return v>=100&&v<=220?v:170}
 async function liveModel(){if(LIVE.lm)return LIVE.lm;await loadModel();status('');
   const{fs,PoseLandmarker}=VISION,o=d=>({baseOptions:{modelAssetBuffer:MODEL_BUF,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
   try{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('GPU'))}catch{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('CPU'))}return LIVE.lm}
@@ -1332,7 +1332,7 @@ function liveCadence(t){LIVE.view=liveView();const B=LIVE.buf,G=[];let j=0;if(!B
   // same measurements as a recorded video: cadence, bounce, and (side view) lean
   VIEW_OVR=LIVE.view;ASP_OVR=v0.videoWidth/v0.videoHeight;let m=null;try{m=metricsOf(G)}finally{VIEW_OVR=null;ASP_OVR=null}
   const sp=LIVE.view==='side'?speedOf(G,v0.videoWidth,v0.videoHeight,heightCm()):null;
-  const c=m?.cadence;return{c:c>=120&&c<=230?c:NaN,seen,kmh:sp?sp.kmh:NaN,osc:m&&isFinite(m.oscCm)&&m.oscCm>0&&m.oscCm<30?m.oscCm:NaN,lean:m&&isFinite(m.lean)?m.lean:NaN}}
+  const c=m?.cadence;return{c:c>=90&&c<=230?c:NaN,seen,kmh:sp?sp.kmh:NaN,osc:m&&isFinite(m.oscCm)&&m.oscCm>0&&m.oscCm<30?m.oscCm:NaN,lean:m&&isFinite(m.lean)?m.lean:NaN}}
 // side-on check for Auto: seen from the side, the shoulders and hips are close together across the body
 // compared with the torso's length; from the front or behind they are wide. Hysteresis stops flicker.
 function sideOn(){const v=$('#lvid'),W=v.videoWidth,H=v.videoHeight,B=LIVE.buf.slice(-60).filter(f=>f.lm);if(B.length<10||!W)return!!LIVE.autoSide;
@@ -1400,9 +1400,9 @@ function liveHistShow(){const L=liveLoad().slice().reverse().slice(0,20);$('#lHi
   $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Steps</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th><th>Bounce</th><th>Lean</th><th>Speed</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${fmt(s.durS)}</td><td>${s.steps!=null?s.steps.toLocaleString():'–'}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td><td>${s.bounce!=null?s.bounce+' cm':'–'}</td><td>${s.lean!=null?s.lean+'°':'–'}</td><td>${s.kmh!=null?spdTxt(s.kmh)+' · '+paceTxt(s.kmh):'–'}</td></tr>`).join('')}</tbody></table>`:''}
 $('#lStart').addEventListener('click',liveStart);$('#lStop').addEventListener('click',liveStop);$('#lStop2').addEventListener('click',liveStop);
 $('#lFull').addEventListener('click',()=>{const g=$('#lGrid');(document.fullscreenElement?document.exitFullscreen():g.requestFullscreen?.())?.catch?.(()=>{})});
-$('#lTarget').addEventListener('change',()=>{kvSet('runlab.target',liveTarget());pushProfile();if(LIVE.on)liveSpark()});
+$('#lTarget').addEventListener('change',()=>{const i=$('#lTarget'),v=+i.value;if(!(v>=100&&v<=220)){i.setCustomValidity('Use 100 to 220 steps per minute');i.reportValidity();return}i.setCustomValidity('');kvSet('runlab.target',liveTarget());pushProfile();if(LIVE.on)liveSpark()});
 document.querySelectorAll('.hgt').forEach(i=>i.addEventListener('change',()=>{const cm=parseHeight(i.value);if(i.value.trim()&&!cm){i.setCustomValidity('Try 5\'11 or 180 cm');i.reportValidity();return}i.setCustomValidity('');setHeight(cm)}));setHeight(heightCm(),false);
-{const t=+kvGet('runlab.target',0);if(t>=130&&t<=200)$('#lTarget').value=t;const lv=kvGet('runlab.lview',null);if(lv)$('#lView').value=lv;liveForm(NaN,NaN,false)}
+{const t=+kvGet('runlab.target',0);if(t>=100&&t<=220)$('#lTarget').value=t;const lv=kvGet('runlab.lview',null);if(lv)$('#lView').value=lv;liveForm(NaN,NaN,false)}
 $('#lView').addEventListener('change',()=>{kvSet('runlab.lview',$('#lView').value);pushProfile();liveForm(NaN,NaN,false)});
 addEventListener('hashchange',()=>{if(location.hash==='#live')liveTip()});liveTip();liveHistShow();
 if(ONMAC&&!window.isSecureContext&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1')secureUrl().then(u=>{if(u){const p=document.createElement('p');p.className='small';p.innerHTML=`To use this phone's camera, open <a href="${esc(u)}">${esc(u)}</a> and accept the one-time warning (the certificate is made by your Mac, so the browser does not recognise it).`;$('#lTip').after(p)}});
