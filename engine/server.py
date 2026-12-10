@@ -115,6 +115,17 @@ def _delegate(_=0):
     return "GPU" if _gpu else "CPU"
 
 
+def _open(path):
+    """Open a video upright. Phones store portrait video sideways with a rotation flag; this OpenCV build
+    does not apply that flag by default, which put every landmark 90 degrees off. Returns (cap, W, H)
+    with W x H the upright size, matching what the browser shows and how the page sends the crop."""
+    import cv2
+    cap = cv2.VideoCapture(path)
+    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
+    W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))  # upright once auto is on
+    return cap, W, H
+
+
 def _job(path, a, b, crop, q=None, adaptive=True):
     """Decode [a, b) of the video and find the pose on one frame per 1/30 s.
     Each frame is detected on its own (IMAGE mode), like the browser does. VIDEO mode is faster but smooths
@@ -123,8 +134,7 @@ def _job(path, a, b, crop, q=None, adaptive=True):
     from mediapipe.tasks.python import vision
     lmk = vision.PoseLandmarker.create_from_options(_img_opts)
     fmt, conv = (mpipe.ImageFormat.SRGBA, cv2.COLOR_BGR2RGBA) if _gpu else (mpipe.ImageFormat.SRGB, cv2.COLOR_BGR2RGB)
-    cap = cv2.VideoCapture(path)  # OpenCV applies the phone's rotation flag itself
-    W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    cap, W, H = _open(path)
     cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, a - 0.2) * 1000)
     c = crop or {"x": 0, "y": 0, "w": W, "h": H}
     x0, y0 = max(0, int(c["x"])), max(0, int(c["y"]))
@@ -198,7 +208,7 @@ def _scan_job(path, times, q=None):
     from mediapipe.tasks.python import vision
     lmk = vision.PoseLandmarker.create_from_options(_img_opts)
     fmt, conv = (mpipe.ImageFormat.SRGBA, cv2.COLOR_BGR2RGBA) if _gpu else (mpipe.ImageFormat.SRGB, cv2.COLOR_BGR2RGB)
-    cap = cv2.VideoCapture(path)
+    cap, _, _ = _open(path)
     out = []
     for t in times:
         cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
@@ -482,8 +492,8 @@ class Handler(SimpleHTTPRequestHandler):
                 f.write(chunk)
                 left -= len(chunk)
         import cv2
-        cap = cv2.VideoCapture(path)
-        info = {"id": vid, "w": int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), "h": int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+        cap, W, H = _open(path)
+        info = {"id": vid, "w": W, "h": H,
                 "fps": cap.get(cv2.CAP_PROP_FPS), "frames": int(cap.get(cv2.CAP_PROP_FRAME_COUNT))}
         cap.release()
         self._json(info)
