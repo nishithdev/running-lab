@@ -13,6 +13,10 @@ Videos are analysed on your own device; nothing is uploaded to the internet.
 and shows steps per minute against your target, with bounce, body lean, speed, ground contact time, flight time and
 left/right balance. A phone's session shows live on the Mac and is saved there with a replay.
 
+![Live cadence demo: a phone session shown live on the Mac, with the tracked skeleton](docs/images/live.gif)
+
+Each session is saved with its readings, so you can compare runs:
+
 ![Live cadence: steps per minute, form tiles and past sessions](docs/images/live.png)
 
 **Form check from a video.** Upload a side-on clip. It measures cadence, bounce, knee angle at landing, lean,
@@ -25,7 +29,7 @@ zones and form drills.
 
 ![Eight-week plan](docs/images/plan.png)
 
-*Screenshots use made-up demo data; the runner in the live view is a generated stick figure.*
+*Screenshots use made-up demo data; the runner in the live view and GIF is a generated stick figure.*
 
 ## Run it on a Mac
 
