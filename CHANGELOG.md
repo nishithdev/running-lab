@@ -3,6 +3,16 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.9.1 — 2026-12-10
+
+### Fixed
+- The skeleton in the form-check replay now matches the body on every frame, also in slow motion. The Mac engine
+  used to find the pose on one frame per 1/30 s and only every other one of those, filling the rest in between, so on
+  60 fps phone video more than half of what showed in slow motion was estimated (150 real poses for 359 frames in a
+  test clip). It now finds the pose on every frame the video has, each keeping that frame's exact time, so the
+  replay always draws the pose found on the frame on screen. Analysis takes about twice as long. Videos analysed
+  before this keep their old poses until analysed again.
+
 ## 1.9.0 — 2026-12-10
 
 ### Added

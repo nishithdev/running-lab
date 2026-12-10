@@ -326,7 +326,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.9.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.9.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -447,7 +447,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -750,9 +750,9 @@ async function wcTable(){if(!window.VideoDecoder||!window.MP4D||!CUR_FILE)return
     if(!ok.supported)throw new Error('decoder does not support '+T.codec);TBL.t=T;console.info('[form check] direct decode on:',T.codec,T.count+' frames, rotation',T.rotation)}
   catch(e){console.info('[form check] direct decode off:',e.message)}return TBL.t}
 // adaptive sampling leaves gaps between landings; rebuild an even 30 fps timeline (real frames where we have them, in-between frames interpolated)
-function resample(fr,a,b){const out=[],g=1/30,n=Math.floor((b-a)/g);let j=0;const lerpLm=(p,q,k)=>p.map((u,i)=>({x:u.x+(q[i].x-u.x)*k,y:u.y+(q[i].y-u.y)*k,z:u.z+(q[i].z-u.z)*k,visibility:Math.min(u.visibility??1,q[i].visibility??1)}));
+function resample(fr,a,b,g=1/30){const out=[],n=Math.floor((b-a)/g+1e-6);let j=0;const lerpLm=(p,q,k)=>p.map((u,i)=>({x:u.x+(q[i].x-u.x)*k,y:u.y+(q[i].y-u.y)*k,z:u.z+(q[i].z-u.z)*k,visibility:Math.min(u.visibility??1,q[i].visibility??1)}));
   for(let k=0;k<n;k++){const t=a+k*g;while(j+1<fr.length&&fr[j+1].t<=t)j++;const p=fr[j],q=fr[j+1];
-    if(p&&Math.abs(p.t-t)<=g/2){out.push({t,lm:p.lm,w:p.w});continue}if(q&&Math.abs(q.t-t)<=g/2){out.push({t,lm:q.lm,w:q.w});continue}
+    if(p&&Math.abs(p.t-t)<=g/2){if(out.at(-1)?.t!==p.t)out.push({t:p.t,lm:p.lm,w:p.w});continue}if(q&&Math.abs(q.t-t)<=g/2){if(out.at(-1)?.t!==q.t)out.push({t:q.t,lm:q.lm,w:q.w});continue}
     if(p&&q&&p.t<=t&&q.t>=t&&p.lm&&q.lm&&q.t-p.t<=3*g){{const k=(t-p.t)/(q.t-p.t);out.push({t,lm:lerpLm(p.lm,q.lm,k),w:p.w&&q.w?lerpLm(p.w,q.w,k):(p.w||q.w)})}continue}out.push({t,lm:null})}
   return out}
 async function captureSegmentsWC(segs,crop,T,pool){const total=segs.reduce((s,[a,b])=>s+b-a,0),piece=Math.max(3,total/(pool.length*2)),jobs=[];
@@ -790,10 +790,12 @@ async function captureSegmentsMac(segs,crop){const c0=performance.now();
   await macUpload();
   const inf=MAC_UP.info,same=inf.w===vid.videoWidth&&inf.h===vid.videoHeight;const up=((performance.now()-c0)/1000).toFixed(1);
   procP(0,'on this Mac');
-  const res=await ndjson(await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null,adaptive:window.RL_ADAPTIVE!==false})}),
+  const res=await ndjson(await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null,adaptive:window.RL_ADAPTIVE!==false,every:window.RL_EVERY!==false})}),
     m=>{if(m.total)procP(m.done/m.total,fmt(m.done)+' of '+fmt(m.total)+' of video, on this Mac')});
   RS.engine='This Mac ('+MAC.delegate+', '+MAC.procs+' processes)';RS.detected=res.segs.reduce((s,x)=>s+x.length,0);RS.macAnalyseS=res.secs;console.info('[form check] Mac engine: upload',up+'s, analyse',res.secs+'s, total',((performance.now()-c0)/1000).toFixed(1)+'s');
-  return res.segs.map((fr,i)=>resample(fr.map(f=>({t:f.t,lm:f.lm&&f.lm.map(p=>({x:p[0],y:p[1],z:p[2],visibility:p[3]})),w:f.w&&f.w.map(p=>({x:p[0],y:p[1],z:p[2]}))})),segs[i][0],segs[i][1]))}
+  // every frame of the video was analysed: keep them all, on the video's own frame interval (60 fps phone video too)
+  const dts=res.segs.flatMap(fr=>fr.slice(1).map((f,j)=>f.t-fr[j].t)).filter(d=>d>0).sort((x,y)=>x-y),g=dts.length?Math.min(1/24,Math.max(1/120,dts[dts.length>>1])):1/30;
+  return res.segs.map((fr,i)=>resample(fr.map(f=>({t:f.t,lm:f.lm&&f.lm.map(p=>({x:p[0],y:p[1],z:p[2],visibility:p[3]})),w:f.w&&f.w.map(p=>({x:p[0],y:p[1],z:p[2]}))})),segs[i][0],segs[i][1],g))}
 // ---- remember analysed frames per video for this page session (re-analysing the same file is instant) ----
 let FCACHE={key:null,segs:[]};
 const fileKey=f=>f?f.name+'|'+f.size+'|'+f.lastModified:'';

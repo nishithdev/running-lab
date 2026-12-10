@@ -146,8 +146,10 @@ def _open(path):
     return cap, W, H
 
 
-def _job(path, a, b, crop, q=None, adaptive=True):
-    """Decode [a, b) of the video and find the pose on one frame per 1/30 s.
+def _job(path, a, b, crop, q=None, adaptive=True, every=False):
+    """Decode [a, b) of the video and find the pose on one frame per 1/30 s, or with every=True on every frame
+    the video has (60 fps phone video included), so the skeleton drawn in slow playback is always the pose
+    found on the very frame on screen, never one filled in between.
     Each frame is detected on its own (IMAGE mode), like the browser does. VIDEO mode is faster but smooths
     landmarks over time, which lags the fast foot movement at landing and shifts foot-strike and overstride."""
     import cv2, mediapipe as mpipe
@@ -176,13 +178,15 @@ def _job(path, a, b, crop, q=None, adaptive=True):
         if t < a - 1e-4:
             continue
         slot = round((t - a) / GRID)
-        if slot <= last_slot:
+        if every:
+            pass
+        elif slot <= last_slot:
             if t - last_t >= GRID * .75:
                 slot = last_slot + 1
             else:
                 continue
         last_slot, last_t = slot, t
-        if adaptive and slot % 2 == 1 and not dense:
+        if not every and adaptive and slot % 2 == 1 and not dense:
             continue
         ok, fr = cap.retrieve()
         if not ok:
@@ -702,8 +706,8 @@ class Handler(SimpleHTTPRequestHandler):
                 jobs.append((si, a + (b - a) * k / n, a + (b - a) * (k + 1) / n))
         self._stream_start()
         t0, out, q, prog = time.time(), [[] for _ in segs], MANAGER.Queue(), {}
-        adaptive = bool(req.get("adaptive", True))
-        futs = {POOL.submit(_job, path, a, b, crop, q, adaptive): (si, a, b) for si, a, b in jobs}
+        adaptive, every = bool(req.get("adaptive", True)), bool(req.get("every", False))
+        futs = {POOL.submit(_job, path, a, b, crop, q, adaptive, every): (si, a, b) for si, a, b in jobs}
         try:
             while not all(f.done() for f in futs):
                 self._drain(q, prog)
