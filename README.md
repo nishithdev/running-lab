@@ -25,6 +25,15 @@ One-time install (Python 3.9 to 3.12, about 600 MB) of MediaPipe and OpenCV into
 It runs 3 GPU and 2 CPU processes (change with `ENGINE_GPU_PROCS` / `ENGINE_CPU_PROCS`), and like the browser it
 checks every 2nd frame except around foot landings, filling the frames in between.
 
+### Live cadence
+
+The **Live cadence** tab uses the computer's camera to count your steps while you run: a large live
+steps-per-minute figure (blue on target, amber/red below), a chart of the session, and a metronome at your
+target (always, only while you are below it, or off). Works from the front, side or behind as long as hips and
+feet are visible. Nothing is recorded; each session's summary (average, time on target, first vs last third) is
+saved and shared like the rest of your data, and can be added to the log. The camera needs the page opened on
+the computer itself (`http://localhost:8766`) or over https; phones on the Wi-Fi address can't use it.
+
 ### Shared data between your phone and Mac
 
 When the page is opened from `run-local.command` (on the Mac or on your phone over Wi-Fi), the Mac's server keeps

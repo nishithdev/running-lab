@@ -27,6 +27,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
 nav a{flex:none;padding:14px 14px 12px;color:var(--mute);text-decoration:none;font:600 17px Barlow;border-bottom:3px solid transparent}
 nav a[aria-current=true]{color:var(--ink);border-color:var(--red)}
+@media (max-width:480px){nav .wrap{gap:0}nav a{padding:14px 9px 12px;font-size:16px}}
 section[hidden]{display:none}
 .grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
@@ -52,7 +53,23 @@ th{font-weight:600;color:var(--mute);font-size:14px}td.n{text-align:right;white-
 pre,.scroll{overflow-x:auto}
 .stage{position:relative;background:#f3f1ef;border-radius:10px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.stage video{opacity:0}
-.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:14px}.clips figure{margin:0}.clips video{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;background:#f3f0ed}.ftab{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.ftab th,.ftab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.ftab td.hi{color:#c63d2f;font-weight:600}.ftab td.ok{color:var(--mute)}.savedbox{margin-top:14px}.savedbox h3{margin:0 0 6px;font-size:17px}.savedrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.savedrow b{font-weight:600}.savedrow .sp{flex:1;min-width:180px}.savedrow button{padding:4px 12px}.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9d5b;margin-right:6px;vertical-align:middle}.rstats{margin-top:10px;font-size:14px}.rstats summary{cursor:pointer;font-weight:600}.rstats table{border-collapse:collapse;margin-top:6px;width:100%}.rstats td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.rstats td:first-child{color:#6b6460;white-space:nowrap;width:40%}#rsHist table{border-collapse:collapse;white-space:nowrap}#rsHist th,#rsHist td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:14px}.clips figure{margin:0}.clips video{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;background:#f3f0ed}.ftab{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.ftab th,.ftab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.ftab td.hi{color:#c63d2f;font-weight:600}.ftab td.ok{color:var(--mute)}.liverow{align-items:end}.liverow input[type=number],.liverow select{width:100%}.liverow input[type=range]{width:100%;margin-top:12px}.livebtns{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.livegrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:20px;align-items:start;background:#fff}
+@media (max-width:760px){.livegrid{grid-template-columns:1fr}}
+.livecam{position:relative;background:#f1efed;border-radius:12px;overflow:hidden;aspect-ratio:16/9;transform:scaleX(-1)}
+.livecam video,.livecam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.liveph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);transform:scaleX(-1)}
+.livepanel{text-align:center;padding:8px}
+.livenum{font-size:clamp(96px,14vw,200px);line-height:.9;font-variant-numeric:tabular-nums;color:var(--ink);transition:color .3s}
+.livenum.ok{color:var(--blue)}.livenum.low{color:var(--warn)}.livenum.vlow{color:var(--red)}
+.liveunit{font-size:18px;color:var(--mute);margin-top:4px}
+.livestate{font-size:20px;font-weight:600;margin:12px 0 8px;min-height:1.6em}
+.livespark{width:100%;height:90px;display:block;color:var(--ink)}
+.livestats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px;font-size:14px;color:var(--mute)}.livestats b{display:block;font:700 26px "Barlow Condensed",Barlow,sans-serif;color:var(--ink)}
+.rshist{border-collapse:collapse;width:100%;font-size:14px}.rshist th,.rshist td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}.rshist th{color:var(--mute);font-weight:600}
+.livesum{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px}
+.livegrid:fullscreen{padding:3vw;grid-template-columns:1fr 1fr;align-items:center}.livegrid:fullscreen .livenum{font-size:min(30vw,40vh)}
+.savedbox{margin-top:14px}.savedbox h3{margin:0 0 6px;font-size:17px}.savedrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.savedrow b{font-weight:600}.savedrow .sp{flex:1;min-width:180px}.savedrow button{padding:4px 12px}.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9d5b;margin-right:6px;vertical-align:middle}.rstats{margin-top:10px;font-size:14px}.rstats summary{cursor:pointer;font-weight:600}.rstats table{border-collapse:collapse;margin-top:6px;width:100%}.rstats td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.rstats td:first-child{color:#6b6460;white-space:nowrap;width:40%}#rsHist table{border-collapse:collapse;white-space:nowrap}#rsHist th,#rsHist td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
 .c3d{width:100%;aspect-ratio:600/420;display:block;border-radius:8px;background:#f5f3f1}.c3d[hidden]{display:none}
 .demo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}.demo figure{margin:0}.demo figcaption{font-size:13px;color:var(--mute);text-align:center}
 .vlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.vlegend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
@@ -91,7 +108,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <div class="kpis" id="kpis"></div>
 </div></header>
 <nav><div class="wrap" role="tablist">
-  <a href="#log">Log &amp; progress</a><a href="#form">Form video</a><a href="#plan">Plan</a><a href="#how">How to run</a>
+  <a href="#log">Log &amp; progress</a><a href="#form">Form video</a><a href="#live">Live cadence</a><a href="#plan">Plan</a><a href="#how">How to run</a>
 </div></nav>
 
 <section id="v-log" class="band"><div class="wrap">
@@ -166,6 +183,31 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <div class="card" style="margin-top:20px"><h2>What the video shows</h2><div id="findings" class="muted">No video analysed yet.</div>
   <p class="small muted">Camera-based estimates, roughly ±5–10%. Treat them as coaching cues, not a diagnosis; pain that changes how you run is one for a physio.</p></div>
   <div class="card" style="margin-top:20px"><h2>Ideal form to compare with</h2><p class="muted small">Pause your replay at a foot contact and compare: foot under your hips, knee soft, elbows near 90°. <a href="#how">Full breakdown</a></p><div class="phases" style="margin:0 0 8px"><span class="small muted">Shows the mode picked in How to run.</span></div><svg class="stick" id="stickMini" viewBox="0 0 600 420" style="max-width:520px" role="img" aria-label="Stick figure of good running form"></svg><canvas id="c3Mini" class="c3d" hidden style="max-width:560px" role="img" aria-label="3D runner of good form; drag to rotate"></canvas></div>
+</div></section>
+
+<section id="v-live" class="band" hidden><div class="wrap">
+  <h2>Live cadence</h2>
+  <p class="muted">Uses this computer's camera to count your steps while you run, with a metronome at your target. Nothing is recorded or sent anywhere. Put the laptop on the treadmill console facing you, or to your side; it works from the front, side or behind as long as it can see your hips and feet.</p>
+  <div class="row liverow">
+    <label>Target cadence<input type="number" id="lTarget" min="130" max="200" step="1" value="170" inputmode="numeric"></label>
+    <label>Metronome<select id="lMetro"><option value="always">Always on</option><option value="low" selected>Only when below target</option><option value="off">Off</option></select></label>
+    <label>Volume<input type="range" id="lVol" min="0" max="1" step="0.05" value="0.6"></label>
+    <div class="livebtns"><button type="button" id="lStart">Start camera</button><button type="button" class="ghost" id="lFull" disabled>Full screen</button></div>
+  </div>
+  <p class="small muted" id="lTip"></p>
+  <div class="livegrid" id="lGrid">
+    <div class="livecam"><video id="lvid" playsinline muted></video><canvas id="lcv" aria-hidden="true"></canvas><div class="liveph" id="lph">Camera off</div></div>
+    <div class="livepanel">
+      <div class="livenum num" id="lnum" aria-live="off">–</div>
+      <div class="liveunit">steps per minute</div>
+      <div class="livestate" id="lstate" aria-live="polite">Press Start camera, then start running.</div>
+      <svg id="lspark" class="livespark" aria-label="Cadence over this session"></svg>
+      <div class="livestats" id="lstats"></div>
+      <button type="button" class="ghost" id="lStop" hidden>Stop and save</button>
+    </div>
+  </div>
+  <div id="lSummary" class="livesum" hidden></div>
+  <div id="lHistBox" hidden><h3>Past live sessions</h3><div id="lHist" class="small" style="overflow-x:auto"></div></div>
 </div></section>
 
 <section id="v-plan" class="band" hidden><div class="wrap">
@@ -333,7 +375,9 @@ async function storeOK(){if(STORE!==null)return STORE;STORE=false;if(!/^https?:$
   try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('api/store/rev',{cache:'no-store',signal:c.signal});if(r.ok)STORE={rev:-1}}catch{}return STORE}
 async function storePush(put,del){if(!await storeOK())return;try{const r=await fetch('api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({put:put||{},del:del||[]})});const j=await r.json();STORE.rev=j.rev}catch{}}
 async function storePull(first){let st;try{st=await (await fetch('api/store',{cache:'no-store'})).json()}catch{return}STORE.rev=st.rev;const docs=st.docs||{},rs=[],stats=[];let g=null;
-  for(const v of Object.values(docs)){if(v.kind==='gait')g=v;else if(v.kind==='stat')stats.push(v);else if(v.date)rs.push(v)}
+  const lives=[];for(const v of Object.values(docs)){if(v.kind==='gait')g=v;else if(v.kind==='stat')stats.push(v);else if(v.kind==='live')lives.push(v);else if(v.date)rs.push(v)}
+  {const mine=liveLoad(),ids=new Set(lives.map(s=>s.id)),put={};if(first)mine.filter(s=>!ids.has(s.id)).forEach(s=>{put[s.id]={kind:'live',...s};lives.push(s)});if(Object.keys(put).length)storePush(put);
+    localStorage.setItem('runlab.live',JSON.stringify(lives.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1).slice(-100)));liveHistShow()}
   if(first&&!localStorage.getItem('runlab.synced')){ // first time this device connects: send what only it has
     const ids=new Set(rs.map(r=>r.id)),sw=new Set(stats.map(s=>s.when)),put={};
     runs.filter(r=>!ids.has(r.id)).forEach(r=>{put[r.id]=r;rs.push(r)});
@@ -411,7 +455,7 @@ $('#cpyBtn').addEventListener('click',async()=>{const t='date,type,km,minutes,hr
   $('#csv').value=t;try{await navigator.clipboard.writeText(t);$('#csvMsg').textContent='Copied.'}catch{$('#csvMsg').textContent='Shown above; select and copy.'}});
 
 // ---------- tabs ----------
-const VIEWS=['log','form','plan','how'];
+const VIEWS=['log','form','live','plan','how'];
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'log';VIEWS.forEach(k=>$('#v-'+k).hidden=k!==v);
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v));if(v==='log')requestAnimationFrame(drawPace);if(v==='form'||v==='how')requestAnimationFrame(()=>{try{frame()}catch{}})}
 addEventListener('hashchange',route);
@@ -419,7 +463,7 @@ addEventListener('hashchange',route);
 // ---------- pose analysis ----------
 // IMAGE mode: every frame is detected on its own (no tracking lag), and the exact frame that was
 // analysed is painted on the canvas under the skeleton, so the two can never drift apart.
-let landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
+let VISION=null,landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
 const vid=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d'),status=m=>$('#status').textContent=m,prog=p=>{p=Math.max(0,Math.min(1,p));$('#bar').style.width=(p*100)+'%';$('#pct').textContent=Math.floor(p*100)+'%'};
 // progress shown as a percentage per stage, plus an overall percentage next to the bar
 let STG={process:[0,1]},PSEG={off:0,len:1};
@@ -459,7 +503,7 @@ function grab(){const s=Math.min(1,MAXDIM/Math.max(vid.videoWidth,vid.videoHeigh
 let lastW=null;const detect=()=>{const r=landmarker.detect(grab());lastW=r.worldLandmarks?.[0]||null;return r.landmarks?.[0]||null};
 async function loadModel(){if(landmarker)return landmarker;pstep('model',0,'about 13 MB, once');if(RS)rsOn('model');
   const base=new URL('mp/',location.href).href;const {FilesetResolver,PoseLandmarker}=await import(base+'vision_bundle.mjs');
-  const fs=await FilesetResolver.forVisionTasks(base+'wasm');
+  const fs=await FilesetResolver.forVisionTasks(base+'wasm');VISION={fs,PoseLandmarker};
   const b64=await (async()=>{const r=await fetch(base+'pose_model_full.txt'),n=+r.headers.get('Content-Length')||12.5e6,rd=r.body.getReader(),parts=[];let got=0;for(;;){const{value,done}=await rd.read();if(done)break;parts.push(value);got+=value.length;pstep('model',.95*got/n,(got/1e6).toFixed(1)+' of '+(n/1e6).toFixed(1)+' MB')}if(RS){const s=rsOff('model');RS.modelMB=r1(got/1e6,1);RS.modelMBps=r1(got/1e6/s,1)}return new TextDecoder().decode(await new Blob(parts).arrayBuffer())})();const bin=atob(b64.replace(/\s/g,''));const buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);MODEL_BUF=buf;
   const opts=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5});
   try{landmarker=await PoseLandmarker.createFromOptions(fs,opts('GPU'))}catch{landmarker=await PoseLandmarker.createFromOptions(fs,opts('CPU'))}
@@ -1154,6 +1198,93 @@ function drawUser3D(w){if(!U3||!w)return;const{st,bones,joints,head,torso}=U3;co
 
 try{setup3D()}catch(e){console.warn('3D off',e)}
 setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimationFrame(tickDemos);
+
+// ---------- live cadence (laptop camera) ----------
+// Pose is found on every camera frame in VIDEO mode (tracks between frames, fast enough for 30 fps on one
+// process). Cadence comes from the last 8 s, resampled to 30 Hz, using the same autocorrelation as the
+// form check. A Web Audio metronome ticks at the target, always or only while you are below it.
+const LIVE={on:false,stream:null,lm:null,buf:[],est:[],cad:NaN,lastTs:0,t0:0,secs:[],lastCalc:0,audio:null,next:0,tick:0,wake:null,rvfc:0,raf:0};
+const liveLoad=()=>{try{return JSON.parse(localStorage.getItem('runlab.live')||'[]')}catch{return[]}};
+function liveTip(){const g=gait&&isFinite(gait.cadence)?Math.round(gait.cadence):null;
+  $('#lTip').textContent=g?`Your last form check measured ${g} spm. A 5% step up is ${Math.round(g*1.05)} spm; stay there for 2–3 weeks before the next step.`:'Raise cadence about 5% at a time and hold each step for 2–3 weeks. Keep the treadmill speed the same and take shorter steps.'}
+function liveTarget(){const v=+$('#lTarget').value;return v>=130&&v<=200?v:170}
+async function liveModel(){if(LIVE.lm)return LIVE.lm;await loadModel();status('');
+  const{fs,PoseLandmarker}=VISION,o=d=>({baseOptions:{modelAssetBuffer:MODEL_BUF,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+  try{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('GPU'))}catch{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('CPU'))}return LIVE.lm}
+async function liveStart(){if(LIVE.on)return;const st=$('#lstate');
+  if(!navigator.mediaDevices?.getUserMedia){st.textContent=window.isSecureContext?'This browser has no camera access.':'The camera only works when this page is opened on the computer itself (http://localhost:8766) or over https.';return}
+  $('#lStart').disabled=true;$('#lSummary').hidden=true;
+  try{st.textContent='Loading the pose model…';await liveModel();
+    st.textContent='Asking for the camera…';
+    LIVE.stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
+    const v=$('#lvid');v.srcObject=LIVE.stream;await v.play();$('#lph').hidden=true}
+  catch(e){$('#lStart').disabled=false;st.textContent=e.name==='NotAllowedError'?'Camera permission was refused. Allow the camera for this page in the browser settings and try again.':'Could not start: '+e.message;return}
+  Object.assign(LIVE,{on:true,buf:[],est:[],secs:[],cad:NaN,t0:performance.now(),lastCalc:0});
+  $('#lStop').hidden=false;$('#lFull').disabled=false;$('#lStart').hidden=true;st.textContent='Start running: cadence shows after about 5 seconds.';
+  try{LIVE.wake=await navigator.wakeLock?.request('screen')}catch{}
+  metroStart();liveLoop()}
+function liveLoop(){const v=$('#lvid');if(!LIVE.on)return;
+  const go=()=>{if(!LIVE.on)return;liveFrame();if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)};
+  if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)}
+function liveFrame(){const v=$('#lvid');if(!v.videoWidth)return;let ts=Math.round(performance.now());if(ts<=LIVE.lastTs)ts=LIVE.lastTs+1;LIVE.lastTs=ts;
+  let lm=null;try{lm=LIVE.lm.detectForVideo(v,ts).landmarks?.[0]||null}catch(e){console.warn(e)}
+  const t=ts/1000;LIVE.buf.push({t,lm});while(LIVE.buf.length&&LIVE.buf[0].t<t-10)LIVE.buf.shift();
+  liveDraw(lm);if(t-LIVE.lastCalc>=1){LIVE.lastCalc=t;liveCalc(t)}}
+function liveDraw(lm){const v=$('#lvid'),c=$('#lcv'),W=v.videoWidth,H=v.videoHeight;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const x=c.getContext('2d');x.clearRect(0,0,W,H);if(!lm)return;const P=i=>[lm[i].x*W,lm[i].y*H],lw=Math.max(3,W/220);
+  x.lineWidth=lw;x.lineCap='round';x.strokeStyle='rgba(255,255,255,.95)';x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=4;
+  EDGES.forEach(([a,b])=>{x.beginPath();x.moveTo(...P(a));x.lineTo(...P(b));x.stroke()});
+  x.fillStyle='#fff';[11,12,23,24,25,26,27,28].forEach(i=>{const[a,b]=P(i);x.beginPath();x.arc(a,b,lw*1.4,0,7);x.fill()});
+  const col=$('#lnum').classList.contains('ok')?BLUE:$('#lnum').classList.contains('vlow')?RED:'#ffb020';x.fillStyle=col;[27,28].forEach(i=>{const[a,b]=P(i);x.beginPath();x.arc(a,b,lw*3,0,7);x.fill()})}
+function liveCadence(t){const B=LIVE.buf,G=[];let j=0;if(!B.length||B[0].t>t-7.5)return{c:NaN,seen:1,warm:true};
+  for(let s=t-8;s<=t;s+=1/30){while(j+1<B.length&&B[j+1].t<=s)j++;const a=B[j],b=B[j+1],f=b&&Math.abs(b.t-s)<Math.abs(a.t-s)?b:a;G.push({t:s,lm:f&&Math.abs(f.t-s)<.12?f.lm:null})}
+  const seen=G.filter(f=>f.lm).length/G.length;if(seen<.6)return{c:NaN,seen};
+  const v=$('#lvid'),kf=fps;fps=30;let c=NaN;try{c=cadenceAC(G,v.videoWidth/v.videoHeight)}finally{fps=kf}
+  return{c:c>=120&&c<=230?c:NaN,seen}}
+function liveCalc(t){const{c,seen,warm}=liveCadence(t),T=liveTarget(),n=$('#lnum'),st=$('#lstate');
+  if(isFinite(c)){LIVE.est.push(c);if(LIVE.est.length>3)LIVE.est.shift()}else LIVE.est=[];
+  const show=LIVE.est.length?[...LIVE.est].sort((a,b)=>a-b)[LIVE.est.length>>1]:NaN;LIVE.cad=show;
+  n.classList.remove('ok','low','vlow');
+  if(isFinite(show)){n.textContent=Math.round(show);const d=Math.round(show)-T;n.classList.add(d>=-2?'ok':d>=-8?'low':'vlow');
+    st.textContent=d>=-2?(d>8?'Above target: fine if it feels easy':'On target'):`${Math.round(-d)} below target: quicker, shorter steps`;
+    LIVE.secs.push({t:(performance.now()-LIVE.t0)/1000,c:show,T})}
+  else{n.textContent='–';st.textContent=warm?'Counting your steps…':seen<.6?'Step into view: hips and feet need to be visible':'Start running…'}
+  liveStats();liveSpark()}
+function liveStats(){const S=LIVE.secs,T=liveTarget(),dur=(performance.now()-LIVE.t0)/1000;
+  const avg=S.length?S.reduce((a,s)=>a+s.c,0)/S.length:NaN,on=S.length?S.filter(s=>Math.round(s.c)>=s.T-2).length/S.length:NaN;
+  $('#lstats').innerHTML=`<div><b>${fmt(dur)}</b>time</div><div><b>${isFinite(avg)?Math.round(avg):'–'}</b>average spm</div><div><b>${isFinite(on)?Math.round(on*100)+'%':'–'}</b>on target</div>`;return{dur,avg,on,T}}
+function liveSpark(){const svg=$('#lspark'),W=svg.clientWidth||300,H=90,S=LIVE.secs.slice(-300),T=liveTarget();if(!S.length){svg.innerHTML='';return}
+  const lo=Math.min(T-15,...S.map(s=>s.c)),hi=Math.max(T+10,...S.map(s=>s.c)),t0=S[0].t,t1=Math.max(t0+30,S.at(-1).t);
+  const X=t=>(t-t0)/(t1-t0)*(W-4)+2,Y=c=>H-4-(c-lo)/(hi-lo)*(H-8);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(T)}" y2="${Y(T)}" stroke="${BLUE}" stroke-dasharray="4 4" opacity=".8"/><text x="${W-4}" y="${Y(T)-4}" font-size="12" text-anchor="end" fill="${BLUE}">target ${T}</text><path d="${S.map((s,i)=>(i?'L':'M')+X(s.t).toFixed(1)+' '+Y(s.c).toFixed(1)).join('')}" fill="none" stroke="currentColor" stroke-width="2"/>`}
+// metronome: beats are scheduled ~120 ms ahead on the audio clock, so timers firing late never shift them
+function metroStart(){try{LIVE.audio=LIVE.audio||new (window.AudioContext||window.webkitAudioContext)();LIVE.audio.resume();LIVE.next=LIVE.audio.currentTime+.1;clearInterval(LIVE.tick);LIVE.tick=setInterval(metroTick,25)}catch{}}
+function metroTick(){const A=LIVE.audio;if(!A||!LIVE.on)return;const mode=$('#lMetro').value,T=liveTarget();
+  const play=mode==='always'||(mode==='low'&&isFinite(LIVE.cad)&&LIVE.cad<T-2);
+  while(LIVE.next<A.currentTime+.12){if(play){const o=A.createOscillator(),g=A.createGain(),vol=+$('#lVol').value;o.frequency.value=1250;o.connect(g).connect(A.destination);
+      g.gain.setValueAtTime(0,LIVE.next);g.gain.linearRampToValueAtTime(vol*.8,LIVE.next+.003);g.gain.exponentialRampToValueAtTime(.0001,LIVE.next+.05);o.start(LIVE.next);o.stop(LIVE.next+.06)}
+    LIVE.next+=60/T}}
+function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');
+  if(LIVE.rvfc&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(LIVE.rvfc);cancelAnimationFrame(LIVE.raf);clearInterval(LIVE.tick);
+  LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
+  try{LIVE.wake?.release()}catch{}LIVE.wake=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  $('#lStop').hidden=true;$('#lStart').hidden=false;$('#lStart').disabled=false;$('#lFull').disabled=true;
+  const s=liveStats(),S=LIVE.secs,box=$('#lSummary');$('#lnum').textContent='–';$('#lnum').classList.remove('ok','low','vlow');$('#lstate').textContent='Stopped.';
+  if(S.length<10){box.hidden=false;box.innerHTML='<p class="muted">Too short to save: run at least 10 seconds with your feet in view.</p>';return}
+  const runS=S.length,sess={id:'live:'+new Date().toISOString(),when:new Date().toISOString(),date:undefined,durS:Math.round(s.dur),runS,avg:+s.avg.toFixed(1),onPct:Math.round(s.on*100),target:s.T,
+    min:Math.round(Math.min(...S.map(x=>x.c))),max:Math.round(Math.max(...S.map(x=>x.c))),
+    first:+(S.slice(0,Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1),last:+(S.slice(-Math.ceil(runS/3)).reduce((a,x)=>a+x.c,0)/Math.ceil(runS/3)).toFixed(1)};
+  delete sess.date;const all=liveLoad();all.push(sess);localStorage.setItem('runlab.live',JSON.stringify(all.slice(-100)));storePush({[sess.id]:{kind:'live',...sess}});liveHistShow();
+  box.hidden=false;box.innerHTML=`<h3>Session saved</h3><p>${fmt(sess.durS)} · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
+  $('#lLog').onclick=()=>{$('#fType').value='treadmill';$('#fDate').value=today();$('#fMin').value=(sess.durS/60).toFixed(1);$('#fNote').value=`Live cadence ${Math.round(sess.avg)} spm (target ${sess.target}, ${sess.onPct}% on target)`;location.hash='#log';setTimeout(()=>$('#fDist').focus(),50)}}
+function liveHistShow(){const L=liveLoad().slice().reverse().slice(0,20);$('#lHistBox').hidden=!L.length;
+  $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td>${fmt(s.durS)}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td></tr>`).join('')}</tbody></table>`:''}
+$('#lStart').addEventListener('click',liveStart);$('#lStop').addEventListener('click',liveStop);
+$('#lFull').addEventListener('click',()=>{const g=$('#lGrid');(document.fullscreenElement?document.exitFullscreen():g.requestFullscreen?.())?.catch?.(()=>{})});
+$('#lTarget').addEventListener('change',()=>{localStorage.setItem('runlab.target',liveTarget());if(LIVE.on)liveSpark()});
+{const t=+localStorage.getItem('runlab.target');if(t>=130&&t<=200)$('#lTarget').value=t}
+addEventListener('hashchange',()=>{if(location.hash==='#live')liveTip()});liveTip();liveHistShow();
 
 route();render();showFindings();
 }
