@@ -318,6 +318,9 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     </div>
   </div>
   <div class="guide" id="guide"></div>
+  <div class="card" style="margin-top:18px" id="walkSpeeds"><h3>Walking speed and pace</h3>
+  <p class="muted small" style="margin:.3em 0 8px">Treadmills show speed in mph; pace is how long one mile takes. The brisk walk in the Walk guide above, 15–19 min a mile, is about 3.2–4 mph.</p>
+  <div class="scroll"><table class="ftab"><thead><tr><th scope="col">Speed</th><th scope="col">km/h</th><th scope="col">Pace per mile</th><th scope="col">Pace per km</th><th scope="col">Feels like</th></tr></thead><tbody><tr><td class="num"><b>2.0 mph</b></td><td class="num">3.2 km/h</td><td class="num">30:00 /mi</td><td class="num">18:38 /km</td><td>Slow stroll</td></tr><tr><td class="num"><b>2.5 mph</b></td><td class="num">4.0 km/h</td><td class="num">24:00 /mi</td><td class="num">14:55 /km</td><td>Easy walk</td></tr><tr><td class="num"><b>3.0 mph</b></td><td class="num">4.8 km/h</td><td class="num">20:00 /mi</td><td class="num">12:26 /km</td><td>Average walk</td></tr><tr><td class="num"><b>3.5 mph</b></td><td class="num">5.6 km/h</td><td class="num">17:09 /mi</td><td class="num">10:39 /km</td><td>Brisk walk</td></tr><tr><td class="num"><b>4.0 mph</b></td><td class="num">6.4 km/h</td><td class="num">15:00 /mi</td><td class="num">9:19 /km</td><td>Very brisk, power walk</td></tr><tr><td class="num"><b>4.5 mph</b></td><td class="num">7.2 km/h</td><td class="num">13:20 /mi</td><td class="num">8:17 /km</td><td>Fast power walk</td></tr><tr><td class="num"><b>5.0 mph</b></td><td class="num">8.0 km/h</td><td class="num">12:00 /mi</td><td class="num">7:27 /km</td><td>Race walk, or a slow jog</td></tr></tbody></table></div></div>
   <div class="card" style="margin-top:18px"><h3>Every session</h3>
   <dl class="small" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:10px 0 0">
   <dt>Warm up</dt><dd>5 min brisk walk, then leg swings, 10 walking lunges, 2 × 20 m skips. Start the run slower than goal pace.</dd>
@@ -326,7 +329,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.10.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.10.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -447,7 +450,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.10.0';
+const APP_VERSION='1.10.1';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);

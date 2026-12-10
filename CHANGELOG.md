@@ -3,6 +3,11 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.10.1 — 2026-12-10
+
+### Added
+- How to run has a walking speed table: 2–5 mph with km/h, pace per mile and per km, and how each speed feels.
+
 ## 1.10.0 — 2026-12-10
 
 ### Added
