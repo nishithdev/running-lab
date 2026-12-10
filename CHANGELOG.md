@@ -3,6 +3,16 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.9.0 — 2026-12-10
+
+### Added
+- Foot strike detail, in side view, for live sessions and the video form check: the foot angle at touchdown
+  (+ toes up / heel first, − toes down / forefoot first), each landing classed as heel (above 8°), midfoot or
+  forefoot (below −1.6°), the share of each, the shin angle at touchdown, and how many heel landings reach ahead of
+  the hips (the kind that matters). Live shows a Foot strike tile with the last 20 s and how the latest step landed;
+  the session summary, Past live sessions and the form check results carry the full breakdown, and the foot diagram
+  in How to run marks your own split. Two linked cameras take it from the side camera.
+
 ## 1.8.1 — 2026-12-10
 
 ### Fixed

@@ -67,7 +67,7 @@ pre,.scroll{overflow-x:auto}
 .livenum.ok{color:var(--blue)}.livenum.low{color:var(--warn)}.livenum.vlow{color:var(--red)}
 .liveunit{font-size:18px;color:var(--mute);margin-top:4px}
 .livestate{font-size:20px;font-weight:600;margin:12px 0 8px;min-height:1.6em}
-.liveform{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:6px 0 4px}.liveform div{border:1px solid var(--line);border-radius:10px;padding:8px 6px;font-size:14px;color:var(--mute)}.liveform b small{font-size:.5em;font-weight:600;margin-left:2px}.liveform b{display:block;font:700 36px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--ink);margin-bottom:2px}.liveform .ok b{color:var(--blue)}.liveform .mid b{color:var(--warn)}.liveform .hi b{color:var(--red)}.livelink{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#eef4fd;color:#1d3f8a;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}.livelink[hidden]{display:none}.livelink label{display:flex;flex-direction:row;gap:6px;align-items:center;margin:0;font-size:14px;color:inherit;white-space:nowrap}.livelink input[type=checkbox]{width:16px;height:16px;margin:0;padding:0;flex:none}
+.livestrike{grid-column:1/-1}.liveform{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:6px 0 4px}.liveform div{border:1px solid var(--line);border-radius:10px;padding:8px 6px;font-size:14px;color:var(--mute)}.liveform b small{font-size:.5em;font-weight:600;margin-left:2px}.liveform b{display:block;font:700 36px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--ink);margin-bottom:2px}.liveform .ok b{color:var(--blue)}.liveform .mid b{color:var(--warn)}.liveform .hi b{color:var(--red)}.livelink{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#eef4fd;color:#1d3f8a;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}.livelink[hidden]{display:none}.livelink label{display:flex;flex-direction:row;gap:6px;align-items:center;margin:0;font-size:14px;color:inherit;white-space:nowrap}.livelink input[type=checkbox]{width:16px;height:16px;margin:0;padding:0;flex:none}
 .liveother{display:flex;gap:14px;align-items:center;margin:10px 0}.liveother[hidden]{display:none}.liveother .livecam{width:min(320px,45vw);flex:none}.livetile-from{opacity:.9}
 .livecue{min-height:1.5em;margin-bottom:6px;color:var(--ink)}.livecue.cue{font-size:18px;font-weight:600;line-height:1.35;padding:8px 12px;border-radius:10px;margin:4px 0 10px}.livecue.cue-hi{color:#a8321f;background:#fdecea}.livecue.cue-mid{color:#8a5300;background:#fff4dc}.livecue.cue-ok{color:#1b5fb8;background:#eaf2fd}.livecue .more{font-weight:400;font-size:14px;opacity:.75}
 .livespark{width:100%;height:90px;display:block;color:var(--ink)}
@@ -224,7 +224,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
       <div class="livenum num" id="lnum" aria-live="off">–</div>
       <div class="liveunit">steps per minute</div>
       <div class="livestate" id="lstate" aria-live="polite">Press Start camera to check the framing, then Start run.</div>
-      <div class="liveform"><div id="lOsc"><b>–</b>bounce</div><div id="lLean"><b>–</b>body lean</div><div id="lSpd"><b>–</b>speed</div><div id="lGct"><b>–</b>ground contact</div><div id="lFly"><b>–</b>flight time</div><div id="lBal"><b>–</b>left / right</div></div>
+      <div class="liveform"><div id="lOsc"><b>–</b>bounce</div><div id="lLean"><b>–</b>body lean</div><div id="lSpd"><b>–</b>speed</div><div id="lGct"><b>–</b>ground contact</div><div id="lFly"><b>–</b>flight time</div><div id="lBal"><b>–</b>left / right</div><div id="lStrike" class="livestrike"><b>–</b>foot strike</div></div>
       <div class="livecue small" id="lcue" aria-live="polite"></div>
       <svg id="lspark" class="livespark" aria-label="Cadence over this session"></svg>
       <div class="livestats" id="lstats"></div>
@@ -326,7 +326,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.8.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.9.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -447,7 +447,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.8.1';
+const APP_VERSION='1.9.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -544,7 +544,7 @@ const RSROWS=[['when','When',v=>new Date(v).toLocaleString()],['name','File'],['
   ['scanS','Finding the run',(v,r)=>v+' s ('+r.scanSamples+' samples, '+r.scanRate+' /s, '+r.scanWhere+')'],['runRange','Running part found'],
   ['processS','Processing',(v,r)=>v+' s for '+fmt(r.processVideoS)+' of video'],['procFps','Processing speed',(v,r)=>v+' frames/s ('+r.realtimeX+'× real time)'],
   ['frames','Frames analysed'],['detected','Frames run through the model',(v,r)=>v+(r.frames&&v<r.frames?' ('+Math.round(v/r.frames*100)+'%; the rest filled in between)':'')],['trackedPct','Frames with you in view',v=>v+'%'],['crop','Crop to runner'],
-  ['totalS','Total time',v=>v+' s'],['cadence','Cadence',v=>v+' spm'],['over','Overstride',v=>v],['knee','Knee at landing',v=>v+'°'],['heel','Heel first',v=>Math.round(v*100)+'%'],['lean','Lean',v=>v+'°'],['oscCm','Bounce',v=>v+' cm'],['steps','Steps (scored part)',v=>v.toLocaleString()],['kmh','Speed (estimated)',v=>spdTxt(v)+' ('+paceTxt(v)+')']];
+  ['totalS','Total time',v=>v+' s'],['cadence','Cadence',v=>v+' spm'],['over','Overstride',v=>v],['knee','Knee at landing',v=>v+'°'],['heel','Heel first',v=>Math.round(v*100)+'%'],['strike','Foot strike',v=>strikeTxt(v)],['lean','Lean',v=>v+'°'],['oscCm','Bounce',v=>v+' cm'],['steps','Steps (scored part)',v=>v.toLocaleString()],['kmh','Speed (estimated)',v=>spdTxt(v)+' ('+paceTxt(v)+')']];
 function rsShow(){if(!RS)return;$('#rstats').hidden=false;$('#rsTab').innerHTML=RSROWS.filter(([k])=>RS[k]!=null&&RS[k]!=='').map(([k,l,f])=>`<tr><td>${l}</td><td>${esc(String(f?f(RS[k],RS):RS[k]))}</td></tr>`).join('');rsHistShow()}
 const rsLoad=()=>{const a=kvGet('runlab.stats',[]);return Array.isArray(a)?a:[]};
 function rsSave(){if(isSavedView())return;const a=rsLoad();a.push(RS);kvSet('runlab.stats',ONMAC?a:a.slice(-50));storePush({['stat:'+RS.when]:{kind:'stat',...RS}})}
@@ -839,7 +839,7 @@ async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=t
   prog(1);const took=Math.round((performance.now()-t0)/1000);
   if(WIN.all)status('Done in '+took+' s: 100% of the video processed, '+fmt(WIN.b)+' ('+frames.length+' frames, '+seen+' with you in view). '+(WIN.run?'Scores are from your running, '+fmt(WIN.run.a)+'–'+fmt(WIN.run.b)+'; set-up and cool-down are shown in the replay but not scored. ':'')+'Press Replay to see what to fix, highlighted in red.');
   else status('Done in '+took+' s: '+seen+' of '+frames.length+' frames tracked ('+(plan.capture.length>1?plan.capture.length+' × 20 s across '+fmt(WIN.a)+'–'+fmt(WIN.b):fmt(WIN.a)+'–'+fmt(WIN.b))+'). Press Replay to see what to fix, highlighted in red.');
-  {rsOff('total');RS.trackedPct=r1(seen/frames.length*100,0);RS.runRange=WIN.run?fmt(WIN.run.a)+'–'+fmt(WIN.run.b):fmt(WIN.a)+'–'+fmt(WIN.b);RS.steps=gait.steps;['cadence','over','knee','heel','lean','oscCm','kmh'].forEach(k=>RS[k]=r1(gait[k],k==='over'||k==='heel'?3:k==='kmh'?2:1));rsSave();rsShow()}
+  {rsOff('total');RS.trackedPct=r1(seen/frames.length*100,0);RS.runRange=WIN.run?fmt(WIN.run.a)+'–'+fmt(WIN.run.b):fmt(WIN.a)+'–'+fmt(WIN.b);RS.steps=gait.steps;['cadence','over','knee','heel','lean','oscCm','kmh'].forEach(k=>RS[k]=r1(gait[k],k==='over'||k==='heel'?3:k==='kmh'?2:1));RS.strike=gait.strike||null;rsSave();rsShow()}
   showFindings();persistGait();renderPlan();if(WIN.save){WIN.save=false;saveAnalysis(raw,plan)}$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek((WIN.all&&WIN.run?WIN.run.a:plan.capture[0][0])+.02);overlayNow(vid.currentTime)}
 $('#scanCv').addEventListener('click',e=>{if(!SCAN||busy)return;const r=e.currentTarget.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*SCAN.dur,len=Math.min(WINS,SCAN.dur);
   const a=Math.max(0,Math.min(SCAN.dur-len,t-len/2));WIN={a,b:a+len};pBase=0;drawScan();runWindow()});
@@ -874,6 +874,25 @@ vid.addEventListener('ended',()=>{$('#pauseBtn').textContent='Play';holdLoop()})
 const ang=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)))))*180/Math.PI};
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const smooth=(a,k=2)=>a.map((_,i)=>{let s=0,n=0;for(let j=i-k;j<=i+k;j++)if(a[j]!=null){s+=a[j];n++}return n?s/n:null});
+// ---- foot strike at touchdown, from the heel and toe points (side view). Foot angle: + = toes up (heel lands first),
+// − = toes down (forefoot first). Bands as in running research: heel above 8°, forefoot below −1.6°, midfoot between.
+// Shin angle: + = ankle ahead of the knee (reaching), about 0 = shin vertical. P gives aspect-corrected points.
+// The landing foot is the one ahead in the running direction at touchdown (the tracker often swaps left/right; the
+// other foot is pushing off, toes down, and would read as a forefoot landing); feet too close together are skipped.
+function strikeAt(P,lm,leg,dir){const L2=[[23,25,27,29,31],[24,26,28,30,32]],fw=g=>(P(lm,g[2]).x-P(lm,g[0]).x)*dir,ref=Math.hypot(P(lm,25).x-P(lm,27).x,P(lm,25).y-P(lm,27).y)||1;
+  const lo=g=>Math.max(P(lm,g[3]).y,P(lm,g[4]).y),gr=Math.max(lo(L2[0]),lo(L2[1])),on=L2.filter(g=>lo(g)>=gr-.15*ref); // on or near the ground (not the swinging foot)
+  if(on.length===2&&Math.abs(fw(L2[0])-fw(L2[1]))<.3*ref)return null;leg=on.length===1?on[0]:fw(L2[0])>fw(L2[1])?L2[0]:L2[1];if(fw(leg)<-.1*ref)return null;
+  const[,kn,an,he,to]=leg,h=P(lm,he),t=P(lm,to),k=P(lm,kn),a=P(lm,an);
+  const dx=(t.x-h.x)*dir,dy=h.y-t.y,len=Math.hypot(dx,dy),shank=Math.hypot(a.x-k.x,a.y-k.y);
+  if(!(shank>0)||dx<=0||len<.25*shank||len>1.1*shank)return null; // foot not pointing forward or points mixed up: skip
+  const ang=Math.atan2(dy,dx)*180/Math.PI,shin=Math.atan2((a.x-k.x)*dir,a.y-k.y)*180/Math.PI;
+  return{ang,shin,type:ang>8?'heel':ang<-1.6?'fore':'mid'}}
+const STRIKE={heel:'heel',mid:'midfoot',fore:'forefoot'};
+function strikeSum(L){L=L.filter(x=>x&&x.type);if(!L.length)return null;const n=L.length,pc=t=>Math.round(L.filter(x=>x.type===t).length/n*100),md=a=>{a=a.filter(isFinite).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
+  const o={n,heel:pc('heel'),mid:pc('mid'),fore:pc('fore'),ang:md(L.map(x=>x.ang)),shin:md(L.map(x=>x.shin))};o.ang=o.ang==null?null:Math.round(o.ang);o.shin=o.shin==null?null:Math.round(o.shin);
+  const ov=L.filter(x=>isFinite(x.over));if(ov.length)o.reach=Math.round(ov.filter(x=>x.type==='heel'&&x.over>.23).length/ov.length*100);
+  o.main=['heel','mid','fore'].sort((a,b)=>o[b]-o[a])[0];return o}
+const strikeTxt=o=>o?`${o.heel}% heel, ${o.mid}% midfoot, ${o.fore}% forefoot (${o.n} landings; foot ${o.ang>0?'+':''}${o.ang}° at touchdown, shin ${o.shin>0?'+':''}${o.shin}°${o.reach!=null?'; '+o.reach+'% heel landings reaching ahead':''})`:'';
 function peaks(sig,minGap){const out=[];for(let i=1;i<sig.length-1;i++){if(sig[i]==null)continue;let ok=true;for(let j=Math.max(0,i-minGap);j<=Math.min(sig.length-1,i+minGap);j++)if(j!==i&&sig[j]!=null&&sig[j]>sig[i]){ok=false;break}if(ok)out.push(i)}return out}
 const med=a=>{const s=a.filter(isFinite).sort((x,y)=>x-y);return s.length?s[s.length>>1]:NaN};
 function metrics(){const F=frames,H=vid.videoHeight,W=vid.videoWidth,asp=ASP_OVR||W/H;const P=(lm,i)=>({x:lm[i].x*asp,y:lm[i].y});
@@ -891,13 +910,17 @@ function metrics(){const F=frames,H=vid.videoHeight,W=vid.videoWidth,asp=ASP_OVR
     const dir=Math.sign(med(F.map(f=>f.lm?P(f.lm,0).x-mid(P(f.lm,11),P(f.lm,12)).x:NaN)))||1;
     const leans=F.map(f=>{if(!f.lm)return NaN;const s=mid(P(f.lm,11),P(f.lm,12)),h=mid(P(f.lm,23),P(f.lm,24));return Math.atan2((s.x-h.x)*dir,h.y-s.y)*180/Math.PI});
     m.lean=med(leans);m.dir=dir;
-    const over=[],knee=[],heel=[],landT=[];
+    const over=[],knee=[],heel=[],landT=[],strikes=[];
     [[23,25,27,29,31],[24,26,28,30,32]].forEach(([hp,kn,an,he,to])=>{
       const ay=smooth(F.map(f=>f.lm?P(f.lm,an).y:null),1);
       peaks(ay,gap).forEach(i=>{const lm=F[i].lm;if(!lm)return;F[i].contact=hp===23?'L':'R';landT.push(F[i].t);const h=P(lm,hp),a=P(lm,an),k=P(lm,kn);const leg=Math.hypot(h.x-a.x,h.y-a.y);
-        over.push((a.x-h.x)*dir/leg);knee.push(ang(h,k,a));heel.push(P(lm,he).y-P(lm,to).y>0.01?1:0)})});
+        over.push((a.x-h.x)*dir/leg);knee.push(ang(h,k,a));heel.push(P(lm,he).y-P(lm,to).y>0.01?1:0);
+        const low=f=>f?.lm?Math.max(P(f.lm,he).y,P(f.lm,to).y):null,g0=low(F[i]);let j=i;
+        for(let q=i-1;q>=Math.max(0,i-gap);q--){const v=low(F[q]);if(v==null||v<g0-.04*leg)break;j=q}
+        const st=F[j].lm&&(a.x-h.x)*dir/leg>-.1&&strikeAt(P,F[j].lm,[hp,kn,an,he,to],dir);if(st)strikes.push({...st,over:(a.x-h.x)*dir/leg,ft:hp===23?'L':'R',t:F[j].t})})});
     // cadence from foot landings (both feet) is steadier than hip-bounce peaks, which fade when bounce is small
-    m.over=med(over);m.knee=med(knee);m.heel=heel.length?heel.reduce((a,b)=>a+b,0)/heel.length:NaN;
+    m.over=med(over);m.knee=med(knee);m.heel=heel.length?heel.reduce((a,b)=>a+b,0)/heel.length:NaN;m.strike=strikeSum(strikes);m.strikes=strikes.map(x=>({t:+x.t.toFixed(2),type:x.type,ang:Math.round(x.ang),shin:Math.round(x.shin)}));
+    if(m.strike)m.heel=m.strike.heel/100;
   }else{
     const drop=[],valg=[],cross=[];
     F.forEach(f=>{if(!f.lm)return;const l=P(f.lm,23),r=P(f.lm,24);drop.push(Math.abs(Math.atan2(l.y-r.y,l.x-r.x)*180/Math.PI)%180);
@@ -928,7 +951,7 @@ function judge(g){const L=[];const add=(k,val,txt,lvl,why,fix)=>{if(isFinite(val
   add('lean',g.lean,g.lean.toFixed(0)+'°',g.lean<0?'hi':g.lean<2||g.lean>14?'mid':'ok','Body lean from vertical. A slight forward lean of 3–10° from the ankles helps; leaning back acts like a brake, bending at the waist strains the low back.',g.lean<2?'Lean from the ankles like a ski jumper, hips forward, chest proud. Practise with the wall drill.':'Stand taller: lean from ankles, not waist. Strengthen core with planks and dead bugs.');
   add('over',g.over,(g.over*100).toFixed(0)+'% of leg',g.over>.3?'hi':g.over>.2?'mid':'ok','How far your foot lands ahead of your hip at contact. Landing far ahead (overstriding) brakes each step and loads the knee and shin.','Land under your hips: raise cadence, cue "feet underneath", and do A-skips and short hill strides.');
   add('knee',g.knee,Math.round(g.knee)+'°',g.knee>168?'hi':g.knee>160?'mid':'ok','Knee angle at contact (180° = straight). Landing on a nearly straight leg sends impact up the leg; a soft bend absorbs it.','Cue "soft knees" and quicker steps; add single-leg squats and step-downs.');
-  add('heel',g.heel,Math.round(g.heel*100)+'% heel first',g.heel>.6&&g.over>.2?'mid':'ok','Share of steps landing heel first. Heel striking is fine on its own; it matters when it comes with overstriding.','Do not force a forefoot strike. Fix where the foot lands (under you), and the strike sorts itself out.')}
+  add('heel',g.heel,g.strike?`${g.strike.heel}% heel · ${g.strike.mid}% midfoot · ${g.strike.fore}% forefoot; foot ${g.strike.ang>0?'+':''}${g.strike.ang}° at touchdown, shin ${g.strike.shin>0?'+':''}${g.strike.shin}°${g.strike.reach!=null?'; '+g.strike.reach+'% heel landings reaching ahead':''}`:Math.round(g.heel*100)+'% heel first',g.heel>.6&&g.over>.2?'mid':'ok','Share of steps landing heel first. Heel striking is fine on its own; it matters when it comes with overstriding.','Do not force a forefoot strike. Fix where the foot lands (under you), and the strike sorts itself out.')}
   if(g.view!=='side'){
   add('drop',g.drop,g.drop.toFixed(0)+'° hip drop',g.drop>9?'hi':g.drop>6?'mid':'ok','How far the hip on the swing side sinks when you stand on one leg. A big drop points to weak glute medius and links to knee and IT-band pain.','Side planks, clamshells, single-leg deadlifts and lateral band walks, 3× a week.');
   add('valgus',g.valgus,(g.valgus*100).toFixed(0)+'% inward',g.valgus>.25?'hi':g.valgus>.15?'mid':'ok','Knee collapsing inward on landing (valgus).','Single-leg squats in front of a mirror with knee over 2nd toe, banded squats, hip-strength work.');
@@ -1100,7 +1123,7 @@ function shoeSvg(f,active){const W=300,H=230,gy=180,cx=f.k==='over'?170:150;
   ${seg(ank,knee,'#151314',9)}
   <g transform="translate(${cx} ${gy}) rotate(${f.ang}) translate(${-f.cp} 0)"><path d="${SHOE}" fill="#fff" stroke="#151314" stroke-width="3" stroke-linejoin="round"/><path d="M4,-6 L118,-6" stroke="#151314" stroke-width="3" opacity=".25"/></g>
   <circle cx="${cx}" cy="${gy}" r="7" fill="${f.col}"/><text x="${cx}" y="${gy+30}" text-anchor="middle" font-size="15" fill="${f.col}">first contact</text></svg>`}
-function drawFeet(){const want=MODES[mode].ft;$('#feet').innerHTML=FEET.map(f=>`<div class="footc"><h3 style="font-size:19px">${f.n}${f.k===want?' <span class="tag" style="background:#1f6fd1">for '+MODES[mode].n.toLowerCase()+'</span>':''}</h3>${shoeSvg(f,f.k===want)}<p class="small">${f.good}</p></div>`).join('')}
+function drawFeet(){const want=MODES[mode].ft,you=typeof gait!=='undefined'&&gait?.strike;$('#feet').innerHTML=FEET.map(f=>`<div class="footc"><h3 style="font-size:19px">${f.n}${f.k===want?' <span class="tag" style="background:#1f6fd1">for '+MODES[mode].n.toLowerCase()+'</span>':''}${you&&you[f.k]!=null?' <span class="tag" style="background:#6b6563">you: '+you[f.k]+'%</span>':f.k==='over'&&you?.reach!=null?' <span class="tag" style="background:#6b6563">you: '+you.reach+'%</span>':''}</h3>${shoeSvg(f,f.k===want)}<p class="small">${f.good}</p></div>`).join('')}
 
 // ---------- pain map ----------
 const PAIN=[
@@ -1475,8 +1498,13 @@ function linkShow(){const P=LINK.partner,on=!!(P&&LIVE.cam);$('#lLink').hidden=!
   if(!LINK.fbusy){LINK.fbusy=true;fetch('api/live/frame/'+P.id,{cache:'no-store'}).then(r=>r.status===200?r.blob():null).then(b=>{if(!b)return;const i=$('#loimg'),u=URL.createObjectURL(b),old=i.src;i.src=u;if(old.startsWith('blob:'))URL.revokeObjectURL(old)}).catch(()=>{}).finally(()=>LINK.fbusy=false)}}
 // tiles this camera cannot measure (lean and speed need side-on, for example) are filled from the linked camera,
 // only with what that camera measured itself (never a tile it borrowed from here)
+// foot strike tile: the last 20 s of side-view landings (at least 5), plus how the latest one landed
+function liveStrike(now){const e=$('#lStrike'),L=(LIVE.land||[]).filter(x=>x.type&&x.t>now-20),o=L.length>=5?strikeSum(L):null;
+  if(!o){e.className='livestrike';e.innerHTML='<b>–</b>foot strike'+((LIVE.view||liveView())!=='side'?' needs Side view':'');return}
+  const last=L.at(-1),reach=o.reach>=50;e.className='livestrike '+(reach?'mid':'ok');
+  e.innerHTML=`<b>${o[o.main]}% ${STRIKE[o.main]}</b>foot strike · ${o.heel}/${o.mid}/${o.fore}% heel/mid/fore · foot ${o.ang>0?'+':''}${o.ang}° · shin ${o.shin>0?'+':''}${o.shin}°${o.reach?' · '+o.reach+'% reaching':''} · last: ${STRIKE[last.type]}`}
 function liveMergeTiles(){const P=LINK.partner;if(!P||P.pre||!P.ui)return;const who=P.name==='another computer'?'other camera':P.name||'phone';
-  [['#lOsc','osc'],['#lLean','leanT'],['#lSpd','spd'],['#lGct','gct'],['#lFly','fly'],['#lBal','bal']].forEach(([id,k])=>{const e=$(id),o=P.ui[k];
+  [['#lOsc','osc'],['#lLean','leanT'],['#lSpd','spd'],['#lGct','gct'],['#lFly','fly'],['#lBal','bal'],['#lStrike','fs']].forEach(([id,k])=>{const e=$(id),o=P.ui[k];
     if(!o||/^<b>–/.test(o[1])||/livetile-from/.test(o[0]||'')||e.firstChild?.textContent!=='–')return;e.className=(o[0]||'')+' livetile-from';e.innerHTML=o[1]+esc(' · '+who)})}
 function liveBegin(){if(!LIVE.cam||LIVE.on)return;LIVE.beganAt=Date.now()+LINK.off;const st=$('#lstate'),v=$('#lvid');
   if(LIVE.rvfc&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(LIVE.rvfc);cancelAnimationFrame(LIVE.raf);
@@ -1593,7 +1621,8 @@ function landingForm(c){const near=T=>{let best=null,bd=.05;for(const f of LIVE.
   const P=(lm,i)=>({x:lm[i].x*asp,y:lm[i].y}),h=P(M.lm,hp),k=P(M.lm,kn),a=P(M.lm,an),leg=Math.hypot(h.x-a.x,h.y-a.y);if(!(leg>0))return null;
   // running direction: on the ground the foot slides backward relative to the hips
   const rel=(lm)=>P(lm,an).x-P(lm,hp).x,mv=rel(A.lm)-rel(B.lm);if(Math.abs(mv)<.1*leg)return null;const dir=Math.sign(mv);
-  return{t:c.s,over:(a.x-h.x)*dir/leg,knee:ang(h,k,a),heel:P(A.lm,he).y-P(A.lm,to).y>.01?1:0}}
+  const T0=near(c.s+off)||A,st=(a.x-h.x)*dir/leg>-.1?strikeAt(P,T0.lm,legs[g],dir):null; // a foot behind the hip is not landing
+  return{t:c.s,over:(a.x-h.x)*dir/leg,knee:ang(h,k,a),heel:st?(st.type==='heel'?1:0):P(A.lm,he).y-P(A.lm,to).y>.01?1:0,...(st||{})}}
 function frontForm(){const v=$('#lvid'),asp=v.videoWidth/v.videoHeight,now=LIVE.buf.at(-1)?.t||0,drop=[],valg=[],cross=[];let seen=0;
   for(const f of LIVE.buf){if(!f.lm||f.t<now-8)continue;seen++;const P=i=>({x:f.lm[i].x*asp,y:f.lm[i].y}),l=P(23),r=P(24),d=Math.abs(Math.atan2(l.y-r.y,l.x-r.x)*180/Math.PI)%180;drop.push(d>90?180-d:d);
     const midx=(l.x+r.x)/2,hw=Math.abs(l.x-r.x),sh=mid(P(11),P(12)),tor=Math.hypot(sh.x-midx,sh.y-(l.y+r.y)/2);if(!(tor>0)||hw/tor<.55){drop.pop();continue}
@@ -1639,7 +1668,7 @@ function liveCalc(t){const{c,seen,warm,osc:osc0,lean,kmh:camKmh,kB}=liveCadence(
   let GA=null;{const now=(performance.now()-LIVE.t0)/1000,nNew=liveStrikes(now);if(nNew&&(LIVE.view||liveView())==='side')LIVE.contacts.slice(-nNew).sort((a,b)=>a.s-b.s).forEach(c=>{const f=landingForm(c);if(f&&!LIVE.land.some(x=>Math.abs(x.t-f.t)<.15))LIVE.land.push(f)});GA=gaitOf(LIVE.contacts,now-8.5,now-.4,c);LIVE.ga=GA;
    if(isFinite(c)){const est=LIVE.est.length?[...LIVE.est].sort((a,b)=>a-b)[LIVE.est.length>>1]:c,dt=!LIVE.counting?Math.min(8,now):Math.min(2,now-LIVE.stepT);
      if(LIVE.counting&&GA?.good){LIVE.steps+=nNew;LIVE.direct+=nNew}else{LIVE.steps=(LIVE.steps||0)+est/60*dt;LIVE.estSteps+=est/60*dt}LIVE.counting=true}LIVE.stepT=now}
-  const oscS=lvMed(LIVE.oscE),leanS=lvMed(LIVE.leanE),kmhS=isFinite(belt)?belt:lvMed(LIVE.kmhE);LIVE.lean=leanS;liveForm(oscS,leanS,isFinite(show),kmhS,show);liveGait(isFinite(show)?GA:null);liveCues(isFinite(show),(LIVE.view||liveView())==='side',oscS,leanS,isFinite(show)?GA:null);liveMergeTiles();
+  const oscS=lvMed(LIVE.oscE),leanS=lvMed(LIVE.leanE),kmhS=isFinite(belt)?belt:lvMed(LIVE.kmhE);LIVE.lean=leanS;liveForm(oscS,leanS,isFinite(show),kmhS,show);liveGait(isFinite(show)?GA:null);liveCues(isFinite(show),(LIVE.view||liveView())==='side',oscS,leanS,isFinite(show)?GA:null);liveStrike((performance.now()-LIVE.t0)/1000);liveMergeTiles();
   n.classList.remove('ok','low','vlow');
   if(isFinite(show)){n.textContent=Math.round(show);const d=Math.round(show)-T;n.classList.add(d>=-2?'ok':d>=-8?'low':'vlow');
     st.textContent=d>=-2?(d>8?'Above target: fine if it feels easy':'On target'):`${Math.round(-d)} below target: quicker, shorter steps`;
@@ -1648,7 +1677,7 @@ function liveCalc(t){const{c,seen,warm,osc:osc0,lean,kmh:camKmh,kB}=liveCadence(
   guideDraw(isFinite(show)?null:LIVE.fit)
   liveStats();liveSpark();
   if(LIVE.pend){const tile=id=>{const e=$(id);return[e.className,e.innerHTML]};Object.assign(LIVE.pend,{name:DEVNAME,W:$('#lvid').videoWidth,H:$('#lvid').videoHeight,mirror:!!LIVE.mirror,view:LIVE.view,lean:LIVE.lean,T,
-    ui:{num:n.textContent,cls:n.className,state:st.textContent,osc:tile('#lOsc'),leanT:tile('#lLean'),spd:tile('#lSpd'),gct:tile('#lGct'),fly:tile('#lFly'),bal:tile('#lBal'),cue:$('#lcue').textContent,cueCls:$('#lcue').className,cues:LIVE.cueList||[],stats:$('#lstats').innerHTML},
+    ui:{num:n.textContent,cls:n.className,state:st.textContent,osc:tile('#lOsc'),leanT:tile('#lLean'),spd:tile('#lSpd'),gct:tile('#lGct'),fly:tile('#lFly'),bal:tile('#lBal'),fs:tile('#lStrike'),cue:$('#lcue').textContent,cueCls:$('#lcue').className,cues:LIVE.cueList||[],stats:$('#lstats').innerHTML},
     secs:LIVE.secs.slice(-300).map(s=>[+s.t.toFixed(1),+s.c.toFixed(1)])})}}
 function liveStats(){const S=LIVE.secs,T=liveTarget(),dur=(performance.now()-LIVE.t0)/1000;
   const avg=S.length?S.reduce((a,s)=>a+s.c,0)/S.length:NaN,on=S.length?S.filter(s=>Math.round(s.c)>=s.T-2).length/S.length:NaN;
@@ -1671,7 +1700,7 @@ function liveStop(remote){if(!LIVE.on)return;if(remote!==true&&(LIVE.group||$('#
   const recDone=liveRecStop();LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
   try{LIVE.wake?.release()}catch{}LIVE.wake=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   guideDraw();$('#lStop').hidden=true;$('#lStop2').hidden=true;$('#lStart').hidden=false;$('#lStart').disabled=false;$('#lFull').disabled=true;
-  const s=liveStats(),S=LIVE.secs,box=$('#lSummary');$('#lnum').textContent='–';$('#lnum').classList.remove('ok','low','vlow');$('#lstate').textContent='Stopped.';liveForm(NaN,NaN,false);
+  const s=liveStats(),S=LIVE.secs,box=$('#lSummary');$('#lnum').textContent='–';$('#lnum').classList.remove('ok','low','vlow');$('#lstate').textContent='Stopped.';liveForm(NaN,NaN,false);$('#lStrike').className='livestrike';$('#lStrike').innerHTML='<b>–</b>foot strike';
   if(S.length<10){box.hidden=false;box.innerHTML='<p class="muted">Too short to save: run at least 10 seconds with your feet in view.</p>';return}
   const runS=S.length,sess={id:'live:'+new Date().toISOString(),when:new Date().toISOString(),date:undefined,durS:Math.round(s.dur),runS,avg:+s.avg.toFixed(1),onPct:Math.round(s.on*100),target:s.T,
     steps:Math.round(LIVE.steps||0),bounce:isFinite(s.oscA)?+s.oscA.toFixed(1):null,kmh:isFinite(s.kmhA)?+s.kmhA.toFixed(1):null,lean:isFinite(s.leanA)?Math.round(s.leanA):null,view:LIVE.view||$('#lView').value,min:Math.round(Math.min(...S.map(x=>x.c))),max:Math.round(Math.max(...S.map(x=>x.c))),
@@ -1680,7 +1709,7 @@ function liveStop(remote){if(!LIVE.on)return;if(remote!==true&&(LIVE.group||$('#
    Object.assign(sess,{gct:G&&isFinite(G.gct)?Math.round(G.gct):null,flight:G&&isFinite(G.flight)?Math.round(G.flight):null,balL:G&&isFinite(G.balL)?+G.balL.toFixed(1):null,landings:LIVE.contacts.length,
      directPct:LIVE.steps>0?Math.round(LIVE.direct/LIVE.steps*100):0,calibrated:S.some(x=>x.cal)||undefined});
    if(bs.length){sess.belt=true;sess.kmh=+(bs.reduce((a,b)=>a+b,0)/bs.length).toFixed(2);const ce=md(LIVE.camE);if(ce)sess.camErrPct=Math.round((ce-1)*100)}}
-  if(Object.keys(LIVE.cueSecs||{}).length)sess.cues={...LIVE.cueSecs};
+  if(Object.keys(LIVE.cueSecs||{}).length)sess.cues={...LIVE.cueSecs};{const fs=strikeSum(LIVE.land||[]);if(fs&&fs.n>=5)sess.strike=fs}
   let rid=sess.id;
   if(LIVE.group){sess.group=LIVE.group;if(LIVE.mate)sess.with=LIVE.mate;
     // linked cameras save into one session: same id (the shared start time); the Mac merges the parts
@@ -1690,10 +1719,10 @@ function liveStop(remote){if(!LIVE.on)return;if(remote!==true&&(LIVE.group||$('#
   if(ONMAC&&LIVE.track?.length)sess.replay=true;
   delete sess.date;const all=liveLoad().filter(x=>x.id!==sess.id);all.push(sess);kvSet('runlab.live',ONMAC?all:all.slice(-100));storePush({[sess.id]:{kind:'live',...sess}});liveHistShow();
   if(sess.replay)liveReplaySave(sess,recDone,rid);
-  box.hidden=false;box.innerHTML=`<h3>Session saved${sess.group?' (2 cameras'+(sess.with?', with '+esc(sess.with):'')+')':''}</h3>${sess.group?'<p class="small muted">Both cameras save into this one session on the Mac; Past live sessions shows the combined result.</p>':''}<p id="lSaveNote" class="small muted"></p><p>${fmt(sess.durS)} · ${sess.steps.toLocaleString()} steps · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm${sess.bounce!=null?' · bounce '+sess.bounce+' cm':''}${sess.lean!=null?' · lean '+sess.lean+'°':''}${sess.kmh!=null?(sess.belt?' · treadmill ':' · about ')+spdTxt(sess.kmh)+' ('+paceTxt(sess.kmh)+')':''}${sess.gct!=null?' · ground contact '+sess.gct+' ms':''}${sess.flight!=null?' · flight '+sess.flight+' ms':''}${sess.balL!=null?' · left/right '+Math.round(sess.balL)+'/'+Math.round(100-sess.balL):''}${sess.landings?' · '+sess.directPct+'% of steps counted landing by landing':''}${sess.cues?' · flagged: '+Object.entries(sess.cues).sort((a,b)=>b[1]-a[1]).map(([k,v])=>CUE[k].n+' '+fmt(v)).join(', '):' · no form problems flagged'}${sess.camErrPct!=null?' · camera speed estimate was '+Math.abs(sess.camErrPct)+'% '+(sess.camErrPct<0?'under':'over')+' the belt':''}.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
+  box.hidden=false;box.innerHTML=`<h3>Session saved${sess.group?' (2 cameras'+(sess.with?', with '+esc(sess.with):'')+')':''}</h3>${sess.group?'<p class="small muted">Both cameras save into this one session on the Mac; Past live sessions shows the combined result.</p>':''}<p id="lSaveNote" class="small muted"></p><p>${fmt(sess.durS)} · ${sess.steps.toLocaleString()} steps · average <b>${Math.round(sess.avg)} spm</b> (target ${sess.target}) · on target ${sess.onPct}% of the time · first third ${Math.round(sess.first)}, last third ${Math.round(sess.last)} spm${sess.bounce!=null?' · bounce '+sess.bounce+' cm':''}${sess.lean!=null?' · lean '+sess.lean+'°':''}${sess.kmh!=null?(sess.belt?' · treadmill ':' · about ')+spdTxt(sess.kmh)+' ('+paceTxt(sess.kmh)+')':''}${sess.gct!=null?' · ground contact '+sess.gct+' ms':''}${sess.flight!=null?' · flight '+sess.flight+' ms':''}${sess.balL!=null?' · left/right '+Math.round(sess.balL)+'/'+Math.round(100-sess.balL):''}${sess.landings?' · '+sess.directPct+'% of steps counted landing by landing':''}${sess.strike?' · foot strike '+strikeTxt(sess.strike):''}${sess.cues?' · flagged: '+Object.entries(sess.cues).sort((a,b)=>b[1]-a[1]).map(([k,v])=>CUE[k].n+' '+fmt(v)).join(', '):' · no form problems flagged'}${sess.camErrPct!=null?' · camera speed estimate was '+Math.abs(sess.camErrPct)+'% '+(sess.camErrPct<0?'under':'over')+' the belt':''}.</p><button type="button" class="ghost" id="lLog">Add to my log</button>`;
   $('#lLog').onclick=()=>{$('#fType').value='treadmill';$('#fDate').value=today();$('#fMin').value=(sess.durS/60).toFixed(1);if(sess.kmh!=null)$('#fDist').value=mi(sess.kmh*sess.durS/3600).toFixed(2);$('#fNote').value=`Live cadence ${Math.round(sess.avg)} spm, ${sess.steps.toLocaleString()} steps (target ${sess.target}, ${sess.onPct}% on target)${sess.bounce!=null?', bounce '+sess.bounce+' cm':''}${sess.lean!=null?', lean '+sess.lean+'°':''}`;location.hash='#log';setTimeout(()=>$('#fDist').focus(),50)}}
 function liveHistShow(){const L=liveLoad().slice().reverse().slice(0,20);$('#lHistBox').hidden=!L.length;
-  $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Steps</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th><th>Bounce</th><th>Lean</th><th>Speed</th><th>Contact</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${s.group?`<br><span class="small muted" title="${esc(s.with?'Linked with '+s.with:'Two cameras')}">2 cameras</span>`:''}</td><td>${fmt(s.durS)}</td><td>${s.steps!=null?s.steps.toLocaleString():'–'}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td><td>${s.bounce!=null?s.bounce+' cm':'–'}</td><td>${s.lean!=null?s.lean+'°':'–'}</td><td>${s.kmh!=null?spdTxt(s.kmh)+' · '+paceTxt(s.kmh)+(s.belt?' (belt)':''):'–'}</td><td>${s.gct!=null?s.gct+' ms':'–'}</td><td>${!ONMAC?'':s.replays?.length?s.replays.map(r=>`<button type="button" class="ghost rpbtn" data-replay="${esc(r.id)}">Replay ${esc(r.view==='side'?'side':r.view==='back'?'behind':r.view==='front'?'front':r.name||'')}</button>`).join(' '):s.replay?`<button type="button" class="ghost rpbtn" data-replay="${esc(s.id)}">Replay</button>`:''}</td></tr>`).join('')}</tbody></table>`:''}
+  $('#lHist').innerHTML=L.length?`<table class="rshist"><thead><tr><th>When</th><th>Time</th><th>Steps</th><th>Average</th><th>Target</th><th>On target</th><th>First → last third</th><th>Bounce</th><th>Lean</th><th>Speed</th><th>Contact</th><th>Foot strike</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${s.group?`<br><span class="small muted" title="${esc(s.with?'Linked with '+s.with:'Two cameras')}">2 cameras</span>`:''}</td><td>${fmt(s.durS)}</td><td>${s.steps!=null?s.steps.toLocaleString():'–'}</td><td>${Math.round(s.avg)} spm</td><td>${s.target}</td><td>${s.onPct}%</td><td>${Math.round(s.first)} → ${Math.round(s.last)}</td><td>${s.bounce!=null?s.bounce+' cm':'–'}</td><td>${s.lean!=null?s.lean+'°':'–'}</td><td>${s.kmh!=null?spdTxt(s.kmh)+' · '+paceTxt(s.kmh)+(s.belt?' (belt)':''):'–'}</td><td>${s.gct!=null?s.gct+' ms':'–'}</td><td${s.strike?` title="${esc(strikeTxt(s.strike))}"`:''}>${s.strike?s.strike[s.strike.main]+'% '+STRIKE[s.strike.main]:'–'}</td><td>${!ONMAC?'':s.replays?.length?s.replays.map(r=>`<button type="button" class="ghost rpbtn" data-replay="${esc(r.id)}">Replay ${esc(r.view==='side'?'side':r.view==='back'?'behind':r.view==='front'?'front':r.name||'')}</button>`).join(' '):s.replay?`<button type="button" class="ghost rpbtn" data-replay="${esc(s.id)}">Replay</button>`:''}</td></tr>`).join('')}</tbody></table>`:''}
 $('#lStart').addEventListener('click',liveStart);$('#lGo').addEventListener('click',liveCount);$('#lOff').addEventListener('click',liveOff);$('#lCount').addEventListener('change',pushProfile);$('#lStop').addEventListener('click',()=>liveStop());$('#lStop2').addEventListener('click',()=>liveStop());
 $('#lFull').addEventListener('click',()=>{const g=$('#lGrid');(document.fullscreenElement?document.exitFullscreen():g.requestFullscreen?.())?.catch?.(()=>{})});
 $('#lTarget').addEventListener('change',()=>{const i=$('#lTarget'),v=+i.value;if(!(v>=100&&v<=220)){i.setCustomValidity('Use 100 to 220 steps per minute');i.reportValidity();return}i.setCustomValidity('');kvSet('runlab.target',liveTarget());pushProfile();if(LIVE.on)liveSpark()});

@@ -69,7 +69,7 @@ def rev():
 
 
 # ---------- documents (the page's view of the data) ----------
-SIDE_KEYS = ("lean", "kmh", "belt", "calibrated", "camErrPct", "gct", "flight", "landings", "directPct")
+SIDE_KEYS = ("strike", "lean", "kmh", "belt", "calibrated", "camErrPct", "gct", "flight", "landings", "directPct")
 RUN_KEYS = ("durS", "runS", "avg", "onPct", "target", "steps", "first", "last", "min", "max", "bounce")
 
 
