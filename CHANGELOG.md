@@ -3,6 +3,16 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.3.0 — 2026-12-10
+
+### Framing guide for live cadence
+- The camera box shows an outline figure (side-on, or front-facing for the Front/From behind views) with head and
+  feet lines, so the camera can be lined up before you start.
+- With the camera on, the outline stays over the picture until running readings begin: green when you fit,
+  amber with a hint otherwise (feet cut off, head cut off, too small, too close, off to one side).
+- "Framing guide" setting: until I start running, always, or off.
+- Fixed: the speed tile could ask for your height when it was already set.
+
 ## 1.2.0 — 2026-12-10
 
 ### Replay live sessions

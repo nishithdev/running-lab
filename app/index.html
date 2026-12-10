@@ -58,8 +58,9 @@ pre,.scroll{overflow-x:auto}
 @media (max-width:760px){.livegrid{grid-template-columns:1fr}.livecam{max-height:50vh}.livebtns{position:sticky;top:0;z-index:5;background:#fff;padding:6px 0}}
 .livecam{position:relative;background:#f1efed;border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:75vh;transform:scaleX(-1)}.livecam.nomirror,.livecam.nomirror .liveph{transform:none}.livecam.remote{background:#26282b}
 .liveremote{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#eef4ff;color:#1d3f8a}.liveremote[hidden]{display:none}.liveremote .syncdot{flex:none}
+.livecam #lguide{pointer-events:none}.livecam #lguide[hidden]{display:none}
 .livecam video,.livecam canvas,.livecam img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.liveph[hidden]{display:none}.liveph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);transform:scaleX(-1)}
+.liveph[hidden]{display:none}.liveph{position:absolute;inset:auto 0 0 0;padding:10px;text-align:center;font-size:13px;color:var(--mute);transform:scaleX(-1)}
 .livepanel{text-align:center;padding:8px}
 .livenum{font-size:clamp(96px,14vw,200px);line-height:.9;font-variant-numeric:tabular-nums;color:var(--ink);transition:color .3s}
 .livenum.ok{color:var(--blue)}.livenum.low{color:var(--warn)}.livenum.vlow{color:var(--red)}
@@ -201,6 +202,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     <label>Camera view<select id="lView"><option value="auto" selected>Auto (detects when you are side-on)</option><option value="front">Front (laptop on the console)</option><option value="side">Side (shows body lean)</option><option value="back">From behind</option></select></label>
     <label>Your height<input type="text" class="hgt" placeholder="e.g. 5'11 or 180 cm" autocomplete="off"></label>
     <label>Target cadence<input type="number" id="lTarget" min="100" max="220" step="1" value="170" inputmode="numeric"></label>
+    <label>Framing guide<select id="lGuide"><option value="start" selected>Until I start running</option><option value="always">Always</option><option value="off">Off</option></select></label>
     <label>Metronome<select id="lMetro"><option value="always">Always on</option><option value="low" selected>Only when below target</option><option value="off">Off</option></select></label>
     <label>Volume<input type="range" id="lVol" min="0" max="1" step="0.05" value="0.6"></label>
     <div class="livebtns"><button type="button" id="lStart">Start camera</button><button type="button" id="lStop2" hidden>Stop and save</button><button type="button" class="ghost" id="lFull" disabled>Full screen</button></div>
@@ -208,7 +210,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <p class="small muted" id="lTip"></p>
   <div class="liveremote small" id="lRemote" hidden></div>
   <div class="livegrid" id="lGrid">
-    <div class="livecam"><video id="lvid" playsinline muted autoplay></video><img id="lrimg" alt="" hidden><canvas id="lcv" aria-hidden="true"></canvas><div class="liveph" id="lph">Camera off</div></div>
+    <div class="livecam"><video id="lvid" playsinline muted autoplay></video><img id="lrimg" alt="" hidden><canvas id="lguide" aria-hidden="true"></canvas><canvas id="lcv" aria-hidden="true"></canvas><div class="liveph" id="lph">Camera off · set the camera up so you would fit the outline</div></div>
     <div class="livepanel">
       <div class="livenum num" id="lnum" aria-live="off">–</div>
       <div class="liveunit">steps per minute</div>
@@ -315,7 +317,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.2.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.3.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -436,7 +438,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.3.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1258,7 +1260,7 @@ setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimati
 const mph=k=>k/MI,spdTxt=k=>mph(k).toFixed(1)+' mph',paceTxt=k=>fmtPace(60/mph(k))+' /mile',stepTxt=m=>Math.round(m*39.3701)+' in';
 const heightCm=()=>{const v=+kvGet('runlab.height',0);return v>=120&&v<=230?v:null};
 const pushProfile=()=>storePush({profile:{kind:'profile',heightCm:heightCm(),target:+kvGet('runlab.target',0)||null,lview:kvGet('runlab.lview',null)}});
-function applyProfile(p){if(!p)return;if(p.heightCm!==heightCm())setHeight(p.heightCm,false);if(p.target>=100&&p.target<=220){kvSet('runlab.target',p.target);if(document.activeElement!==$('#lTarget'))$('#lTarget').value=p.target}if(p.lview){kvSet('runlab.lview',p.lview);$('#lView').value=p.lview}}
+function applyProfile(p){if(!p)return;if(p.heightCm!==heightCm()){setHeight(p.heightCm,false);if(!LIVE.on)liveForm(NaN,NaN,false)}if(p.target>=100&&p.target<=220){kvSet('runlab.target',p.target);if(document.activeElement!==$('#lTarget'))$('#lTarget').value=p.target}if(p.lview){kvSet('runlab.lview',p.lview);$('#lView').value=p.lview}}
 function parseHeight(s){s=String(s||'').trim().toLowerCase();if(!s)return null;let m=s.match(/^(\d)\s*(?:'|ft|feet|\s)\s*(\d{1,2}(?:\.\d+)?)?\s*(?:"|in|inches)?$/);
   if(m)return Math.round((+m[1]*12+(+m[2]||0))*2.54);m=s.match(/^(\d{2,3}(?:\.\d+)?)\s*(?:cm)?$/);if(m)return Math.round(+m[1]);m=s.match(/^(\d(?:\.\d+)?)\s*m$/);return m?Math.round(+m[1]*100):null}
 const showHeight=cm=>cm?`${cm} cm (${Math.floor(cm/2.54/12)}′${Math.round(cm/2.54%12)}″)`:'';
@@ -1298,7 +1300,7 @@ function liveShareTick(){if(LIVE.on)liveFrameSend();const P=LIVE.pend;if(!P||!Ob
 const MIR={on:false};
 async function liveMirrorPoll(){if(!ONMAC||LIVE.on||location.hash!=='#live'||document.hidden||MIR.busy)return;MIR.busy=true;
   try{const F=(await (await fetch('api/live/now',{cache:'no-store'})).json()).filter(f=>f.id!==DEV&&f.ui);if(F.length)liveMirrorShow(F[0]);else liveMirrorOff()}catch{}finally{MIR.busy=false}}
-function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lph').hidden=true;$('#lStart').disabled=true}
+function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lguide').hidden=true;$('#lph').hidden=true;$('#lStart').disabled=true}
   liveBox(f.W,f.H,f.mirror,true);$('#lRemote').hidden=false;$('#lRemote').innerHTML=`<span class="syncdot"></span>Live from your ${esc(f.name||'phone')}${f.age>3?' (no update for '+Math.round(f.age)+' s)':''}. Stop it on that device to save the session here.`;
   const n=$('#lnum');n.textContent=f.ui.num;n.className=f.ui.cls;$('#lstate').textContent=f.ui.state;$('#lcue').textContent=f.ui.cue||'';$('#lstats').innerHTML=f.ui.stats;
   [['#lOsc','osc'],['#lLean','leanT'],['#lSpd','spd']].forEach(([id,k])=>{const e=$(id);e.className=f.ui[k][0];e.innerHTML=f.ui[k][1]});
@@ -1306,7 +1308,7 @@ function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lph').hidden=true;$('#lSt
   if(!MIR.fbusy){MIR.fbusy=true;fetch('api/live/frame/'+f.id,{cache:'no-store'}).then(r=>r.status===200?r.blob():null).then(b=>{if(!b||!MIR.on)return;const u=URL.createObjectURL(b),i=$('#lrimg');const old=i.src;i.src=u;i.hidden=false;if(old.startsWith('blob:'))URL.revokeObjectURL(old)}).catch(()=>{}).finally(()=>MIR.fbusy=false)}
   LIVE.view=f.view;LIVE.lean=f.lean;liveDraw(f.lm?f.lm.map(([x,y])=>({x,y})):null,f.W,f.H)}
 function liveMirrorOff(){if(!MIR.on)return;MIR.on=false;{const i=$('#lrimg');if(i.src.startsWith('blob:'))URL.revokeObjectURL(i.src);i.removeAttribute('src');i.hidden=true}$('#lRemote').hidden=true;$('#lph').hidden=false;$('#lStart').disabled=false;liveBox(16,9,true,false);
-  $('#lcv').getContext('2d').clearRect(0,0,9999,9999);const n=$('#lnum');n.textContent='–';n.className='livenum num';$('#lstate').textContent='Press Start camera, then start running.';$('#lcue').textContent='';$('#lstats').innerHTML='';$('#lspark').innerHTML='';liveForm(NaN,NaN,false)}
+  $('#lcv').getContext('2d').clearRect(0,0,9999,9999);const n=$('#lnum');n.textContent='–';n.className='livenum num';$('#lstate').textContent='Press Start camera, then start running.';$('#lcue').textContent='';$('#lstats').innerHTML='';$('#lspark').innerHTML='';liveForm(NaN,NaN,false);guideDraw()}
 setInterval(liveMirrorPoll,250);
 // ---- recording and replay: the camera video (small, ~1 Mbps), the skeleton 15 times a second and the
 // readings every second are saved with the session on the Mac (video as a file, the rest in the database)
@@ -1364,6 +1366,29 @@ $('#lHist').addEventListener('click',e=>{const b=e.target.closest('[data-replay]
 $('#rpClose').addEventListener('click',replayClose);$('#rpPlay').addEventListener('click',()=>RP.playing?replayPause():replayPlay());
 $('#rpSeek').addEventListener('input',e=>replaySeek(+e.target.value));$('#rpRate').addEventListener('change',()=>{if(RP.hasV)$('#rpVid').playbackRate=+$('#rpRate').value});
 $('#rpVid').addEventListener('seeked',()=>{if(!RP.playing)replayRender(rpClock())});
+// ---- framing guide: an outline of where you should appear (head near the top, feet near the bottom, centred)
+// and a check of the live pose against it, so the camera can be lined up before running
+const GUIDE={ // points as [offset from centre in body-heights, height from top 0..1]; side-on runner and front-facing
+  side:{head:[.025,.145],seg:[[[.02,.25],[0,.5]],[[.02,.255],[.07,.36],[.11,.31]],[[.02,.255],[-.04,.35],[-.03,.44]],[[0,.5],[.08,.66],[.065,.87],[.11,.885]],[[0,.5],[-.05,.68],[-.13,.8],[-.1,.83]]]},
+  front:{head:[0,.145],seg:[[[-.1,.26],[.1,.26]],[[-.1,.26],[-.13,.38],[-.1,.47]],[[.1,.26],[.13,.38],[.1,.47]],[[-.1,.26],[-.065,.5]],[[.1,.26],[.065,.5]],[[-.065,.5],[.065,.5]],[[-.065,.5],[-.07,.68],[-.07,.87],[-.09,.89]],[[.065,.5],[.07,.68],[.07,.87],[.09,.89]]]}};
+function guideShow(){const m=$('#lGuide').value;if(m==='off'||MIR?.on)return false;if(!LIVE.on)return true;return m==='always'||!isFinite(LIVE.cad)}
+function guideDraw(fit){const c=$('#lguide'),show=guideShow();c.hidden=!show;if(!show)return;
+  const r=c.getBoundingClientRect(),dpr=devicePixelRatio||1,W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const x=c.getContext('2d');x.clearRect(0,0,W,H);const v=$('#lView').value,G=GUIDE[v==='front'||v==='back'?'front':'side'];
+  const col=fit==='ok'?'rgba(40,170,90,.9)':fit==='bad'?'rgba(255,176,32,.9)':LIVE.on?'rgba(255,255,255,.75)':'rgba(29,63,138,.35)';
+  const P=([dx,y])=>[W/2+dx*H*.92,(.5+(y-.5)*.95)*H],lw=Math.max(2,Math.min(W,H)/120);x.lineCap=x.lineJoin='round';x.strokeStyle=col;x.lineWidth=lw;x.setLineDash([lw*2.2,lw*1.6]);
+  G.seg.forEach(s=>{x.beginPath();s.forEach((p,i)=>i?x.lineTo(...P(p)):x.moveTo(...P(p)));x.stroke()});
+  x.beginPath();x.arc(...P(G.head),.055*H,0,7);x.stroke();
+  // head and feet lines
+  x.setLineDash([lw,lw*2]);x.lineWidth=lw*.5;[.1,.9].forEach(y=>{x.beginPath();x.moveTo(W*.2,y*H);x.lineTo(W*.8,y*H);x.stroke()});x.setLineDash([])}
+function frameCheck(lm){if(!lm)return{ok:false,msg:'Step into view: the whole body, head to feet, needs to be in the picture'};
+  const ys=[27,28,29,30,31,32].map(i=>lm[i].y),feet=Math.max(...ys),nose=lm[0].y,sh=(lm[11].y+lm[12].y)/2,top=nose-(sh-nose)*.9,hgt=feet-top,cx=(lm[23].x+lm[24].x)/2;
+  if(feet>.98)return{ok:false,msg:'Feet cut off: move the camera back or tilt it down'};
+  if(top<.01)return{ok:false,msg:'Head cut off: move the camera back or tilt it up'};
+  if(hgt<.38)return{ok:false,msg:'You look small: move the camera closer'};
+  if(hgt>.96)return{ok:false,msg:'Too close: move the camera back'};
+  if(cx<.25||cx>.75)return{ok:false,msg:'Move so you are near the middle of the picture'};
+  return{ok:true,msg:'Framing looks good: start running'}}
 function liveTarget(){const v=+$('#lTarget').value;return v>=100&&v<=220?v:170}
 async function liveModel(){if(LIVE.lm)return LIVE.lm;await loadModel();status('');
   const{fs,PoseLandmarker}=VISION,o=d=>({baseOptions:{modelAssetBuffer:MODEL_BUF,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
@@ -1381,7 +1406,7 @@ async function liveStart(){if(LIVE.on)return;const st=$('#lstate');
   Object.assign(LIVE,{on:true,steps:0,stepT:null,counting:false,autoSide:false,view:null,buf:[],est:[],oscE:[],leanE:[],kmhE:[],lean:NaN,secs:[],cad:NaN,t0:performance.now(),lastCalc:0});
   $('#lStop').hidden=false;$('#lStop2').hidden=false;$('#lFull').disabled=false;$('#lStart').hidden=true;if(PHONE)$('#lStop2').scrollIntoView({block:'start',behavior:'smooth'});st.textContent='Start running: cadence shows after about 5 seconds.';
   try{LIVE.wake=await navigator.wakeLock?.request('screen')}catch{}
-  liveRecStart();metroStart();LIVE.pend={};clearInterval(LIVE.shareT);if(ONMAC)LIVE.shareT=setInterval(liveShareTick,200);liveMirrorOff();liveLoop()}
+  LIVE.fit=null;LIVE.cad=NaN;guideDraw();liveRecStart();metroStart();LIVE.pend={};clearInterval(LIVE.shareT);if(ONMAC)LIVE.shareT=setInterval(liveShareTick,200);liveMirrorOff();liveLoop()}
 function liveLoop(){const v=$('#lvid');if(!LIVE.on)return;
   const go=()=>{if(!LIVE.on)return;liveFrame();if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)};
   if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)}
@@ -1437,7 +1462,8 @@ function liveCalc(t){const{c,seen,warm,osc,lean,kmh}=liveCadence(t),T=liveTarget
   if(isFinite(show)){n.textContent=Math.round(show);const d=Math.round(show)-T;n.classList.add(d>=-2?'ok':d>=-8?'low':'vlow');
     st.textContent=d>=-2?(d>8?'Above target: fine if it feels easy':'On target'):`${Math.round(-d)} below target: quicker, shorter steps`;
     LIVE.secs.push({t:(performance.now()-LIVE.t0)/1000,c:show,T,osc:oscS,lean:leanS,kmh:kmhS,steps:Math.round(LIVE.steps||0),view:LIVE.view})}
-  else{n.textContent='–';st.textContent=warm?'Counting your steps…':seen<.6?'Step into view: hips and feet need to be visible':'Start running…'}
+  else{n.textContent='–';const lm=[...LIVE.buf].reverse().find(f=>f.lm)?.lm,fc=frameCheck(lm);LIVE.fit=fc.ok?'ok':'bad';st.textContent=!fc.ok?fc.msg:warm?'Counting your steps…':fc.msg}
+  guideDraw(isFinite(show)?null:LIVE.fit)
   liveStats();liveSpark();
   if(LIVE.pend){const tile=id=>{const e=$(id);return[e.className,e.innerHTML]};Object.assign(LIVE.pend,{name:DEVNAME,W:$('#lvid').videoWidth,H:$('#lvid').videoHeight,mirror:!!LIVE.mirror,view:LIVE.view,lean:LIVE.lean,T,
     ui:{num:n.textContent,cls:n.className,state:st.textContent,osc:tile('#lOsc'),leanT:tile('#lLean'),spd:tile('#lSpd'),cue:$('#lcue').textContent,stats:$('#lstats').innerHTML},
@@ -1462,7 +1488,7 @@ function liveStop(){if(!LIVE.on)return;LIVE.on=false;const v=$('#lvid');clearInt
   if(LIVE.rvfc&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(LIVE.rvfc);cancelAnimationFrame(LIVE.raf);clearInterval(LIVE.tick);
   const recDone=liveRecStop();LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
   try{LIVE.wake?.release()}catch{}LIVE.wake=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  $('#lStop').hidden=true;$('#lStop2').hidden=true;$('#lStart').hidden=false;$('#lStart').disabled=false;$('#lFull').disabled=true;
+  guideDraw();$('#lStop').hidden=true;$('#lStop2').hidden=true;$('#lStart').hidden=false;$('#lStart').disabled=false;$('#lFull').disabled=true;
   const s=liveStats(),S=LIVE.secs,box=$('#lSummary');$('#lnum').textContent='–';$('#lnum').classList.remove('ok','low','vlow');$('#lstate').textContent='Stopped.';liveForm(NaN,NaN,false);
   if(S.length<10){box.hidden=false;box.innerHTML='<p class="muted">Too short to save: run at least 10 seconds with your feet in view.</p>';return}
   const runS=S.length,sess={id:'live:'+new Date().toISOString(),when:new Date().toISOString(),date:undefined,durS:Math.round(s.dur),runS,avg:+s.avg.toFixed(1),onPct:Math.round(s.on*100),target:s.T,
@@ -1481,7 +1507,9 @@ $('#lTarget').addEventListener('change',()=>{const i=$('#lTarget'),v=+i.value;if
 document.querySelectorAll('.hgt').forEach(i=>i.addEventListener('change',()=>{const cm=parseHeight(i.value);if(i.value.trim()&&!cm){i.setCustomValidity('Try 5\'11 or 180 cm');i.reportValidity();return}i.setCustomValidity('');setHeight(cm)}));setHeight(heightCm(),false);
 {const t=+kvGet('runlab.target',0);if(t>=100&&t<=220)$('#lTarget').value=t;const lv=kvGet('runlab.lview',null);if(lv)$('#lView').value=lv;liveForm(NaN,NaN,false)}
 $('#lView').addEventListener('change',()=>{kvSet('runlab.lview',$('#lView').value);pushProfile();liveForm(NaN,NaN,false)});
-addEventListener('hashchange',()=>{if(location.hash==='#live')liveTip()});liveTip();liveHistShow();
+addEventListener('hashchange',()=>{if(location.hash==='#live'){liveTip();requestAnimationFrame(()=>guideDraw(LIVE.on?LIVE.fit:null))}});
+['#lGuide','#lView','#lCam'].forEach(s=>$(s).addEventListener('change',()=>guideDraw(LIVE.on?LIVE.fit:null)));addEventListener('resize',()=>guideDraw(LIVE.on?LIVE.fit:null));
+if(PHONE)liveBox(9,16,false,false);requestAnimationFrame(()=>guideDraw());liveTip();liveHistShow();
 if(ONMAC&&!window.isSecureContext&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1')secureUrl().then(u=>{if(u){const p=document.createElement('p');p.className='small';p.innerHTML=`To use this phone's camera, open <a href="${esc(u)}">${esc(u)}</a> and accept the one-time warning (the certificate is made by your Mac, so the browser does not recognise it).`;$('#lTip').after(p)}});
 
 route();render();showFindings();
