@@ -73,7 +73,8 @@ unclear tracking gives no cue. The summary says how long each problem was flagge
 **Two cameras.** Open the Live cadence tab on two devices (say the laptop in front of the treadmill and the phone
 side-on) and press Start camera on both: they link through the Mac. Start run on either one starts both after one
 shared countdown, and stopping either stops both. Each shows the other camera in a small panel, fills in readings
-its own view can't see (lean and speed from the side camera), and merges the form cues from both views.
+its own view can't see (lean and speed from the side camera), and merges the form cues from both views. Full
+screen shows both cameras. The run is saved as one session combining both views, with a replay for each camera.
 
 ### Speed and pace from your height
 

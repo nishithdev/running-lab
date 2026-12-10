@@ -69,8 +69,49 @@ def rev():
 
 
 # ---------- documents (the page's view of the data) ----------
+SIDE_KEYS = ("lean", "kmh", "belt", "calibrated", "camErrPct", "gct", "flight", "landings", "directPct")
+RUN_KEYS = ("durS", "runS", "avg", "onPct", "target", "steps", "first", "last", "min", "max", "bounce")
+
+
+def _merge_live(old, new):
+    """One session from linked cameras: each device saves its part under the same id; this combines them.
+    Each camera's own summary is kept in `cams`; the session's cadence, steps and time come from the camera that
+    tracked longest, lean/speed/contact from the side camera, left/right balance from the front or back camera."""
+    cams = {x.get("dev"): x for x in (old.get("cams") or []) + (new.get("cams") or []) if isinstance(x, dict)}
+    reps = {x.get("dev"): x for x in (old.get("replays") or []) + (new.get("replays") or []) if isinstance(x, dict)}
+    out = dict(old)
+    out.update({k: v for k, v in new.items() if v is not None})
+    C = list(cams.values())
+    if C:
+        base = max(C, key=lambda x: x.get("runS") or 0)
+        for k in RUN_KEYS:
+            if base.get(k) is not None:
+                out[k] = base[k]
+        side = next((x for x in C if x.get("view") == "side"), None)
+        other = next((x for x in C if x.get("view") in ("front", "back")), None)
+        for k in SIDE_KEYS:
+            v = (side or {}).get(k)
+            if v is None:
+                v = next((x.get(k) for x in C if x.get(k) is not None), None)
+            out[k] = v
+        bal = (other or {}).get("balL")
+        out["balL"] = bal if bal is not None else next((x.get("balL") for x in C if x.get("balL") is not None), None)
+        cues = {}
+        for x in C:
+            for k, v in (x.get("cues") or {}).items():
+                cues[k] = max(cues.get(k, 0), v)
+        out["cues"] = cues or None
+    out["cams"], out["replays"] = C, list(reps.values()) or None
+    out["replay"] = bool(reps) or bool(old.get("replay")) or bool(new.get("replay"))
+    return out
+
+
 def _put(c, key, doc):
     kind = doc.get("kind")
+    if kind == "live" and doc.get("cams"):  # a part from one of several linked cameras: merge with what is saved
+        r = c.execute("SELECT data FROM live_sessions WHERE id = ?", (key,)).fetchone()
+        if r and r[0]:
+            doc = _merge_live(json.loads(r[0]), doc)
     if kind == "gait":
         c.execute("INSERT OR REPLACE INTO form_results VALUES(?,?,?)", (key, doc.get("savedAt"), json.dumps(doc)))
     elif kind == "stat":
@@ -99,6 +140,11 @@ def _delete(c, key):
         if p:
             os.remove(p)
         c.execute("DELETE FROM live_replays WHERE id = ?", (key,))
+        for (rid,) in c.execute("SELECT id FROM live_replays WHERE id LIKE ?", (key + "__%",)).fetchall():  # each camera's
+            p = live_video_path(rid)
+            if p:
+                os.remove(p)
+            c.execute("DELETE FROM live_replays WHERE id = ?", (rid,))
 
 
 def write(put, delete):

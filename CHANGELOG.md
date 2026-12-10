@@ -3,6 +3,19 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.8.0 — 2026-12-10
+
+### Changed
+- Two linked cameras now save one session instead of two. Each device sends its part under the same id (the shared
+  start time) and the Mac combines them: cadence, steps and time from the camera that tracked longest; lean, speed,
+  contact and flight from the side camera; left/right balance from the front or back camera; flagged cues from both.
+  Each camera's own figures are kept inside the session, and each camera's replay gets its own button
+  (Replay side / Replay front) in Past live sessions.
+
+### Fixed
+- A stalled request could stop a device from hearing the other camera's stop, leaving it running. The check now
+  gives up after 2 seconds and tries again.
+
 ## 1.7.2 — 2026-12-10
 
 ### Changed
