@@ -76,7 +76,7 @@ pre,.scroll{overflow-x:auto}
 .speedline{margin:4px 0 12px;font-size:17px}.speedline b{font:700 24px "Barlow Condensed",Barlow,sans-serif}
 .rpbtn{padding:4px 10px;font-size:13px}
 .rphead{display:flex;justify-content:space-between;align-items:center;gap:12px}.rphead h3{margin:0}
-.rpctl{display:flex;gap:10px;align-items:center;margin-top:12px}.rpctl input{flex:1}
+.rpctl{display:flex;gap:10px;align-items:center;margin-top:12px}.rpctl input{flex:1}.rpctl select,.rpctl button{flex:none;width:auto}
 .livesum{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px}
 .livegrid:fullscreen{padding:3vw;grid-template-columns:1fr 1fr;align-items:center}.livegrid:fullscreen .livenum{font-size:min(30vw,40vh)}
 .livecams{min-width:0}.livegrid:fullscreen .livecams:has(.liveother:not([hidden])) .livecam{max-height:43vh}.livegrid:fullscreen .liveother{flex-direction:column;align-items:stretch;gap:4px;margin:12px 0 0}.livegrid:fullscreen .liveother .livecam{width:100%}.livegrid:fullscreen .liveother .small{text-align:center}.livegrid:fullscreen:has(.liveother:not([hidden])) .livenum{font-size:min(22vw,30vh)}
@@ -244,7 +244,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
         <div class="livestats" id="rpStats"></div>
       </div>
     </div>
-    <div class="rpctl"><button type="button" id="rpPlay">Play</button><input type="range" id="rpSeek" min="0" max="1" step="0.1" value="0" aria-label="Position"><span class="small muted num" id="rpTime">0:00</span><select id="rpRate" aria-label="Speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+    <div class="rpctl"><button type="button" id="rpPlay">Play</button><input type="range" id="rpSeek" min="0" max="1" step="0.1" value="0" aria-label="Position"><span class="small muted num" id="rpTime">0:00</span><select id="rpRate" aria-label="Speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button type="button" class="ghost" id="rpExact" hidden title="The Mac finds the pose again on every frame of this video, so the skeleton matches the video exactly, slow motion included">Exact skeleton</button></div>
     <p class="small muted" id="rpNote"></p>
   </div>
   <div id="lHistBox" hidden><h3>Past live sessions</h3><div id="lHist" class="small" style="overflow-x:auto"></div></div>
@@ -326,7 +326,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.9.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.10.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -447,7 +447,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.9.1';
+const APP_VERSION='1.10.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1372,19 +1372,28 @@ async function replayOpen(id){const s=liveLoad().find(x=>x.id===id.split('__')[0
   const cam=$('#rpCam');cam.style.aspectRatio=D.W&&D.H?D.W+'/'+D.H:'16/9';cam.classList.toggle('nomirror',!D.mirror);cam.classList.toggle('remote',!hasV);
   $('#rpSeek').max=RP.dur.toFixed(1);$('#rpSeek').value=0;
   if(hasV){vid.hidden=false;vid.src='api/live/replay/'+encodeURIComponent(id)+'/video';vid.onended=()=>replayPause()}else{vid.hidden=true;vid.removeAttribute('src')}
-  $('#rpNote').textContent=hasV?'':'No video for this session (older videos are removed to save space, or the browser could not record); the skeleton and readings replay.';
+  $('#rpNote').textContent=hasV?(D.retracked?`Skeleton redone on every video frame: a pose on ${D.retracked.poses.toLocaleString()} of ${D.retracked.frames.toLocaleString()} frames.`:'The skeleton here was recorded live 15 times a second. Press Exact skeleton to find it on every video frame.'):'No video for this session (older videos are removed to save space, or the browser could not record); the skeleton and readings replay.';
+  $('#rpExact').hidden=!hasV||!!D.retracked;$('#rpExact').disabled=false;
   replayRender(0);box.scrollIntoView({behavior:'smooth',block:'start'})}
+async function replayExact(){const id=RP.id;if(!id)return;const b=$('#rpExact'),note=$('#rpNote');replayPause();b.disabled=true;note.textContent='Finding the pose on every frame of the video…';
+  try{const r=await fetch('api/live/replay/'+encodeURIComponent(id)+'/retrack',{method:'POST'});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'failed');
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',res=null;
+    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const m=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1);
+      if(m.error)throw new Error(m.error);if(m.total&&RP.id===id)note.textContent=`Finding the pose on every frame of the video… ${Math.round(m.done/m.total*100)}%`;if(m.ok)res=m}}
+    if(!res)throw new Error('stopped');if(RP.id===id)await replayOpen(id)}
+  catch(e){if(RP.id===id){note.textContent='Could not redo the skeleton ('+e.message+').';b.disabled=false}}}
 function replayClose(){replayPause();const v=$('#rpVid');v.pause();v.removeAttribute('src');v.load?.();$('#lReplay').hidden=true;RP.id=null}
 const rpClock=()=>RP.hasV?$('#rpVid').currentTime+(RP.D.recT0||0):RP.t;
 function replayPlay(){if(!RP.id)return;RP.playing=true;$('#rpPlay').textContent='Pause';const rate=+$('#rpRate').value;
   if(RP.hasV){const v=$('#rpVid');v.playbackRate=rate;if(rpClock()>=RP.dur-.2)v.currentTime=0;v.play().catch(()=>{})}else if(RP.t>=RP.dur-.2)RP.t=0;
+  const v=$('#rpVid');if(RP.hasV&&v.requestVideoFrameCallback){const cb=(_,m)=>{if(!RP.playing)return;replayRender(m.mediaTime+(RP.D.recT0||0));v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb);return}
   RP.last=performance.now();cancelAnimationFrame(RP.raf);const step=now=>{if(!RP.playing)return;if(!RP.hasV){RP.t+=(now-RP.last)/1000*+$('#rpRate').value;if(RP.t>=RP.dur){RP.t=RP.dur;replayPause()}}RP.last=now;replayRender(rpClock());RP.raf=requestAnimationFrame(step)};RP.raf=requestAnimationFrame(step)}
 function replayPause(){RP.playing=false;cancelAnimationFrame(RP.raf);$('#rpPlay').textContent='Play';if(RP.hasV)$('#rpVid').pause()}
 function replaySeek(t){if(!RP.id)return;t=Math.max(0,Math.min(RP.dur,t));if(RP.hasV)$('#rpVid').currentTime=Math.max(0,t-(RP.D.recT0||0));else RP.t=t;replayRender(t)}
 function replayRender(t){const D=RP.D;if(!D)return;
   // skeleton: nearest recorded pose (within 0.25 s)
-  const T=D.track;let lo=0,hi=T.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m][0]<=t)lo=m;else hi=m-1}
-  const f=T.length&&Math.abs(T[lo][0]-t)<.25?T[lo]:null,lm=f?Array.from({length:33},(_,i)=>({x:f[1+2*i],y:f[2+2*i]})):null;
+  const T=D.track;let lo=0,hi=T.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m][0]<=t+.002)lo=m;else hi=m-1}
+  const f=T.length&&Math.abs(T[lo][0]-t)<(D.retracked?.06:.25)?T[lo]:null,lm=f?Array.from({length:33},(_,i)=>({x:f[1+2*i],y:f[2+2*i]})):null;
   let s=null;for(const x of D.secs){if(x.t<=t)s=x;else break}if(s&&t-s.t>2.5)s=null;
   const n=$('#rpNum');n.className='livenum num';
   if(s){n.textContent=Math.round(s.c);const d=Math.round(s.c)-s.T;n.classList.add(d>=-2?'ok':d>=-8?'low':'vlow');$('#rpState').textContent=d>=-2?(d>8?'Above target':'On target')+' (target '+s.T+')':`${-d} below target ${s.T}`}
@@ -1401,7 +1410,7 @@ function replayRender(t){const D=RP.D;if(!D)return;
     svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(Tg)}" y2="${Y(Tg)}" stroke="${BLUE}" stroke-dasharray="4 4" opacity=".8"/><path d="${S.map((x,i)=>(i?'L':'M')+X(x.t).toFixed(1)+' '+Y(x.c).toFixed(1)).join('')}" fill="none" stroke="currentColor" stroke-width="2"/><line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${Hh}" stroke="${RED}" stroke-width="1.5"/>`}}
   if(document.activeElement!==$('#rpSeek'))$('#rpSeek').value=t.toFixed(1);$('#rpTime').textContent=fmt(t)+' / '+fmt(RP.dur)}
 $('#lHist').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(b)replayOpen(b.dataset.replay)});
-$('#rpClose').addEventListener('click',replayClose);$('#rpPlay').addEventListener('click',()=>RP.playing?replayPause():replayPlay());
+$('#rpClose').addEventListener('click',replayClose);$('#rpExact').addEventListener('click',replayExact);$('#rpPlay').addEventListener('click',()=>RP.playing?replayPause():replayPlay());
 $('#rpSeek').addEventListener('input',e=>replaySeek(+e.target.value));$('#rpRate').addEventListener('change',()=>{if(RP.hasV)$('#rpVid').playbackRate=+$('#rpRate').value});
 $('#rpVid').addEventListener('seeked',()=>{if(!RP.playing)replayRender(rpClock())});
 // ---- framing guide: an outline of where you should appear (head near the top, feet near the bottom, centred)

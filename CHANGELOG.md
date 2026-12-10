@@ -3,6 +3,18 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.10.0 — 2026-12-10
+
+### Added
+- Exact skeleton for saved live sessions. A live replay draws the skeleton recorded during the run, 15 times a second,
+  so in slow motion it lags and jumps against the video. The replay now has an Exact skeleton button: the Mac finds
+  the pose again on every frame of the saved video and replaces the replay's skeleton with it (the live one is kept
+  in the replay data as `trackLive`). Works for any live session whose video is still kept.
+- Replays now draw on each shown video frame (requestVideoFrameCallback) instead of on the display clock.
+
+### Fixed
+- The replay speed menu stretched across the controls and squeezed the position slider.
+
 ## 1.9.1 — 2026-12-10
 
 ### Fixed

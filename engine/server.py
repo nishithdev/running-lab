@@ -476,6 +476,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "forbidden"}, 403)
         if self.path.startswith("/api/live/replay/"):  # POST replay data (JSON, may be gzip) or /video (raw bytes)
             rest = urllib.parse.unquote(self.path.split("/api/live/replay/", 1)[1].split("?")[0])
+            if rest.endswith("/retrack"):
+                return self._retrack(_clean_id(rest[:-8]))
             is_video = rest.endswith("/video")
             sid = _clean_id(rest[:-6] if is_video else rest)
             if not sid.startswith("live:"):
@@ -726,6 +728,67 @@ class Handler(SimpleHTTPRequestHandler):
             for f in futs:
                 f.cancel()
         except Exception as e:  # report instead of hanging the page
+            self._line({"error": str(e)}, quiet=True)
+        self.close_connection = True
+
+    def _retrack(self, sid):
+        """Find the pose again on every frame of a saved live-session video, with the full model on the Mac,
+        and replace the replay's skeleton (recorded live 15 times a second) with it, so the skeleton in the
+        replay matches the video frame by frame, slow motion included. The live skeleton is kept as trackLive."""
+        gz = sid and store_db.replay_get(sid)
+        path = gz and store_db.live_video_path(sid)
+        if not path:
+            return self._json({"error": "no replay video"}, 404)
+        if POOL is None:
+            return self._json({"error": "Mac engine off"}, 503)
+        import cv2
+        D = json.loads(gzip.decompress(gz))
+        cap = cv2.VideoCapture(path)
+        fps, n = cap.get(cv2.CAP_PROP_FPS) or 0, cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+        cap.release()
+        dur = n / fps if fps > 0 and 0 < n < 1e7 else 0
+        if not dur:  # recorded webm often has no length in its header: read it once
+            cap = cv2.VideoCapture(path)
+            while cap.grab():
+                dur = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
+            cap.release()
+        dur = dur + 0.5
+        piece = max(4.0, dur / (NPROC * 3))
+        k = max(1, round(dur / piece))
+        jobs = [(dur * i / k, dur * (i + 1) / k) for i in range(k)]
+        self._stream_start()
+        t0, q, prog = time.time(), MANAGER.Queue(), {}
+        futs = {POOL.submit(_job, path, a, b if i < k - 1 else 1e9, None, q, False, True): (a, b) for i, (a, b) in enumerate(jobs)}
+        try:
+            while not all(f.done() for f in futs):
+                self._drain(q, prog)
+                for f, (a, b) in futs.items():
+                    if f.done():
+                        prog[a] = b - a
+                self._line({"done": round(min(sum(prog.values()), dur), 2), "total": round(dur, 2)})
+                time.sleep(0.25)
+            rows = sorted((r for f in futs for r in f.result()), key=lambda r: r["t"])
+            off, track, seen = float(D.get("recT0") or 0), [], set()
+            for r in rows:
+                if not r["lm"] or r["t"] in seen:
+                    continue
+                seen.add(r["t"])
+                row = [round(r["t"] + off, 4)]
+                for p in r["lm"]:
+                    row += [round(p[0], 4), round(p[1], 4)]
+                track.append(row)
+            if not track:
+                raise RuntimeError("no pose found in the video")
+            if not D.get("retracked"):
+                D["trackLive"] = D.get("track")
+            D["track"] = track
+            D["retracked"] = {"frames": len(rows), "poses": len(track), "at": int(time.time() * 1000)}
+            store_db.replay_put(sid, gzip.compress(json.dumps(D, separators=(",", ":")).encode(), 6))
+            self._line({"ok": True, "frames": len(rows), "poses": len(track), "secs": round(time.time() - t0, 1)})
+        except (BrokenPipeError, ConnectionResetError):
+            for f in futs:
+                f.cancel()
+        except Exception as e:
             self._line({"error": str(e)}, quiet=True)
         self.close_connection = True
 

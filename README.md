@@ -105,6 +105,8 @@ Each live session records its camera video, skeleton and readings. When you stop
 (video in `engine/data/videos`, the rest in the database), and Past live sessions shows a Replay button that plays
 the video with the skeleton and the readings as they were. The newest 20 replay videos are kept
 (`KEEP_LIVE_VIDEOS` to change). Deleting a session deletes its replay.
+The skeleton saved during the run is recorded 15 times a second; press Exact skeleton in a replay and the Mac finds
+the pose again on every frame of the saved video, so the skeleton matches the video in slow motion too.
 
 ### Your data: a database on the Mac
 
