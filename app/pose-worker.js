@@ -15,10 +15,10 @@ self.onmessage = async (e) => {
   }
   if (m.type === 'frame') {
     const t0 = performance.now();
-    let pose = null;
-    try { const r = lm.detect(m.bmp); pose = r.landmarks?.[0] || null; } catch {}
+    let pose = null, w = null;
+    try { const r = lm.detect(m.bmp); pose = r.landmarks?.[0] || null; w = r.worldLandmarks?.[0] || null; } catch {}
     m.bmp.close();
-    self.postMessage({ type: 'res', id: m.id, t: m.t, lm: pose, ms: performance.now() - t0 });
+    self.postMessage({ type: 'res', id: m.id, t: m.t, lm: pose, w, ms: performance.now() - t0 });
   }
 };
 
@@ -46,7 +46,7 @@ self.addEventListener('message', async (e) => {
     lastT = t;
     if (adaptive && slot % 2 === 1 && !dense) { lastSlot = slot; frame.close(); return; }
     lastSlot = slot; draw(frame); frame.close();
-    const t0 = performance.now(); let pose = null; try { pose = lm.detect(cv).landmarks?.[0] || null; } catch {} ms += performance.now() - t0; detected++;
+    const t0 = performance.now(); let pose = null, w = null; try { const r = lm.detect(cv); pose = r.landmarks?.[0] || null; w = r.worldLandmarks?.[0] || null; } catch {} ms += performance.now() - t0; detected++;
     if (pose) { pose = pose.map(p => ({ x: (c.x + p.x * c.w) / dispW, y: (c.y + p.y * c.h) / dispH, z: p.z, visibility: p.visibility }));
       // a foot is "about to land" if it is moving down and close to where that foot last touched the ground
       const legs = [[23, 27], [24, 28]].map(([h, an]) => Math.hypot((pose[h].x - pose[an].x) * dispW / dispH, pose[h].y - pose[an].y));
@@ -55,7 +55,7 @@ self.addEventListener('message', async (e) => {
         const gy = Math.max(...g), vy = prevY[i] == null ? 1 : y - prevY[i]; prevY[i] = y;
         if (vy >= 0 && y > gy - .2 * legs[i]) dense = true; });
     } else dense = true;
-    self.postMessage({ type: 'res', job, t, lm: pose, ms: 0 });
+    self.postMessage({ type: 'res', job, t, lm: pose, w, ms: 0 });
   }
   try {
     const dec = new VideoDecoder({ output: onFrame, error: (x) => { err = String(x && x.message || x); } });

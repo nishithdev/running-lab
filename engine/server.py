@@ -95,11 +95,13 @@ def _job(path, a, b, crop, q=None):
             fr = cv2.resize(fr, (round(cw * sc), round(ch * sc)), interpolation=cv2.INTER_AREA)
         img = mpipe.Image(image_format=fmt, data=cv2.cvtColor(fr, conv))
         r = lmk.detect(img)
-        lm = None
+        lm = wl = None
         if r.pose_landmarks:
             lm = [[round((x0 + p.x * cw) / W, 5), round((y0 + p.y * ch) / H, 5), round(p.z, 5), round(p.visibility, 3)]
                   for p in r.pose_landmarks[0]]
-        out.append({"t": round(t, 4), "lm": lm})
+        if r.pose_world_landmarks:  # body points in metres around the hips, for the 3D view
+            wl = [[round(p.x, 3), round(p.y, 3), round(p.z, 3)] for p in r.pose_world_landmarks[0]]
+        out.append({"t": round(t, 4), "lm": lm, "w": wl})
         if q is not None and len(out) % 15 == 0:
             q.put((a, t - a))  # how far this piece has got, for the progress bar
     cap.release()
@@ -153,8 +155,61 @@ def _ensure_model():
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # HTTP/1.1 keep-alive and byte ranges: phone browsers (Safari in particular) will not play or seek
+    # an MP4 unless the server answers "Range: bytes=..." requests with 206 Partial Content.
+    protocol_version = "HTTP/1.1"
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=APP, **k)
+
+    def send_head(self):
+        rng = self.headers.get("Range")
+        path = self.translate_path(self.path)
+        if not rng or not rng.startswith("bytes=") or os.path.isdir(path) or not os.path.isfile(path):
+            return super().send_head()
+        size = os.path.getsize(path)
+        try:
+            first, _, last = rng[6:].split(",")[0].strip().partition("-")
+            if first:
+                start, end = int(first), (int(last) if last else size - 1)
+            else:  # suffix range: the last N bytes
+                start, end = max(0, size - int(last)), size - 1
+        except ValueError:
+            return super().send_head()
+        if start >= size or start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        end = min(end, size - 1)
+        f = open(path, "rb")
+        f.seek(start)
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Last-Modified", self.date_time_string(int(os.path.getmtime(path))))
+        self.end_headers()
+        self._range_left = end - start + 1
+        return f
+
+    def copyfile(self, source, outputfile):
+        left = getattr(self, "_range_left", None)
+        if left is None:
+            return super().copyfile(source, outputfile)
+        self._range_left = None
+        while left > 0:
+            buf = source.read(min(left, 1 << 20))
+            if not buf:
+                break
+            outputfile.write(buf)
+            left -= len(buf)
+
+    def end_headers(self):
+        if self.command in ("GET", "HEAD") and not self.path.startswith("/api/"):
+            self.send_header("Accept-Ranges", "bytes")
+        super().end_headers()
 
     def log_message(self, fmt, *args):
         if args and "/api/" in str(args[0]):

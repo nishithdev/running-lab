@@ -504,13 +504,13 @@ function drawScan(){const box=$('#scan');if(!SCAN){box.hidden=true;return}box.hi
 // 2) analyse the chosen window by playing it (decoding in order is far faster than seeking to every frame)
 function captureSingle(a,b){return new Promise(async res=>{frames=[];const tgt=1/30,c0=performance.now();let last=-1,n=0,ms=0,fin=false,gaps=0,mode='play';
   const done=()=>{if(fin)return;fin=true;vid.pause();console.info('[form check] capture',mode,'frames',frames.length,'gaps',gaps,'rate',vid.playbackRate,'ms/detect',(ms/Math.max(1,n)).toFixed(1),'took',((performance.now()-c0)/1000).toFixed(1)+'s');vid.playbackRate=+$('#speed').value;res()};
-  if(!vid.requestVideoFrameCallback){for(let t=a;t<b;t+=tgt){await seek(t);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,t);procP((t-a)/(b-a),fmt(t)+' of '+fmt(b));await new Promise(r=>setTimeout(r,0))}return done()}
+  if(!vid.requestVideoFrameCallback){for(let t=a;t<b;t+=tgt){await seek(t);const lm=detect();frames.push({t:vid.currentTime,lm,w:lastW});if(++n%3===0)drawPose(lm,t);procP((t-a)/(b-a),fmt(t)+' of '+fmt(b));await new Promise(r=>setTimeout(r,0))}return done()}
   await seek(a);vid.playbackRate=1;
   const cb=(now,meta)=>{if(fin)return;const t=meta.mediaTime;if(t>=b){done();return}
     // frames skipped (slow device or throttled tab): go back, slow down, or finish by seeking frame by frame
     if(last>=0&&t-last>1.7*tgt){gaps++;if(vid.playbackRate>.25){vid.playbackRate/=2;vid.currentTime=last+tgt;vid.requestVideoFrameCallback(cb);return}
-      fin=true;vid.pause();(async()=>{for(let s=last+tgt;s<b;s+=tgt){await seek(s);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,s);procP((s-a)/(b-a),fmt(s)+' of '+fmt(b));await new Promise(r=>setTimeout(r,0))}fin=false;mode='seek';done()})();return}
-    if(t-last>=tgt*.9){last=t;const t0=performance.now();const lm=detect();ms+=performance.now()-t0;n++;frames.push({t,lm});if(n%3===0)drawPose(lm,t);procP((t-a)/(b-a),fmt(t)+' of '+fmt(b));
+      fin=true;vid.pause();(async()=>{for(let s=last+tgt;s<b;s+=tgt){await seek(s);const lm=detect();frames.push({t:vid.currentTime,lm,w:lastW});if(++n%3===0)drawPose(lm,s);procP((s-a)/(b-a),fmt(s)+' of '+fmt(b));await new Promise(r=>setTimeout(r,0))}fin=false;mode='seek';done()})();return}
+    if(t-last>=tgt*.9){last=t;const t0=performance.now();const lm=detect();ms+=performance.now()-t0;n++;frames.push({t,lm,w:lastW});if(n%3===0)drawPose(lm,t);procP((t-a)/(b-a),fmt(t)+' of '+fmt(b));
       // slow playback down if detection can't keep up, so no frames are skipped
       if(n===15&&ms/n>30)vid.playbackRate=.5;if(n===40&&ms/n>45)vid.playbackRate=.25}
     vid.requestVideoFrameCallback(cb)};
@@ -529,7 +529,7 @@ async function getPool(){if(POOL!==null)return POOL;POOL=false;
 function captureWindow(a,b,crop=null){return new Promise(async res=>{const pool=await getPool();if(!pool){await captureSingle(a,b);return res()}
   frames=[];const tgt=1/30,c0=performance.now(),RATES=[2,1.5,1,.75,.5,.25];let ri=0,last=-1,fin=false,inflight=0,gaps=0,sent=0,ms=0,got=0,seekTo=null;
   const cw=crop?crop.w:vid.videoWidth,ch=crop?crop.h:vid.videoHeight,s=Math.min(1,(crop?640:960)/Math.max(cw,ch)),rw=Math.round(cw*s),rh=Math.round(ch*s);
-  pool.forEach(x=>{x.busy=false;x.w.onmessage=e=>{const m=e.data;if(m.type!=='res')return;x.busy=false;inflight--;got++;ms+=m.ms;frames.push({t:m.t,lm:uncrop(m.lm,crop)});finish()}});
+  pool.forEach(x=>{x.busy=false;x.w.onmessage=e=>{const m=e.data;if(m.type!=='res')return;x.busy=false;inflight--;got++;ms+=m.ms;frames.push({t:m.t,lm:uncrop(m.lm,crop),w:m.w});finish()}});
   const finish=()=>{if(!fin||inflight>0)return;frames.sort((p,q)=>p.t-q.t);vid.playbackRate=+$('#speed').value;
     console.info('[form check] capture parallel',pool.length,'threads frames',frames.length,'gaps',gaps,'final rate',RATES[ri],'took',((performance.now()-c0)/1000).toFixed(1)+'s');res()};
   const stop=()=>{if(fin)return;fin=true;vid.pause();finish()};
@@ -577,8 +577,8 @@ async function wcTable(){if(!window.VideoDecoder||!window.MP4D||!CUR_FILE)return
 // adaptive sampling leaves gaps between landings; rebuild an even 30 fps timeline (real frames where we have them, in-between frames interpolated)
 function resample(fr,a,b){const out=[],g=1/30,n=Math.floor((b-a)/g);let j=0;const lerpLm=(p,q,k)=>p.map((u,i)=>({x:u.x+(q[i].x-u.x)*k,y:u.y+(q[i].y-u.y)*k,z:u.z+(q[i].z-u.z)*k,visibility:Math.min(u.visibility??1,q[i].visibility??1)}));
   for(let k=0;k<n;k++){const t=a+k*g;while(j+1<fr.length&&fr[j+1].t<=t)j++;const p=fr[j],q=fr[j+1];
-    if(p&&Math.abs(p.t-t)<=g/2){out.push({t,lm:p.lm});continue}if(q&&Math.abs(q.t-t)<=g/2){out.push({t,lm:q.lm});continue}
-    if(p&&q&&p.t<=t&&q.t>=t&&p.lm&&q.lm&&q.t-p.t<=3*g){out.push({t,lm:lerpLm(p.lm,q.lm,(t-p.t)/(q.t-p.t))});continue}out.push({t,lm:null})}
+    if(p&&Math.abs(p.t-t)<=g/2){out.push({t,lm:p.lm,w:p.w});continue}if(q&&Math.abs(q.t-t)<=g/2){out.push({t,lm:q.lm,w:q.w});continue}
+    if(p&&q&&p.t<=t&&q.t>=t&&p.lm&&q.lm&&q.t-p.t<=3*g){{const k=(t-p.t)/(q.t-p.t);out.push({t,lm:lerpLm(p.lm,q.lm,k),w:p.w&&q.w?lerpLm(p.w,q.w,k):(p.w||q.w)})}continue}out.push({t,lm:null})}
   return out}
 async function captureSegmentsWC(segs,crop,T,pool){const total=segs.reduce((s,[a,b])=>s+b-a,0),piece=Math.max(3,total/(pool.length*2)),jobs=[];
   segs.forEach(([a,b],si)=>{const n=Math.max(1,Math.round((b-a)/piece));for(let k=0;k<n;k++)jobs.push({si,a:a+(b-a)*k/n,b:a+(b-a)*(k+1)/n})});
@@ -586,7 +586,7 @@ async function captureSegmentsWC(segs,crop,T,pool){const total=segs.reduce((s,[a
   await new Promise(resolve=>{let active=0;const run=x=>{if(failed||next>=jobs.length){if(active===0)resolve();return}
     const id=next++,j=jobs[id],{first,last}=MP4D.range(T,j.a,j.b);active++;
     const S={offset:T.offset.slice(first,last+1),size:T.size.slice(first,last+1),time:T.time.slice(first,last+1),key:T.key.slice(first,last+1)};
-    x.w.onmessage=e=>{const m=e.data;if(m.job!==id)return;if(m.type==='res'){out[j.si].push({t:m.t,lm:m.lm});jp[id]=Math.max(jp[id],Math.min(j.b,m.t)-j.a);if(++nres%20===0)tick();return}
+    x.w.onmessage=e=>{const m=e.data;if(m.job!==id)return;if(m.type==='res'){out[j.si].push({t:m.t,lm:m.lm,w:m.w});jp[id]=Math.max(jp[id],Math.min(j.b,m.t)-j.a);if(++nres%20===0)tick();return}
       if(m.type==='done'){active--;if(m.err)failed=m.err;dec+=m.decoded;det+=m.detected;doneT+=j.b-j.a;jp[id]=j.b-j.a;tick();run(x)}};
     x.w.postMessage({type:'decode',job:id,file:CUR_FILE,cfg,rot:T.rotation,dispW:vid.videoWidth,dispH:vid.videoHeight,S,a:j.a,b:j.b,crop,outMax:crop?640:960,adaptive:window.RL_ADAPTIVE!==false})};
     pool.forEach(run)});
@@ -618,7 +618,7 @@ async function captureSegmentsMac(segs,crop){const c0=performance.now();
   const res=await ndjson(await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null})}),
     m=>{if(m.total)procP(m.done/m.total,fmt(m.done)+' of '+fmt(m.total)+' of video, on this Mac')});
   RS.engine='This Mac ('+MAC.delegate+', '+MAC.procs+' processes)';RS.macAnalyseS=res.secs;console.info('[form check] Mac engine: upload',up+'s, analyse',res.secs+'s, total',((performance.now()-c0)/1000).toFixed(1)+'s');
-  return res.segs.map((fr,i)=>resample(fr.map(f=>({t:f.t,lm:f.lm&&f.lm.map(p=>({x:p[0],y:p[1],z:p[2],visibility:p[3]}))})),segs[i][0],segs[i][1]))}
+  return res.segs.map((fr,i)=>resample(fr.map(f=>({t:f.t,lm:f.lm&&f.lm.map(p=>({x:p[0],y:p[1],z:p[2],visibility:p[3]})),w:f.w&&f.w.map(p=>({x:p[0],y:p[1],z:p[2]}))})),segs[i][0],segs[i][1]))}
 async function captureSegments(segs,crop){
   if(useMacNow()){try{return await captureSegmentsMac(segs,crop)}catch(e){console.warn('[form check] Mac engine failed, using the browser:',e.message);MAC_UP=null;await loadModel()}}
   const pool=await getPool();const T=pool&&await wcTable();if(T){const r=await captureSegmentsWC(segs,crop,T,pool);if(r)return r}
@@ -661,15 +661,23 @@ $('#wholeBtn').addEventListener('click',()=>{if(!SCAN||busy)return;WIN=$('#amode
 function vctl(on){['#pauseBtn','#step','#speed'].forEach(q=>$(q).disabled=!on)}
 let rvfc=null,rafId=0,holdRaf=0;
 function frameAt(t){let best=null,d=.6/fps;for(const f of frames){const x=Math.abs(f.t-t);if(x<=d){d=x;best=f}}return best}
-function overlayNow(t){if(!landmarker||!vid.videoWidth)return;const lm=detect();lastLm=lm;drawPose(lm,t);if(U3)drawUser3D(lastW);return lm}
+// replay draws the saved analysis (no live detection: works with the Mac engine, and is light on phones)
+function frameAt(t){const F=frames;if(!F.length)return null;let lo=0,hi=F.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(F[m].t<=t)lo=m;else hi=m-1}
+  const a=F[lo],b=F[lo+1],f=b&&Math.abs(b.t-t)<Math.abs(a.t-t)?b:a;return Math.abs(f.t-t)<=.08?f:null}
+function overlayNow(t){if(!vid.videoWidth)return;const f=frameAt(t);let lm;
+  if(f){grab();lm=f.lm;lastW=f.w||null}else if(landmarker)lm=detect();else{grab();lm=null;lastW=null}
+  lastLm=lm;drawPose(lm,t);if(U3)drawUser3D(lastW);return lm}
 // keep pulsing highlights alive while paused
 function holdLoop(){cancelAnimationFrame(holdRaf);const t=vid.currentTime;const tick=()=>{if(!vid.paused||$('#replay').disabled)return;drawPose(lastLm,t);if(U3)drawUser3D(lastW);holdRaf=requestAnimationFrame(tick)};tick()}
 function stopReplay(){vid.pause();if(rvfc!=null&&vid.cancelVideoFrameCallback)vid.cancelVideoFrameCallback(rvfc);rvfc=null;cancelAnimationFrame(rafId);cancelAnimationFrame(holdRaf);$('#pauseBtn').textContent='Pause'}
-function onFrame(now,meta){if(meta.mediaTime>=WIN.b){stopReplay();$('#pauseBtn').textContent='Play';holdLoop();return}overlayNow(meta.mediaTime);if(!vid.paused&&!vid.ended)rvfc=vid.requestVideoFrameCallback(onFrame)}
-function rafLoop(){if(vid.currentTime>=WIN.b){stopReplay();$('#pauseBtn').textContent='Play';holdLoop();return}overlayNow(vid.currentTime);if(!vid.paused&&!vid.ended)rafId=requestAnimationFrame(rafLoop)}
+// quick mode saves 3 separate parts: replay starts at the first and skips the gaps between them
+const segStart=()=>WIN.segs?.[0]?.[0]??WIN.a;
+function segJump(t){const S=WIN.segs;if(!S||S.length<2)return false;if(S.some(([a,b])=>t>=a-.05&&t<b))return false;const nx=S.find(([a])=>a>t);if(!nx)return false;vid.currentTime=nx[0];return true}
+function onFrame(now,meta){if(segJump(meta.mediaTime)){if(!vid.paused)rvfc=vid.requestVideoFrameCallback(onFrame);return}if(meta.mediaTime>=WIN.b){stopReplay();$('#pauseBtn').textContent='Play';holdLoop();return}overlayNow(meta.mediaTime);if(!vid.paused&&!vid.ended)rvfc=vid.requestVideoFrameCallback(onFrame)}
+function rafLoop(){if(segJump(vid.currentTime)){rafId=requestAnimationFrame(rafLoop);return}if(vid.currentTime>=WIN.b){stopReplay();$('#pauseBtn').textContent='Play';holdLoop();return}overlayNow(vid.currentTime);if(!vid.paused&&!vid.ended)rafId=requestAnimationFrame(rafLoop)}
 async function startPlay(){cancelAnimationFrame(holdRaf);vid.playbackRate=+$('#speed').value;await vid.play().catch(()=>{});$('#pauseBtn').textContent='Pause';
   if(vid.requestVideoFrameCallback)rvfc=vid.requestVideoFrameCallback(onFrame);else rafLoop()}
-$('#replay').addEventListener('click',()=>{stopReplay();trail=[];contactHold=null;vid.currentTime=WIN.a;vid.addEventListener('seeked',startPlay,{once:true})});
+$('#replay').addEventListener('click',()=>{stopReplay();trail=[];contactHold=null;vid.currentTime=segStart();vid.addEventListener('seeked',startPlay,{once:true})});
 $('#pauseBtn').addEventListener('click',()=>{if(vid.paused){startPlay()}else{stopReplay();$('#pauseBtn').textContent='Play';holdLoop()}});
 $('#speed').addEventListener('change',()=>vid.playbackRate=+$('#speed').value);
 $('#step').addEventListener('click',()=>{stopReplay();$('#pauseBtn').textContent='Play';vid.currentTime=Math.min(vid.duration,vid.currentTime+1/fps)});

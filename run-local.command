@@ -24,4 +24,5 @@ if [ -x "$ENGINE/.venv/bin/python" ]; then
   PORT="$PORT" exec "$ENGINE/.venv/bin/python" "$ENGINE/server.py"
 fi
 echo "  (Tip: run setup-mac-engine.command once for much faster form checks.)"
-exec python3 -m http.server "$PORT" --bind 0.0.0.0
+# same server without the engine: it still answers byte-range requests, which phone browsers need for video
+PORT="$PORT" exec python3 "$ENGINE/server.py"
