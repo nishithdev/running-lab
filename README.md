@@ -38,7 +38,7 @@ the computer itself (`http://localhost:8766`) or over https; phones on the Wi-Fi
 ### Speed and pace from your height
 
 With your height set (Form video or Live cadence tab), side-view checks estimate running speed, pace and step
-length: while a foot is on the ground it moves backwards relative to the hips at running speed (on a treadmill
+length (mph, min/mile, inches): while a foot is on the ground it moves backwards relative to the hips at running speed (on a treadmill
 it travels with the belt), and leg length (about 0.49 × height) turns pixels into metres. Measured in 8-second
 chunks and the middle value is used, so belt ramp-up and drift don't skew it. Expect about ±10%.
 

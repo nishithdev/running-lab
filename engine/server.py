@@ -311,6 +311,10 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.command in ("GET", "HEAD") and not self.path.startswith("/api/"):
             self.send_header("Accept-Ranges", "bytes")
+            p = self.path.split("?")[0]
+            if p.endswith((".html", ".js", ".mjs", ".css", "/")):
+                # the page and its scripts: always check for a newer copy, so updates show on the next load
+                self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def log_message(self, fmt, *args):
