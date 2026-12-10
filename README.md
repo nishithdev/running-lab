@@ -61,6 +61,10 @@ feet are visible. Nothing is recorded; each session's summary (average, time on 
 saved and shared like the rest of your data, and can be added to the log. The camera needs the page opened on
 the computer itself (`http://localhost:8766`) or over https; phones on the Wi-Fi address can't use it.
 
+Start camera opens a preview first: your skeleton is drawn and the outline turns green when you are framed
+well, and nothing is counted yet. Start run then counts down (5 seconds by default, with a beep each second)
+so you can get on the treadmill before the session starts.
+
 ### Speed and pace from your height
 
 With your height set (Form video or Live cadence tab), side-view checks estimate running speed, pace and step

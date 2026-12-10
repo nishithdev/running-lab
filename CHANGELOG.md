@@ -3,6 +3,17 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.5.0 — 2026-12-10
+
+### Camera preview and countdown
+- Start camera now opens a preview: the pose is tracked and drawn, the framing outline turns green or amber and says
+  what to fix, but nothing is counted, recorded or saved yet.
+- Start run begins a countdown (5 seconds by default; 10, 15 or none under "Countdown"), with a big number over the
+  camera and a beep each second, so there is time to get on the treadmill. The session, recording and metronome
+  start when it reaches zero. Cancel countdown goes back to the preview; Camera off closes it.
+- A phone's preview and countdown also show on the Mac's Live cadence tab, so the camera can be lined up from there.
+- The countdown choice is saved with your settings.
+
 ## 1.4.0 — 2026-12-10
 
 ### Treadmill speed calibration
