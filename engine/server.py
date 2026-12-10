@@ -22,53 +22,17 @@ MODEL = os.path.join(ROOT, "pose_landmarker_full.task")
 MAX_UPLOAD = 6 * 1024 ** 3  # 6 GB
 # Shared data, so the phone and the Mac see the same log, results and saved analyses
 DATA = os.path.join(ROOT, "data")
-STORE_F = os.path.join(DATA, "store.json")
-AN_DIR = os.path.join(DATA, "analyses")
 VID_DIR = os.path.join(DATA, "videos")
-AN_INDEX = os.path.join(DATA, "analyses.json")
 KEEP_VIDEOS = int(os.environ.get("KEEP_VIDEOS") or 5)  # videos take space: keep the newest few
+sys.path.insert(0, ROOT)
+import store_db  # noqa: E402  SQLite database in engine/data/runninglab.db
 LOCK = threading.Lock()
-
-
-def _read_json(path, default):
-    try:
-        with open(path) as f:
-            return json.load(f)
-    except Exception:
-        return default
-
-
-def _write_json(path, obj):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(obj, f)
-    os.replace(tmp, path)  # atomic: a crash never leaves a half-written file
 
 
 def _clean_id(s):
     return "".join(ch for ch in str(s or "") if ch.isalnum() or ch in "-_:.")[:80]
 
 
-def _video_path(aid):
-    for ext in ("mp4", "mov", "m4v", "webm"):
-        p = os.path.join(VID_DIR, f"{aid}.{ext}")
-        if os.path.exists(p):
-            return p
-    return None
-
-
-def _prune_videos():
-    """Keep only the newest KEEP_VIDEOS videos; older analyses keep their results without the video."""
-    idx = _read_json(AN_INDEX, [])
-    with_vid = [m for m in sorted(idx, key=lambda m: m.get("saved", ""), reverse=True) if _video_path(m["aid"])]
-    for m in with_vid[KEEP_VIDEOS:]:
-        p = _video_path(m["aid"])
-        if p:
-            os.remove(p)
-    for m in idx:
-        m["hasVideo"] = bool(_video_path(m["aid"]))
-    _write_json(AN_INDEX, idx)
 GRID = 1 / 30
 
 # ---------------------------------------------------------------- worker processes
@@ -350,23 +314,17 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"ok": bool(ENGINE), "procs": NPROC, "delegate": ENGINE or None, "store": True})
         if self.path.startswith("/api/") and not self._private_ok():
             return self._json({"error": "forbidden"}, 403)
+        if self.path.startswith("/api/store/rev"):
+            return self._json({"rev": store_db.rev()})
         if self.path.startswith("/api/store"):
-            with LOCK:
-                st = _read_json(STORE_F, {"rev": 0, "docs": {}})
-            if self.path.startswith("/api/store/rev"):
-                return self._json({"rev": st["rev"]})
-            return self._json(st)
+            return self._json(store_db.read_all())
         if self.path.startswith("/api/analyses"):
-            with LOCK:
-                idx = _read_json(AN_INDEX, [])
-            return self._json(sorted(idx, key=lambda m: m.get("saved", ""), reverse=True))
+            return self._json(store_db.analyses())
         if self.path.startswith("/api/analysis/"):
             aid = _clean_id(self.path.split("/")[3].split("?")[0])
-            p = os.path.join(AN_DIR, aid + ".json.gz")
-            if not aid or not os.path.exists(p):
+            body = aid and store_db.analysis_frames(aid)
+            if not body:
                 return self._json({"error": "not found"}, 404)
-            with open(p, "rb") as f:
-                body = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Encoding", "gzip")
@@ -377,7 +335,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.path.startswith("/api/video/"):
             aid = _clean_id(self.path.split("/")[3].split("?")[0])
-            p = aid and _video_path(aid)
+            p = aid and store_db.video_path(aid)
             if not p:
                 return self._json({"error": "not found"}, 404)
             self._file_override = p
@@ -411,51 +369,37 @@ class Handler(SimpleHTTPRequestHandler):
     def _store_write(self):
         """{put: {id: doc}, del: [id]} -> {rev}. Each change bumps rev so other devices notice it."""
         req = json.loads(self._body() or b"{}")
-        with LOCK:
-            st = _read_json(STORE_F, {"rev": 0, "docs": {}})
-            for k, v in (req.get("put") or {}).items():
-                st["docs"][_clean_id(k)] = v
-            for k in req.get("del") or []:
-                st["docs"].pop(_clean_id(k), None)
-            st["rev"] += 1
-            _write_json(STORE_F, st)
-        self._json({"rev": st["rev"]})
+        put = {_clean_id(k): v for k, v in (req.get("put") or {}).items()}
+        r = store_db.write(put, [_clean_id(k) for k in req.get("del") or []])
+        self._json({"rev": r})
 
     def _analysis_write(self):
         parts = self.path.split("?")[0].strip("/").split("/")  # api/analysis[/aid/(video|delete)]
         if len(parts) == 2:  # save a new analysis: frames + meta, and link the video if it is already here
             req = json.loads(self._body() or b"{}")
-            aid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
-            meta = dict(req.get("meta") or {}, aid=aid, saved=time.strftime("%Y-%m-%dT%H:%M:%S"))
-            os.makedirs(AN_DIR, exist_ok=True)
-            os.makedirs(VID_DIR, exist_ok=True)
-            with gzip.open(os.path.join(AN_DIR, aid + ".json.gz"), "wt") as f:
-                json.dump({"meta": meta, "win": req.get("win"), "segs": req.get("segs")}, f)
+            meta = req.get("meta") or {}
+            aid = store_db.analysis_add(meta, req.get("win"), req.get("segs"))
             up = _clean_id(req.get("video_id"))
             src = up and os.path.join(CACHE, up + ".mp4")
             if src and os.path.exists(src):
                 ext = (meta.get("ext") or "mp4").lower()
-                dst = os.path.join(VID_DIR, f"{aid}.{ext if ext in ('mp4', 'mov', 'm4v', 'webm') else 'mp4'}")
+                dst = os.path.join(VID_DIR, f"{aid}.{ext if ext in store_db.VIDEO_EXTS else 'mp4'}")
                 try:
                     os.link(src, dst)  # same file, no extra disk space
                 except OSError:
                     shutil.copyfile(src, dst)
-            with LOCK:
-                idx = _read_json(AN_INDEX, [])
-                idx.append(meta)
-                _write_json(AN_INDEX, idx)
-                _prune_videos()
-                has = bool(_video_path(aid))
-            return self._json({"aid": aid, "hasVideo": has})
+                store_db.analysis_set_video(aid, dst)
+            store_db.prune_videos(KEEP_VIDEOS)
+            return self._json({"aid": aid, "hasVideo": bool(store_db.video_path(aid))})
         aid = _clean_id(parts[2]) if len(parts) > 2 else ""
-        if not aid or not os.path.exists(os.path.join(AN_DIR, aid + ".json.gz")):
+        if not aid or not store_db.analysis_exists(aid):
             return self._json({"error": "not found"}, 404)
         if len(parts) == 4 and parts[3] == "video":  # the page sends the video when the Mac does not have it yet
             n = int(self.headers.get("Content-Length") or 0)
             if n <= 0 or n > MAX_UPLOAD:
                 return self._json({"error": "bad size"}, 413)
             ext = _clean_id(self.headers.get("X-Ext") or "mp4").lower()
-            dst = os.path.join(VID_DIR, f"{aid}.{ext if ext in ('mp4', 'mov', 'm4v', 'webm') else 'mp4'}")
+            dst = os.path.join(VID_DIR, f"{aid}.{ext if ext in store_db.VIDEO_EXTS else 'mp4'}")
             with open(dst + ".part", "wb") as f:
                 left = n
                 while left > 0:
@@ -465,16 +409,11 @@ class Handler(SimpleHTTPRequestHandler):
                     f.write(chunk)
                     left -= len(chunk)
             os.replace(dst + ".part", dst)
-            with LOCK:
-                _prune_videos()
-            return self._json({"aid": aid, "hasVideo": bool(_video_path(aid))})
+            store_db.analysis_set_video(aid, dst)
+            store_db.prune_videos(KEEP_VIDEOS)
+            return self._json({"aid": aid, "hasVideo": bool(store_db.video_path(aid))})
         if len(parts) == 4 and parts[3] == "delete":
-            with LOCK:
-                p = _video_path(aid)
-                if p:
-                    os.remove(p)
-                os.remove(os.path.join(AN_DIR, aid + ".json.gz"))
-                _write_json(AN_INDEX, [m for m in _read_json(AN_INDEX, []) if m.get("aid") != aid])
+            store_db.analysis_delete(aid)
             return self._json({"ok": True})
         return self._json({"error": "not found"}, 404)
 
@@ -600,6 +539,8 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     global POOL, ENGINE, MANAGER
     port = int(os.environ.get("PORT", "8766"))
+    store_db.init(DATA)
+    print("  Data: " + os.path.relpath(store_db.DB_PATH, os.path.dirname(ROOT)) + " (videos in engine/data/videos)")
     try:
         import mediapipe  # noqa: F401
         import cv2  # noqa: F401

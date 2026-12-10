@@ -29,7 +29,7 @@ checks every 2nd frame except around foot landings, filling the frames in betwee
 
 The **Live cadence** tab uses the computer's camera to count your steps while you run: a large live
 steps-per-minute figure (blue on target, amber/red below), a chart of the session, and a metronome at your
-target (always, only while you are below it, or off). Live bounce comes from any view; body lean, and speed/pace/step
+target (always, only while you are below it, or off). A steps count, and bounce from any view; with Camera view on Auto it notices when you are side-on and adds body lean and speed/pace/step
 length (with your height set) need the side view. Works from the front, side or behind as long as hips and
 feet are visible. Nothing is recorded; each session's summary (average, time on target, first vs last third) is
 saved and shared like the rest of your data, and can be added to the log. The camera needs the page opened on
@@ -42,13 +42,25 @@ length (mph, min/mile, inches): while a foot is on the ground it moves backwards
 it travels with the belt), and leg length (about 0.49 × height) turns pixels into metres. Measured in 8-second
 chunks and the middle value is used, so belt ramp-up and drift don't skew it. Expect about ±10%.
 
-### Shared data between your phone and Mac
+### Your data: a database on the Mac
 
-When the page is opened from `run-local.command` (on the Mac or on your phone over Wi-Fi), the Mac's server keeps
-one shared copy of your log, latest form result, processing stats and saved analyses in `engine/data/`.
-Upload a video on the phone and check the results, replay and 3D view on the Mac. Each analysis is saved with its
-video (the newest 5 videos are kept, `KEEP_VIDEOS` to change); older ones keep their results. The data API only
-answers this Mac and devices on your home network.
+When the page is opened from `run-local.command` (on the Mac, or on your phone over Wi-Fi), everything is stored
+in one SQLite database on the Mac, `engine/data/runninglab.db`, and nothing is kept in the browser:
+
+| Table | What |
+|---|---|
+| `runs` | logged sessions (distance stored in km, shown in miles) |
+| `form_results` | latest form-check result |
+| `processing_stats` | upload/processing speed, video info and metrics for every analysis |
+| `live_sessions` | live cadence sessions: time, steps, cadence, bounce, lean, speed |
+| `settings` | height, cadence target, live camera view |
+| `analyses` | saved analyses (summary and frames); their videos are files in `engine/data/videos` |
+
+Every device sees the same data. The newest 5 videos are kept (`KEEP_VIDEOS` to change); older analyses keep
+their results. The data API only answers this Mac and devices on your home network. Older versions kept data in
+the browser and in JSON files; it is moved into the database automatically the first time. Open the database with
+any SQLite tool, for example `sqlite3 engine/data/runninglab.db`. Back it up by copying the `engine/data` folder.
+The claude.ai link keeps its own separate storage.
 
 ## How the form check works
 

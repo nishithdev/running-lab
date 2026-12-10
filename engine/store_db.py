@@ -1,0 +1,226 @@
+"""Running Lab's local database: one SQLite file on this Mac (engine/data/runninglab.db).
+
+Every device that opens Running Lab from this Mac reads and writes here; browsers keep no copy.
+Videos stay as files in engine/data/videos (a database is the wrong place for gigabytes of video);
+the analyses table records which video belongs to which analysis.
+
+Tables
+  runs              one row per logged session (distance stored in km; the page shows miles)
+  form_results      the latest form-check result (id 'gait')
+  processing_stats  one row per video analysis: upload/processing speed, video info, metrics
+  live_sessions     one row per live cadence session (time, steps, cadence, bounce, lean, speed)
+  settings          profile: height, cadence target, live camera view
+  analyses          saved analyses: summary, frames (gzip JSON), video file name
+  meta              'rev', bumped on every change so open pages know to refresh
+"""
+import gzip, json, os, sqlite3, threading, time, uuid
+
+LOCK = threading.Lock()
+DB_PATH = None
+VID_DIR = None
+VIDEO_EXTS = ("mp4", "mov", "m4v", "webm")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, date TEXT, type TEXT, km REAL, minutes REAL,
+  hr INTEGER, rpe INTEGER, incline REAL, note TEXT, saved TEXT, extra TEXT);
+CREATE TABLE IF NOT EXISTS form_results(id TEXT PRIMARY KEY, saved_at TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS processing_stats(id TEXT PRIMARY KEY, at TEXT, file TEXT, engine TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS live_sessions(id TEXT PRIMARY KEY, at TEXT, seconds INTEGER, steps INTEGER, avg_cadence REAL,
+  target INTEGER, on_target_pct INTEGER, bounce_cm REAL, lean_deg REAL, kmh REAL, data TEXT);
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS analyses(aid TEXT PRIMARY KEY, saved TEXT, name TEXT, meta TEXT, frames BLOB, video TEXT);
+CREATE INDEX IF NOT EXISTS runs_date ON runs(date);
+CREATE INDEX IF NOT EXISTS live_at ON live_sessions(at);
+CREATE INDEX IF NOT EXISTS stats_at ON processing_stats(at);
+"""
+RUN_COLS = ("id", "date", "type", "km", "min", "hr", "rpe", "inc", "note", "saved")
+
+
+def _con():
+    c = sqlite3.connect(DB_PATH, timeout=10)
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA foreign_keys=ON")
+    return c
+
+
+def init(data_dir):
+    """Create the database if needed and move any older JSON files into it (once)."""
+    global DB_PATH, VID_DIR
+    os.makedirs(data_dir, exist_ok=True)
+    DB_PATH = os.path.join(data_dir, "runninglab.db")
+    VID_DIR = os.path.join(data_dir, "videos")
+    os.makedirs(VID_DIR, exist_ok=True)
+    with LOCK, _con() as c:
+        c.executescript(SCHEMA)
+        c.execute("INSERT OR IGNORE INTO meta VALUES('rev','0')")
+    _migrate_files(data_dir)
+
+
+def _bump(c):
+    c.execute("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'rev'")
+    return int(c.execute("SELECT value FROM meta WHERE key = 'rev'").fetchone()[0])
+
+
+def rev():
+    with _con() as c:
+        return int(c.execute("SELECT value FROM meta WHERE key = 'rev'").fetchone()[0])
+
+
+# ---------- documents (the page's view of the data) ----------
+def _put(c, key, doc):
+    kind = doc.get("kind")
+    if kind == "gait":
+        c.execute("INSERT OR REPLACE INTO form_results VALUES(?,?,?)", (key, doc.get("savedAt"), json.dumps(doc)))
+    elif kind == "stat":
+        c.execute("INSERT OR REPLACE INTO processing_stats VALUES(?,?,?,?,?)",
+                  (key, doc.get("when"), doc.get("name"), doc.get("engine"), json.dumps(doc)))
+    elif kind == "live":
+        c.execute("INSERT OR REPLACE INTO live_sessions VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                  (key, doc.get("when"), doc.get("durS"), doc.get("steps"), doc.get("avg"), doc.get("target"), doc.get("onPct"),
+                   doc.get("bounce"), doc.get("lean"), doc.get("kmh"), json.dumps(doc)))
+    elif kind == "profile":
+        c.execute("INSERT OR REPLACE INTO settings VALUES('profile', ?)", (json.dumps(doc),))
+    elif doc.get("date"):
+        extra = {k: v for k, v in doc.items() if k not in RUN_COLS}
+        c.execute("INSERT OR REPLACE INTO runs VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                  (key, doc.get("date"), doc.get("type"), doc.get("km"), doc.get("min"), doc.get("hr"), doc.get("rpe"),
+                   doc.get("inc"), doc.get("note"), doc.get("saved"), json.dumps(extra) if extra else None))
+
+
+def _delete(c, key):
+    for t, col in (("runs", "id"), ("form_results", "id"), ("processing_stats", "id"), ("live_sessions", "id")):
+        c.execute(f"DELETE FROM {t} WHERE {col} = ?", (key,))
+    if key == "profile":
+        c.execute("DELETE FROM settings WHERE key = 'profile'")
+
+
+def write(put, delete):
+    with LOCK, _con() as c:
+        for k, v in (put or {}).items():
+            if isinstance(v, dict):
+                _put(c, k, v)
+        for k in delete or []:
+            _delete(c, k)
+        return _bump(c)
+
+
+def read_all():
+    docs = {}
+    with _con() as c:
+        for row in c.execute("SELECT id,date,type,km,minutes,hr,rpe,incline,note,saved,extra FROM runs"):
+            d = dict(zip(RUN_COLS, row[:10]))
+            d = {k: v for k, v in d.items() if v is not None or k in ("hr", "rpe")}
+            if row[10]:
+                d.update(json.loads(row[10]))
+            docs[row[0]] = d
+        for t in ("form_results", "processing_stats", "live_sessions"):
+            for k, data in c.execute(f"SELECT id, data FROM {t}"):
+                docs[k] = json.loads(data)
+        row = c.execute("SELECT value FROM settings WHERE key = 'profile'").fetchone()
+        if row:
+            docs["profile"] = json.loads(row[0])
+        r = int(c.execute("SELECT value FROM meta WHERE key = 'rev'").fetchone()[0])
+    return {"rev": r, "docs": docs}
+
+
+# ---------- saved analyses ----------
+def video_path(aid):
+    for ext in VIDEO_EXTS:
+        p = os.path.join(VID_DIR, f"{aid}.{ext}")
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def analyses():
+    out = []
+    with _con() as c:
+        for aid, meta in c.execute("SELECT aid, meta FROM analyses ORDER BY saved DESC"):
+            m = json.loads(meta)
+            m["hasVideo"] = bool(video_path(aid))
+            out.append(m)
+    return out
+
+
+def analysis_frames(aid):
+    """The stored analysis as gzip-compressed JSON bytes, or None."""
+    with _con() as c:
+        row = c.execute("SELECT frames FROM analyses WHERE aid = ?", (aid,)).fetchone()
+    return row[0] if row else None
+
+
+def analysis_add(meta, win, segs):
+    aid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+    meta = dict(meta or {}, aid=aid, saved=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    blob = gzip.compress(json.dumps({"meta": meta, "win": win, "segs": segs}).encode())
+    with LOCK, _con() as c:
+        c.execute("INSERT INTO analyses VALUES(?,?,?,?,?,NULL)", (aid, meta["saved"], meta.get("name"), json.dumps(meta), blob))
+        _bump(c)
+    return aid
+
+
+def analysis_exists(aid):
+    with _con() as c:
+        return c.execute("SELECT 1 FROM analyses WHERE aid = ?", (aid,)).fetchone() is not None
+
+
+def analysis_set_video(aid, path):
+    with LOCK, _con() as c:
+        c.execute("UPDATE analyses SET video = ? WHERE aid = ?", (os.path.basename(path), aid))
+        _bump(c)
+
+
+def analysis_delete(aid):
+    with LOCK, _con() as c:
+        p = video_path(aid)
+        if p:
+            os.remove(p)
+        c.execute("DELETE FROM analyses WHERE aid = ?", (aid,))
+        _bump(c)
+
+
+def prune_videos(keep):
+    """Keep only the newest `keep` videos; older analyses keep their results without the video."""
+    with LOCK, _con() as c:
+        rows = [r[0] for r in c.execute("SELECT aid FROM analyses ORDER BY saved DESC")]
+        with_vid = [a for a in rows if video_path(a)]
+        for a in with_vid[keep:]:
+            os.remove(video_path(a))
+            c.execute("UPDATE analyses SET video = NULL WHERE aid = ?", (a,))
+
+
+# ---------- one-time move from the older JSON files ----------
+def _migrate_files(data_dir):
+    store_f = os.path.join(data_dir, "store.json")
+    if os.path.exists(store_f):
+        try:
+            with open(store_f) as f:
+                st = json.load(f)
+            write(st.get("docs") or {}, [])
+            os.replace(store_f, store_f + ".moved-to-db")
+            print("  Moved store.json into the database")
+        except Exception as e:
+            print("  Could not move store.json:", e)
+    idx_f, an_dir = os.path.join(data_dir, "analyses.json"), os.path.join(data_dir, "analyses")
+    if os.path.exists(idx_f):
+        try:
+            with open(idx_f) as f:
+                idx = json.load(f)
+            with LOCK, _con() as c:
+                for m in idx:
+                    p = os.path.join(an_dir, m["aid"] + ".json.gz")
+                    if not os.path.exists(p):
+                        continue
+                    with open(p, "rb") as f:
+                        blob = f.read()
+                    vp = video_path(m["aid"])
+                    c.execute("INSERT OR REPLACE INTO analyses VALUES(?,?,?,?,?,?)",
+                              (m["aid"], m.get("saved"), m.get("name"), json.dumps(m), blob, os.path.basename(vp) if vp else None))
+                _bump(c)
+            os.replace(idx_f, idx_f + ".moved-to-db")
+            if os.path.isdir(an_dir):
+                os.replace(an_dir, an_dir + ".moved-to-db")
+            print(f"  Moved {len(idx)} saved analyses into the database")
+        except Exception as e:
+            print("  Could not move saved analyses:", e)
