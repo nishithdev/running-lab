@@ -324,7 +324,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.7.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.7.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -445,7 +445,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.7.0';
+const APP_VERSION='1.7.1';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1305,10 +1305,10 @@ function liveFrameSend(){const v=$('#lvid');if(LIVE.fsending||!v.videoWidth)retu
 function liveShareTick(){if(LIVE.cam)liveFrameSend();const P=LIVE.pend;if(!P||!Object.keys(P).length||LIVE.sending)return;LIVE.pend={};LIVE.sending=true;
   fetch('api/live/now',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:DEV,...P})}).catch(()=>{}).finally(()=>LIVE.sending=false)}
 const MIR={on:false};
-async function liveMirrorPoll(){if(!ONMAC||LIVE.cam||location.hash!=='#live'||document.hidden||MIR.busy)return;MIR.busy=true;
+async function liveMirrorPoll(){if(!ONMAC||LIVE.cam||LIVE.starting||location.hash!=='#live'||document.hidden||MIR.busy)return;MIR.busy=true;
   try{const F=(await (await fetch('api/live/now',{cache:'no-store'})).json()).filter(f=>f.id!==DEV&&f.ui);if(F.length)liveMirrorShow(F[0]);else liveMirrorOff()}catch{}finally{MIR.busy=false}}
-function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lguide').hidden=true;$('#lph').hidden=true;$('#lStart').disabled=true}
-  liveBox(f.W,f.H,f.mirror,true);$('#lRemote').hidden=false;{const who=f.name==='another computer'?'another computer':'your '+(f.name||'phone'),late=f.age>3?' (no update for '+Math.round(f.age)+' s)':'';$('#lRemote').innerHTML=`<span class="syncdot"></span>`+esc(f.pre?`Camera preview from ${who}${late}: check the framing here. The session starts when you press Start run on that device.`:`Live from ${who}${late}. Stop it on that device to save the session here.`)}
+function liveMirrorShow(f){if(!MIR.on){MIR.on=true;$('#lguide').hidden=true;$('#lph').hidden=true}
+  liveBox(f.W,f.H,f.mirror,true);$('#lRemote').hidden=false;{const who=f.name==='another computer'?'another computer':'your '+(f.name||'phone'),late=f.age>3?' (no update for '+Math.round(f.age)+' s)':'';$('#lRemote').innerHTML=`<span class="syncdot"></span>`+esc(f.pre?`Camera preview from ${who}${late}: check the framing here. Press Start camera here to add this camera too, or Start run on that device.`:`Live from ${who}${late}. Stop it on that device to save the session here.`)}
   const n=$('#lnum');n.textContent=f.ui.num;n.className=f.ui.cls;$('#lstate').textContent=f.ui.state;{const e=$('#lcue');e.className=f.ui.cueCls||'livecue small';e.textContent=f.ui.cue||''}$('#lstats').innerHTML=f.ui.stats;
   [['#lOsc','osc'],['#lLean','leanT'],['#lSpd','spd'],['#lGct','gct'],['#lFly','fly'],['#lBal','bal']].filter(([,k])=>f.ui[k]).forEach(([id,k])=>{const e=$(id);e.className=f.ui[k][0];e.innerHTML=f.ui[k][1]});
   liveSpark((f.secs||[]).map(([t,c])=>({t,c})),f.T||liveTarget());
@@ -1406,19 +1406,19 @@ async function liveModel(){if(LIVE.lm)return LIVE.lm;await loadModel();status(''
   try{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('GPU'))}catch{LIVE.lm=await PoseLandmarker.createFromOptions(fs,o('CPU'))}return LIVE.lm}
 async function liveStart(){if(LIVE.on||LIVE.cam)return;const st=$('#lstate');
   if(!navigator.mediaDevices?.getUserMedia){if(window.isSecureContext)st.textContent='This browser has no camera access.';else{const u=await secureUrl();st.innerHTML=u?`Browsers only allow the camera on a secure address. Open <a href="${esc(u)}">${esc(u)}</a> and accept the one-time warning (the certificate is made by your Mac).`:'The camera only works when this page is opened on the computer itself (http://localhost:8766) or over https.'}return}
-  $('#lStart').disabled=true;$('#lSummary').hidden=true;try{LIVE.audio=LIVE.audio||new (window.AudioContext||window.webkitAudioContext)();LIVE.audio.resume()}catch{}
+  LIVE.starting=true;liveMirrorOff();$('#lStart').disabled=true;$('#lSummary').hidden=true;try{LIVE.audio=LIVE.audio||new (window.AudioContext||window.webkitAudioContext)();LIVE.audio.resume()}catch{}
   try{st.textContent='Loading the pose model…';await liveModel();
     st.textContent='Asking for the camera…';
     const face=PHONE?$('#lCam').value:'user';
     LIVE.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:face},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
     const v=$('#lvid');v.srcObject=LIVE.stream;await v.play();$('#lph').hidden=true;
     LIVE.mirror=face==='user';liveBox(v.videoWidth,v.videoHeight,LIVE.mirror,false)}
-  catch(e){$('#lStart').disabled=false;st.textContent=e.name==='NotAllowedError'?'Camera permission was refused. Allow the camera for this page in the browser settings and try again.':'Could not start: '+e.message;return}
-  LIVE.cam=true;LIVE.buf=[];LIVE.fit=null;LIVE.prevCheck=0;LIVE.cd=null;
+  catch(e){LIVE.starting=false;$('#lStart').disabled=false;st.textContent=e.name==='NotAllowedError'?'Camera permission was refused. Allow the camera for this page in the browser settings and try again.':'Could not start: '+e.message;return}
+  LIVE.cam=true;LIVE.starting=false;LIVE.buf=[];LIVE.fit=null;LIVE.prevCheck=0;LIVE.cd=null;
   $('#lStart').hidden=true;$('#lGo').hidden=false;$('#lOff').hidden=false;$('#lOff').textContent='Camera off';$('#lFull').disabled=false;if(PHONE)$('#lGo').scrollIntoView({block:'start',behavior:'smooth'});
   st.textContent='Preview: set the camera up so your whole body fits the outline, then press Start run.';
   try{LIVE.wake=await navigator.wakeLock?.request('screen')}catch{}
-  LIVE.pend={};clearInterval(LIVE.shareT);if(ONMAC)LIVE.shareT=setInterval(liveShareTick,200);liveMirrorOff();guideDraw();livePreview()}
+  LIVE.pend={};clearInterval(LIVE.shareT);if(ONMAC)LIVE.shareT=setInterval(liveShareTick,200);guideDraw();livePreview()}
 // preview: the pose is tracked and drawn and the framing checked, but nothing is counted or recorded yet
 function livePreview(){const v=$('#lvid');const go=()=>{if(!LIVE.cam||LIVE.on)return;livePrevFrame();if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)};
   if(v.requestVideoFrameCallback)LIVE.rvfc=v.requestVideoFrameCallback(go);else LIVE.raf=requestAnimationFrame(go)}

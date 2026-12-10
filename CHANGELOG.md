@@ -3,6 +3,13 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.7.1 — 2026-12-10
+
+### Fixed
+- With a phone's camera already on, the Mac's Start camera button was disabled (the Mac was showing the phone's
+  picture), so the Mac's camera could not be added. It now works: the Mac leaves the phone's picture, opens its own
+  camera and links with the phone; turning it off goes back to showing the phone.
+
 ## 1.7.0 — 2026-12-10
 
 ### Two cameras at once
