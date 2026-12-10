@@ -5,6 +5,28 @@ upload a side-on video of yourself running, and get findings, a plan, and 3D for
 
 Videos are analysed on your own device; nothing is uploaded to the internet.
 
+![Running Lab dashboard: weekly mileage, pace trend and session log](docs/images/dashboard.png)
+
+## What it does
+
+**Live cadence while you run.** Point a laptop or phone camera at yourself on the treadmill. It tracks your pose
+and shows steps per minute against your target, with bounce, body lean, speed, ground contact time, flight time and
+left/right balance. A phone's session shows live on the Mac and is saved there with a replay.
+
+![Live cadence: steps per minute, form tiles and past sessions](docs/images/live.png)
+
+**Form check from a video.** Upload a side-on clip. It measures cadence, bounce, knee angle at landing, lean,
+overstride and foot strike, says what to work on, and shows a 3D clip of the fault next to the fix.
+
+![Form check findings with 3D fault-vs-fix clips](docs/images/form.png)
+
+**A training plan built from both.** Eight weeks based on your recent mileage and your form check, with heart-rate
+zones and form drills.
+
+![Eight-week plan](docs/images/plan.png)
+
+*Screenshots use made-up demo data; the runner in the live view is a generated stick figure.*
+
 ## Run it on a Mac
 
 ```bash
