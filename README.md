@@ -52,6 +52,12 @@ pose points and small camera frames to the Mac (kept in memory, never saved), wh
 session live; when you stop, the session is
 saved to the Mac's database.
 
+### Treadmill speed and foot strikes
+
+Enter the treadmill's speed on the Live cadence tab for exact speed, pace, step length and distance; in side view
+it also calibrates the camera's scale, which makes bounce in cm more accurate. Each foot's landing and lift-off is
+detected from the video, giving an exact step count, ground contact time, flight time and left/right balance.
+
 ### Replaying live sessions
 
 Each live session records its camera video, skeleton and readings. When you stop, they are saved on the Mac

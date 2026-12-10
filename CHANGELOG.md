@@ -3,6 +3,26 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.4.0 — 2026-12-10
+
+### Treadmill speed calibration
+- New "Treadmill speed" (mph, optional; can change mid-run). Speed and pace then come from the belt, step length is
+  belt speed ÷ cadence, and "Add to my log" uses belt speed × time for distance.
+- Side view: the belt speed and the feet's pixel speed while on the belt give the camera's real metres per pixel,
+  which corrects bounce (it previously assumed a 50 cm torso; on a test clip the real scale gave about 20% more).
+  The tile says "bounce · calibrated". The summary reports how far the camera-only speed estimate was from the belt.
+
+### Foot strike detection
+- Each foot's landing and lift-off is detected from its lowest point (heel or toe) against that foot's ground
+  level, one threshold for both edges, changes held for 2 frames, crossing times interpolated between frames.
+- Steps are counted landing by landing whenever the landings agree with the rhythm-based cadence (within 6%);
+  otherwise cadence × time is used. The summary says what share was counted directly.
+- New live tiles: ground contact time, flight time, left/right contact balance. Saved with the session, shown in
+  the history (Contact column), replay and the Mac's view of a phone session.
+- Replay rings each foot while it is on the ground (blue left, pink right).
+- Accuracy: about ±15 ms at 30 frames a second. In side view the far foot is partly hidden, so left/right can
+  occasionally be mixed up by the pose model.
+
 ## 1.3.0 — 2026-12-10
 
 ### Framing guide for live cadence
