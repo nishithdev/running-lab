@@ -379,8 +379,12 @@ const rsLoad=()=>{try{return JSON.parse(localStorage.getItem('runlab.stats')||'[
 function rsSave(){const a=rsLoad();a.push(RS);localStorage.setItem('runlab.stats',JSON.stringify(a.slice(-50)))}
 function rsHistShow(){const a=rsLoad().slice().reverse();if(a.length<2){$('#rsHist').innerHTML='';return}
   $('#rsHist').innerHTML='<table><tr><th>When</th><th>Size</th><th>Length</th><th>Engine</th><th>Upload</th><th>Processing</th><th>Total</th></tr>'+a.map(r=>`<tr><td>${esc(new Date(r.when).toLocaleString())}</td><td>${r.sizeMB??''} MB</td><td>${r.dur?fmt(r.dur):''}</td><td>${esc(r.engine||'')}</td><td>${r.uploadMBps!=null?r.uploadMBps+' MB/s':'–'}</td><td>${r.procFps!=null?r.procFps+' fps, '+r.realtimeX+'×':'–'}</td><td>${r.totalS??''} s</td></tr>`).join('')+'</table>'}
-$('#rsCsv').addEventListener('click',()=>{const a=rsLoad();if(!a.length)return;const keys=[...new Set(a.flatMap(Object.keys))];const q=v=>v==null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
-  const url=URL.createObjectURL(new Blob([[keys.join(','),...a.map(r=>keys.map(k=>q(r[k])).join(','))].join('\n')],{type:'text/csv'}));const l=document.createElement('a');l.href=url;l.download='running-lab-processing-stats.csv';l.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('#rsCsv').addEventListener('click',async()=>{const a=rsLoad();if(!a.length)return;const keys=[...new Set(a.flatMap(Object.keys))];const q=v=>v==null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+  const csv=[keys.join(','),...a.map(r=>keys.map(k=>q(r[k])).join(','))].join('\n'),filename='running-lab-processing-stats.csv';
+  // on claude.ai the viewer only allows saving through its downloads capability; locally a normal download link works
+  const dl=window.claude?.use?await window.claude.use('downloads').catch(()=>null):null;
+  if(dl){try{await dl.save({filename,data:csv})}catch(e){status('CSV not saved: '+(e.message||e))}return}
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const l=document.createElement('a');l.href=url;l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('#rsClear').addEventListener('click',()=>{localStorage.removeItem('runlab.stats');rsHistShow()});
 const procP=(f,extra)=>pstep('process',PSEG.off+PSEG.len*Math.max(0,Math.min(1,f)),extra);
 const off=document.createElement('canvas'),octx=off.getContext('2d');
