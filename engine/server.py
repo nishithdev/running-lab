@@ -28,12 +28,19 @@ _img_opts = None
 _gpu = True
 
 
-def _init():
-    """Each worker process picks the GPU (Metal) if it can, else the CPU."""
+def _init(counter=None, gpu_procs=3):
+    """The first gpu_procs worker processes use the GPU (Metal), the rest the CPU: more than 3 processes
+    on the GPU slows it down, but extra CPU processes add throughput alongside it."""
     global _opts, _img_opts, _gpu
     from mediapipe.tasks.python import BaseOptions, vision
     import numpy as np, mediapipe as mpipe
-    for dele in (BaseOptions.Delegate.GPU, BaseOptions.Delegate.CPU):
+    idx = 0
+    if counter is not None:
+        with counter.get_lock():
+            idx = counter.value
+            counter.value += 1
+    order = (BaseOptions.Delegate.GPU, BaseOptions.Delegate.CPU) if idx < gpu_procs else (BaseOptions.Delegate.CPU,)
+    for dele in order:
         try:
             o = vision.PoseLandmarkerOptions(base_options=BaseOptions(model_asset_path=MODEL, delegate=dele),
                                              running_mode=vision.RunningMode.VIDEO, num_poses=1)
@@ -54,7 +61,7 @@ def _delegate(_=0):
     return "GPU" if _gpu else "CPU"
 
 
-def _job(path, a, b, crop, q=None):
+def _job(path, a, b, crop, q=None, adaptive=True):
     """Decode [a, b) of the video and find the pose on one frame per 1/30 s.
     Each frame is detected on its own (IMAGE mode), like the browser does. VIDEO mode is faster but smooths
     landmarks over time, which lags the fast foot movement at landing and shifts foot-strike and overstride."""
@@ -71,6 +78,10 @@ def _job(path, a, b, crop, q=None):
     cw, ch = x1 - x0, y1 - y0
     sc = min(1.0, (640 if crop else 960) / max(cw, ch))
     out, last_slot, last_t = [], -1, -1.0
+    # adaptive sampling (as in the browser): detect every 2nd frame, but every frame while a foot is
+    # moving down near where it last touched the ground, so landings are always measured on real frames.
+    # The page fills the skipped frames in between.
+    dense, ground, prev_y, asp = True, ([], []), [None, None], W / max(1, H)
     while True:
         ok = cap.grab()
         if not ok:
@@ -87,6 +98,8 @@ def _job(path, a, b, crop, q=None):
             else:
                 continue
         last_slot, last_t = slot, t
+        if adaptive and slot % 2 == 1 and not dense:
+            continue
         ok, fr = cap.retrieve()
         if not ok:
             continue
@@ -102,6 +115,21 @@ def _job(path, a, b, crop, q=None):
         if r.pose_world_landmarks:  # body points in metres around the hips, for the 3D view
             wl = [[round(p.x, 3), round(p.y, 3), round(p.z, 3)] for p in r.pose_world_landmarks[0]]
         out.append({"t": round(t, 4), "lm": lm, "w": wl})
+        if lm:
+            dense = False
+            for i, (hp, an) in enumerate(((23, 27), (24, 28))):
+                leg = ((lm[hp][0] - lm[an][0]) * asp) ** 2 + (lm[hp][1] - lm[an][1]) ** 2
+                leg = leg ** .5
+                y, g = lm[an][1], ground[i]
+                g.append(y)
+                if len(g) > 45:
+                    g.pop(0)
+                vy = 1 if prev_y[i] is None else y - prev_y[i]
+                prev_y[i] = y
+                if vy >= 0 and y > max(g) - .2 * leg:
+                    dense = True
+        else:
+            dense = True
         if q is not None and len(out) % 15 == 0:
             q.put((a, t - a))  # how far this piece has got, for the progress bar
     cap.release()
@@ -141,7 +169,9 @@ def _scan_job(path, times, q=None):
 # ---------------------------------------------------------------- server
 POOL = None
 MANAGER = None
-NPROC = int(os.environ.get("ENGINE_PROCS") or 3)
+GPU_PROCS = int(os.environ.get("ENGINE_GPU_PROCS") or 3)
+CPU_PROCS = int(os.environ.get("ENGINE_CPU_PROCS") or 2)
+NPROC = GPU_PROCS + CPU_PROCS
 ENGINE = False
 
 
@@ -335,7 +365,8 @@ class Handler(SimpleHTTPRequestHandler):
                 jobs.append((si, a + (b - a) * k / n, a + (b - a) * (k + 1) / n))
         self._stream_start()
         t0, out, q, prog = time.time(), [[] for _ in segs], MANAGER.Queue(), {}
-        futs = {POOL.submit(_job, path, a, b, crop, q): (si, a, b) for si, a, b in jobs}
+        adaptive = bool(req.get("adaptive", True))
+        futs = {POOL.submit(_job, path, a, b, crop, q, adaptive): (si, a, b) for si, a, b in jobs}
         try:
             while not all(f.done() for f in futs):
                 self._drain(q, prog)
@@ -366,7 +397,8 @@ def main():
         import cv2  # noqa: F401
         _ensure_model()
         MANAGER = mp.get_context("spawn").Manager()
-        POOL = ProcessPoolExecutor(NPROC, mp_context=mp.get_context("spawn"), initializer=_init)
+        ctx = mp.get_context("spawn")
+        POOL = ProcessPoolExecutor(NPROC, mp_context=ctx, initializer=_init, initargs=(ctx.Value("i", 0), GPU_PROCS))
         DELEG = sorted(set(POOL.map(_delegate, range(NPROC * 2))))  # start the workers now so the first analysis is quick
         ENGINE = "+".join(DELEG)
     except Exception as e:

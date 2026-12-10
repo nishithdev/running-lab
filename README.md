@@ -22,10 +22,13 @@ This serves `app/` on port 8766 and opens it. Your phone can use it too, on the 
 One-time install (Python 3.9 to 3.12, about 600 MB) of MediaPipe and OpenCV into `engine/.venv`. After that,
 `run-local.command` starts `engine/server.py`, which tracks the pose on the Mac's GPU. The page shows a
 "Use this Mac's engine" option; the video goes only to this Mac and is deleted when the server stops.
+It runs 3 GPU and 2 CPU processes (change with `ENGINE_GPU_PROCS` / `ENGINE_CPU_PROCS`), and like the browser it
+checks every 2nd frame except around foot landings, filling the frames in between.
 
 ## How the form check works
 
 - **Finds the run:** a quick scan skips set-up and cool-down (for example getting a treadmill up to pace).
+- **No separate scan in whole-video mode:** the running part is found from the processed frames. Results are remembered per video for the page session, so re-analysing the same file, or tapping the strip after a whole-video run, is instant.
 - **Whole video by default:** every frame from start to end is processed, with a percentage for each stage (model download, upload to the Mac, finding the run, processing).
   Scores come from the running part only, so set-up and cool-down don't skew them, and the run is split into thirds to show how form changes as you tire.
   "Running part only" and "Quick: 3 x 20 s samples" are also available.

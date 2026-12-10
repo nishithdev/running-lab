@@ -562,11 +562,15 @@ async function analyse(file){if(!file||busy)return;$('#ph').hidden=true;
   busy=true;stopReplay();$('#replay').disabled=true;vctl(false);prog(0);frames=[];issues=new Set();contactHold=null;SCAN=null;drawScan();
   CUR_FILE=file;TBL=null;vid.src=URL.createObjectURL(file);await new Promise(r=>vid.onloadedmetadata=r);const dur=vid.duration,t0=performance.now();
   rsNew(file,true);await rsVideoInfo(file);await macHealth();const mode=$('#amode').value,mac=useMacNow(),long=dur>WINS+10;
-  stages([...(mac?['upload']:landmarker?[]:['model']),...(long?['scan']:[]),'process']);
-  if(!mac){try{await loadModel()}catch(err){busy=false;const off=/fetch|import|network/i.test(err.message)&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname);status(off?'Could not load the pose model: the local server has stopped. Start run-local.command again, then reload this page.':'Could not start the pose model in this browser: '+err.message);return}}
-  let rr=null;if(long){const s0=performance.now();rsOn('scan');SCAN=await scanVideo(dur);{const s=rsOff('scan');RS.scanSamples=SCAN.pts.length;RS.scanRate=r1(SCAN.pts.length/s,0);RS.scanWhere=SCAN.where||'browser';if(RS.uploadS)RS.scanS=r1(RS.scanS-RS.uploadS,2)}console.info('[form check] scan',SCAN.pts.length,'samples',((performance.now()-s0)/1000).toFixed(1)+'s');rr=runRange(SCAN);SCAN.run=rr}
+  // whole-video mode finds the running part from the processed frames, so it needs no separate scan;
+  // a video already analysed in this page session is not processed again
+  const cached=cacheGet(0,dur),needScan=long&&mode!=='all'&&!cached;
+  stages([...(cached?[]:mac?['upload']:landmarker?[]:['model']),...(needScan?['scan']:[]),'process']);
+  if(!mac&&!cached){try{await loadModel()}catch(err){busy=false;const off=/fetch|import|network/i.test(err.message)&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname);status(off?'Could not load the pose model: the local server has stopped. Start run-local.command again, then reload this page.':'Could not start the pose model in this browser: '+err.message);return}}
+  let rr=null;if(long&&cached){SCAN=scanFromFrames(cached,dur);RS.scanWhere='saved results';rr=runRange(SCAN);SCAN.run=rr}
+  else if(needScan){const s0=performance.now();rsOn('scan');SCAN=await scanVideo(dur);{const s=rsOff('scan');RS.scanSamples=SCAN.pts.length;RS.scanRate=r1(SCAN.pts.length/s,0);RS.scanWhere=SCAN.where||'browser';if(RS.uploadS)RS.scanS=r1(RS.scanS-RS.uploadS,2)}console.info('[form check] scan',SCAN.pts.length,'samples',((performance.now()-s0)/1000).toFixed(1)+'s');rr=runRange(SCAN);SCAN.run=rr}
   // default: every frame of the whole video; scores come from the running part (rr)
-  if(mode==='all'||!long)WIN={a:0,b:dur,all:true,run:rr};else WIN=rr?{...rr,whole:true}:{...pickWindow(SCAN),auto:true};
+  if(mode==='all'||!long)WIN={a:0,b:dur,all:true,run:rr,findRun:long&&!SCAN};else WIN=rr?{...rr,whole:true}:{...pickWindow(SCAN),auto:true};
   drawScan();busy=false;await runWindow(t0,true)}
 // capture every segment; returns one sorted frame list per segment (engines plug in here)
 // ---- direct decoding engine: workers decode their own slices of the file (no playback, no seeking) ----
@@ -615,11 +619,22 @@ async function captureSegmentsMac(segs,crop){const c0=performance.now();
   await macUpload();
   const inf=MAC_UP.info,same=inf.w===vid.videoWidth&&inf.h===vid.videoHeight;const up=((performance.now()-c0)/1000).toFixed(1);
   procP(0,'on this Mac');
-  const res=await ndjson(await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null})}),
+  const res=await ndjson(await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null,adaptive:window.RL_ADAPTIVE!==false})}),
     m=>{if(m.total)procP(m.done/m.total,fmt(m.done)+' of '+fmt(m.total)+' of video, on this Mac')});
-  RS.engine='This Mac ('+MAC.delegate+', '+MAC.procs+' processes)';RS.macAnalyseS=res.secs;console.info('[form check] Mac engine: upload',up+'s, analyse',res.secs+'s, total',((performance.now()-c0)/1000).toFixed(1)+'s');
+  RS.engine='This Mac ('+MAC.delegate+', '+MAC.procs+' processes)';RS.detected=res.segs.reduce((s,x)=>s+x.length,0);RS.macAnalyseS=res.secs;console.info('[form check] Mac engine: upload',up+'s, analyse',res.secs+'s, total',((performance.now()-c0)/1000).toFixed(1)+'s');
   return res.segs.map((fr,i)=>resample(fr.map(f=>({t:f.t,lm:f.lm&&f.lm.map(p=>({x:p[0],y:p[1],z:p[2],visibility:p[3]})),w:f.w&&f.w.map(p=>({x:p[0],y:p[1],z:p[2]}))})),segs[i][0],segs[i][1]))}
-async function captureSegments(segs,crop){
+// ---- remember analysed frames per video for this page session (re-analysing the same file is instant) ----
+let FCACHE={key:null,segs:[]};
+const fileKey=f=>f?f.name+'|'+f.size+'|'+f.lastModified:'';
+function nearestF(fr,t){if(!fr.length)return null;let lo=0,hi=fr.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(fr[m].t<=t)lo=m;else hi=m-1}const a=fr[lo],b=fr[lo+1];return b&&Math.abs(b.t-t)<Math.abs(a.t-t)?b:a}
+function cacheGet(a,b){if(!CUR_FILE||FCACHE.key!==fileKey(CUR_FILE))return null;const c=FCACHE.segs.find(s=>s.a<=a+.05&&s.b>=b-.05);return c?c.fr.filter(f=>f.t>=a-1e-6&&f.t<b):null}
+function cachePut(segs,parts){const k=fileKey(CUR_FILE);if(FCACHE.key!==k)FCACHE={key:k,segs:[]};segs.forEach(([a,b],i)=>{if(parts[i]&&parts[i].length)FCACHE.segs.push({a,b,fr:parts[i]})});FCACHE.segs=FCACHE.segs.slice(-4)}
+// the set-up/running strip, built from frames already analysed instead of a separate scan
+function scanFromFrames(fr,dur){const step=Math.max(1,dur/240),pts=[];for(let t=.05;t<dur;t+=step){const f=nearestF(fr,t),ok=f&&Math.abs(f.t-t)<.5;pts.push(scanPt(t,ok?f.lm:null))}const S={step,pts,dur,where:'processed frames'};activity(S);return S}
+async function captureSegments(segs,crop){const hit=segs.map(([a,b])=>cacheGet(a,b));
+  if(hit.every(p=>p&&p.length)){RS.engine='Saved results for this video (not processed again)';RS.detected=hit.reduce((s,p)=>s+p.length,0);procP(1,'saved results');console.info('[form check] using saved results');return hit}
+  const r=await captureSegmentsRaw(segs,crop);if(r&&r.length===segs.length)cachePut(segs,r);return r}
+async function captureSegmentsRaw(segs,crop){
   if(useMacNow()){try{return await captureSegmentsMac(segs,crop)}catch(e){console.warn('[form check] Mac engine failed, using the browser:',e.message);MAC_UP=null;await loadModel()}}
   const pool=await getPool();const T=pool&&await wcTable();if(T){const r=await captureSegmentsWC(segs,crop,T,pool);if(r)return r}
   RS.engine='Browser, playback'+(POOL?' ('+POOL.map(x=>x.d).join('+')+')':' (1 thread)');const out=[],tot=segs.reduce((s,[a,b])=>s+b-a,0);let off=0;for(let i=0;i<segs.length;i++){const[a,b]=segs[i];PSEG={off:off/tot,len:(b-a)/tot};await captureWindow(a,b,crop);out.push(frames.slice());off+=b-a}PSEG={off:0,len:1};return out}
@@ -635,6 +650,8 @@ async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=t
   const parts=(await captureSegments(plan.capture,crop)).filter(p=>p.length);prog(1);busy=false;
   {const s=rsOff('process'),n=parts.reduce((x,p)=>x+p.length,0);RS.frames=n;if(RS.detected==null)RS.detected=n;RS.procFps=r1(n/s,0);RS.realtimeX=r1(RS.processVideoS/s,1)}
   frames=parts.flat();fps=fpsOf(parts[0]||[]);
+  if(WIN.findRun){SCAN=scanFromFrames(frames,vid.duration);const rr=runRange(SCAN);SCAN.run=rr;WIN.run=rr;WIN.findRun=false;if(rr)plan.thirds=rr.b-rr.a>=45;RS.scanWhere='from the processed frames';drawScan();
+    console.info('[form check] run found from processed frames:',rr?fmt(rr.a)+'–'+fmt(rr.b):'none')}
   const seen=frames.filter(f=>f.lm).length;
   if(seen<fps*2){gait=g0;status('Body found in only '+seen+' frames here. '+(SCAN?'Tap the strip to pick a part where you are running in full view.':'Try a steadier clip with your whole body in view.'));return}
   // whole video: score only the running part, so set-up and cool-down don't skew the metrics
