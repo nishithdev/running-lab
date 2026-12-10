@@ -1,0 +1,288 @@
+"""Running Lab local server.
+
+Serves the app folder and, when MediaPipe is installed in engine/.venv, offers an optional
+"Mac engine": the page uploads the video to THIS Mac (never to the internet) and the pose
+tracking runs on all CPU cores with native code, which is much faster than in the browser.
+
+Endpoints
+  GET  /api/health   -> {"ok": true, "cores": n}
+  POST /api/upload   body = the video file  -> {"id": "...", "w": .., "h": .., "fps": .., "dur": ..}
+  POST /api/analyse  {"id", "segs": [[a, b], ...], "crop": {x,y,w,h} | null}
+                     -> streamed lines of JSON: {"done": s, "total": s} ... then {"segs": [[{t, lm}, ...], ...]}
+"""
+import base64, json, os, shutil, sys, threading, time, uuid
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import multiprocessing as mp
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.join(os.path.dirname(ROOT), "app")
+CACHE = os.path.join(ROOT, "cache")
+MODEL = os.path.join(ROOT, "pose_landmarker_full.task")
+MAX_UPLOAD = 6 * 1024 ** 3  # 6 GB
+GRID = 1 / 30
+
+# ---------------------------------------------------------------- worker processes
+_opts = None
+_img_opts = None
+_gpu = True
+
+
+def _init():
+    """Each worker process picks the GPU (Metal) if it can, else the CPU."""
+    global _opts, _img_opts, _gpu
+    from mediapipe.tasks.python import BaseOptions, vision
+    import numpy as np, mediapipe as mpipe
+    for dele in (BaseOptions.Delegate.GPU, BaseOptions.Delegate.CPU):
+        try:
+            o = vision.PoseLandmarkerOptions(base_options=BaseOptions(model_asset_path=MODEL, delegate=dele),
+                                             running_mode=vision.RunningMode.VIDEO, num_poses=1)
+            lm = vision.PoseLandmarker.create_from_options(o)
+            _gpu = dele == BaseOptions.Delegate.GPU
+            fmt = mpipe.ImageFormat.SRGBA if _gpu else mpipe.ImageFormat.SRGB
+            lm.detect_for_video(mpipe.Image(image_format=fmt, data=np.zeros((64, 64, 4 if _gpu else 3), np.uint8)), 0)
+            lm.close()
+            _opts = o
+            _img_opts = vision.PoseLandmarkerOptions(base_options=o.base_options, running_mode=vision.RunningMode.IMAGE, num_poses=1)
+            return
+        except Exception:
+            continue
+    raise RuntimeError("pose model failed to start")
+
+
+def _delegate(_=0):
+    return "GPU" if _gpu else "CPU"
+
+
+def _job(path, a, b, crop):
+    """Decode [a, b) of the video and track the pose on one frame per 1/30 s.
+    VIDEO mode follows the runner from frame to frame, so the person detector only runs when tracking is lost."""
+    import cv2, mediapipe as mpipe
+    from mediapipe.tasks.python import vision
+    lmk = vision.PoseLandmarker.create_from_options(_opts)
+    fmt, conv = (mpipe.ImageFormat.SRGBA, cv2.COLOR_BGR2RGBA) if _gpu else (mpipe.ImageFormat.SRGB, cv2.COLOR_BGR2RGB)
+    cap = cv2.VideoCapture(path)  # OpenCV applies the phone's rotation flag itself
+    W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, a - 0.2) * 1000)
+    c = crop or {"x": 0, "y": 0, "w": W, "h": H}
+    x0, y0 = max(0, int(c["x"])), max(0, int(c["y"]))
+    x1, y1 = min(W, int(c["x"] + c["w"])), min(H, int(c["y"] + c["h"]))
+    cw, ch = x1 - x0, y1 - y0
+    sc = min(1.0, (640 if crop else 960) / max(cw, ch))
+    out, last_slot, last_t = [], -1, -1.0
+    while True:
+        ok = cap.grab()
+        if not ok:
+            break
+        t = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
+        if t >= b:
+            break
+        if t < a - 1e-4:
+            continue
+        slot = round((t - a) / GRID)
+        if slot <= last_slot:
+            if t - last_t >= GRID * .75:
+                slot = last_slot + 1
+            else:
+                continue
+        last_slot, last_t = slot, t
+        ok, fr = cap.retrieve()
+        if not ok:
+            continue
+        fr = fr[y0:y1, x0:x1]
+        if sc < 1:
+            fr = cv2.resize(fr, (round(cw * sc), round(ch * sc)), interpolation=cv2.INTER_AREA)
+        img = mpipe.Image(image_format=fmt, data=cv2.cvtColor(fr, conv))
+        r = lmk.detect_for_video(img, int(round(t * 1000)))
+        lm = None
+        if r.pose_landmarks:
+            lm = [[round((x0 + p.x * cw) / W, 5), round((y0 + p.y * ch) / H, 5), round(p.z, 5), round(p.visibility, 3)]
+                  for p in r.pose_landmarks[0]]
+        out.append({"t": round(t, 4), "lm": lm})
+    cap.release()
+    lmk.close()
+    return out
+
+
+def _scan_job(path, times):
+    """One pose per sample time, for finding where the steady running is.
+    Samples are a second or more apart, so each is detected on its own (IMAGE mode), not tracked."""
+    import cv2, mediapipe as mpipe
+    from mediapipe.tasks.python import vision
+    lmk = vision.PoseLandmarker.create_from_options(_img_opts)
+    fmt, conv = (mpipe.ImageFormat.SRGBA, cv2.COLOR_BGR2RGBA) if _gpu else (mpipe.ImageFormat.SRGB, cv2.COLOR_BGR2RGB)
+    cap = cv2.VideoCapture(path)
+    out = []
+    for t in times:
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+        ok, fr = cap.read()
+        lm = None
+        if ok:
+            h, w = fr.shape[:2]
+            sc = min(1.0, 640 / max(w, h))
+            if sc < 1:
+                fr = cv2.resize(fr, (round(w * sc), round(h * sc)), interpolation=cv2.INTER_AREA)
+            r = lmk.detect(mpipe.Image(image_format=fmt, data=cv2.cvtColor(fr, conv)))
+            if r.pose_landmarks:
+                lm = [[round(p.x, 4), round(p.y, 4), 0, round(p.visibility, 3)] for p in r.pose_landmarks[0]]
+        out.append({"t": t, "lm": lm})
+    cap.release()
+    lmk.close()
+    return out
+
+
+# ---------------------------------------------------------------- server
+POOL = None
+NPROC = int(os.environ.get("ENGINE_PROCS") or 3)
+ENGINE = False
+
+
+def _ensure_model():
+    if os.path.exists(MODEL):
+        return
+    with open(os.path.join(APP, "mp", "pose_model_full.txt")) as f:
+        data = base64.b64decode(f.read().strip())
+    with open(MODEL, "wb") as f:
+        f.write(data)
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=APP, **k)
+
+    def log_message(self, fmt, *args):
+        if args and "/api/" in str(args[0]):
+            sys.stderr.write("  " + (fmt % args) + "\n")
+
+    def _json(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path.startswith("/api/health"):
+            return self._json({"ok": bool(ENGINE), "procs": NPROC, "delegate": ENGINE or None})
+        return super().do_GET()
+
+    def do_POST(self):
+        if not ENGINE:
+            return self._json({"error": "engine not installed"}, 503)
+        if self.path.startswith("/api/upload"):
+            return self._upload()
+        if self.path.startswith("/api/analyse"):
+            return self._analyse()
+        if self.path.startswith("/api/scan"):
+            return self._scan()
+        self._json({"error": "not found"}, 404)
+
+    def _upload(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > MAX_UPLOAD:
+            return self._json({"error": "bad size"}, 413)
+        # keep only the newest upload on disk
+        shutil.rmtree(CACHE, ignore_errors=True)
+        os.makedirs(CACHE, exist_ok=True)
+        vid = uuid.uuid4().hex
+        path = os.path.join(CACHE, vid + ".mp4")
+        with open(path, "wb") as f:
+            left = n
+            while left > 0:
+                chunk = self.rfile.read(min(left, 4 << 20))
+                if not chunk:
+                    break
+                f.write(chunk)
+                left -= len(chunk)
+        import cv2
+        cap = cv2.VideoCapture(path)
+        info = {"id": vid, "w": int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), "h": int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+                "fps": cap.get(cv2.CAP_PROP_FPS), "frames": int(cap.get(cv2.CAP_PROP_FRAME_COUNT))}
+        cap.release()
+        self._json(info)
+
+    def _scan(self):
+        req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        vid = "".join(ch for ch in str(req.get("id", "")) if ch.isalnum())
+        path = os.path.join(CACHE, vid + ".mp4")
+        if not vid or not os.path.exists(path):
+            return self._json({"error": "upload missing"}, 404)
+        times = [float(t) for t in req.get("times") or []][:2000]
+        n = max(1, min(NPROC, len(times)))
+        groups = [times[i * len(times) // n:(i + 1) * len(times) // n] for i in range(n)]
+        t0 = time.time()
+        res = [r for part in POOL.map(_scan_job, [path] * n, groups) for r in part]
+        self._json({"pts": res, "secs": round(time.time() - t0, 2)})
+
+    def _analyse(self):
+        req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        vid = "".join(ch for ch in str(req.get("id", "")) if ch.isalnum())
+        path = os.path.join(CACHE, vid + ".mp4")
+        if not vid or not os.path.exists(path):
+            return self._json({"error": "upload missing"}, 404)
+        segs, crop = req.get("segs") or [], req.get("crop")
+        total = sum(b - a for a, b in segs)
+        piece = max(4.0, total / NPROC)  # one long stretch per process: tracking works best on unbroken footage
+        jobs = []
+        for si, (a, b) in enumerate(segs):
+            n = max(1, round((b - a) / piece))
+            for k in range(n):
+                jobs.append((si, a + (b - a) * k / n, a + (b - a) * (k + 1) / n))
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        t0, done, out = time.time(), 0.0, [[] for _ in segs]
+        futs = {POOL.submit(_job, path, a, b, crop): (si, a, b) for si, a, b in jobs}
+        try:
+            for f in as_completed(futs):
+                si, a, b = futs[f]
+                out[si].extend(f.result())
+                done += b - a
+                self.wfile.write((json.dumps({"done": round(done, 2), "total": round(total, 2)}) + "\n").encode())
+                self.wfile.flush()
+            for o in out:
+                o.sort(key=lambda r: r["t"])
+            self.wfile.write((json.dumps({"segs": out, "secs": round(time.time() - t0, 2)}) + "\n").encode())
+        except (BrokenPipeError, ConnectionResetError):
+            for f in futs:
+                f.cancel()
+        except Exception as e:  # report instead of hanging the page
+            try:
+                self.wfile.write((json.dumps({"error": str(e)}) + "\n").encode())
+            except Exception:
+                pass
+        self.close_connection = True
+
+
+def main():
+    global POOL, ENGINE
+    port = int(os.environ.get("PORT", "8766"))
+    try:
+        import mediapipe  # noqa: F401
+        import cv2  # noqa: F401
+        _ensure_model()
+        POOL = ProcessPoolExecutor(NPROC, mp_context=mp.get_context("spawn"), initializer=_init)
+        DELEG = sorted(set(POOL.map(_delegate, range(NPROC * 2))))  # start the workers now so the first analysis is quick
+        ENGINE = "+".join(DELEG)
+    except Exception as e:
+        print("  Mac engine off (" + str(e) + "); the page will analyse in the browser.")
+    srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    srv.daemon_threads = True
+    print(f"  Serving on port {port}" + (f", Mac engine on ({NPROC} processes, {ENGINE})" if ENGINE else ""))
+    sys.stdout.flush()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        shutil.rmtree(CACHE, ignore_errors=True)
+        if POOL:
+            POOL.shutdown(cancel_futures=True)
+
+
+if __name__ == "__main__":
+    main()

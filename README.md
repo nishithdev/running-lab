@@ -1,0 +1,38 @@
+# Running Lab
+
+A running-progress dashboard and in-browser form analyser. Log walks, jogs, treadmill and outdoor runs,
+upload a side-on video of yourself running, and get findings, a plan, and 3D form clips showing how to fix them.
+
+Videos are analysed on your own device; nothing is uploaded to the internet.
+
+## Run it on a Mac
+
+```bash
+./run-local.command
+```
+
+This serves `app/` on port 8766 and opens it. Your phone can use it too, on the same Wi-Fi, at the address it prints.
+
+### Optional: Mac engine (about 5x faster form checks)
+
+```bash
+./setup-mac-engine.command
+```
+
+One-time install (Python 3.9 to 3.12, about 600 MB) of MediaPipe and OpenCV into `engine/.venv`. After that,
+`run-local.command` starts `engine/server.py`, which tracks the pose on the Mac's GPU. The page shows a
+"Use this Mac's engine" option; the video goes only to this Mac and is deleted when the server stops.
+
+## How the form check works
+
+- **Finds the run:** a quick scan skips set-up and cool-down (for example getting a treadmill up to pace).
+- **Quick mode:** three 20 s samples (start, middle, end) plus a table of how form changes as you tire. Whole-run mode is also available.
+- **Fast in the browser:** workers decode the MP4/MOV directly with WebCodecs (`app/mp4demux.js`, `app/pose-worker.js`),
+  crop to the runner, and run MediaPipe Pose on several threads (GPU + CPU). Falls back to playback capture where unsupported.
+- **Metrics:** cadence, vertical oscillation, lean, overstride, knee bend at landing, heel strike, hip drop, knee valgus, arm crossover.
+
+## Layout
+
+- `app/`: the web app (`index.html`), MediaPipe bundle and model in `app/mp/`, form clips in `app/clips/`, fonts and three.js in `app/vendor/`.
+- `engine/server.py`: local server plus the optional Mac engine.
+- `videos/`: HyperFrames sources for the 3D form clips (`build.py`, `build_faults.py`, `runner3d.js`, `faults.js`).

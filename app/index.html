@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running Lab</title>
+<meta name="claude:search" content="A personal running tracker and form coach. Log walks, jogs, treadmill and outdoor runs, see weekly distance and pace trends, upload a running video for in-browser pose analysis of cadence, overstride, lean and bounce, then get an 8-week plan, a guide to each session type an animated stick figure for walking, jogging and running, a shoe-landing diagram and a body map explaining what pain in each spot means, and four short 3D video clips of good walking, jogging and running form. Light, minimal look: white page, one tartan-red accent, condensed bib-number type.">
+<link href="vendor/fonts.css" rel="stylesheet">
+<style>
+/* VOICE: a coach's clipboard — direct, numeric, calm.
+   IDEA: a track lane line — one thin tartan-red rule, lots of white.
+   PICTURE: weekly distance bars up top; the skeleton overlay on your own video.
+   COLOUR and TYPE: always light, white ground, near-black ink, tartan red #c63d2f as the only accent, blue for "good". Barlow Condensed figures, Barlow body.
+   LAYOUT: plain header with key figures, tabbed sections: Log · Form video · Plan · How to run. */
+:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#151314;--mute:#6b6563;--line:#ebe7e4;--red:#c63d2f;--blue:#1f6fd1;--warn:#b86a00;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:32px;margin-bottom:6px}h3{font-size:22px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.track{border-top:4px solid var(--red);padding-bottom:20px}
+.track p{color:var(--mute);margin:.4em 0 0;max-width:62ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:24px}
+.kpi{padding:4px 16px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0;padding-left:0}.kpi .num{font-size:clamp(30px,4.4vw,44px)}.kpi small{display:block;color:var(--mute);font-size:14px}
+.kpi .ch{font-size:13px;color:var(--mute)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:14px 14px 12px;color:var(--mute);text-decoration:none;font:600 17px Barlow;border-bottom:3px solid transparent}
+nav a[aria-current=true]{color:var(--ink);border-color:var(--red)}
+section[hidden]{display:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+.muted{color:var(--mute)}.small{font-size:14px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Barlow;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px}
+button{font:600 16px Barlow;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;align-items:center;gap:8px;font-size:14px}
+.bar .t{height:22px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 25%);border-radius:3px;position:relative;display:flex}
+.bar .t i{display:block;height:100%}
+.bar .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:8px}.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative;min-height:220px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:600;color:#fff;white-space:nowrap}
+.x{background:none;color:var(--mute);border:0;min-height:36px;padding:0 8px}
+pre,.scroll{overflow-x:auto}
+.stage{position:relative;background:#f3f1ef;border-radius:10px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.stage video{opacity:0}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:14px}.clips figure{margin:0}.clips video{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;background:#f3f0ed}.ftab{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.ftab th,.ftab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.ftab td.hi{color:#c63d2f;font-weight:600}.ftab td.ok{color:var(--mute)}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
+.c3d{width:100%;aspect-ratio:600/420;display:block;border-radius:8px;background:#f5f3f1}.c3d[hidden]{display:none}
+.demo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}.demo figure{margin:0}.demo figcaption{font-size:13px;color:var(--mute);text-align:center}
+.vlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.vlegend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.find{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.find .num{font-size:30px;white-space:nowrap}.find p{margin:0}
+.ok{color:var(--blue)}.mid{color:var(--warn)}.hi{color:var(--bad)}
+.weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.wk h3{display:flex;justify-content:space-between;gap:8px}.wk ul{list-style:none;padding:0;margin:8px 0 0}.wk li{padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.wk li b{display:inline-block;min-width:3.2em}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.guide .card{border-top:6px solid var(--c)}
+.guide dl{margin:10px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}.guide dt{color:var(--mute)}.guide dd{margin:0}
+details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.kpi:nth-child(3){border-left:0;padding-left:0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.formfig{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.stick{width:100%;height:auto;display:block;background:#faf9f8;border-radius:8px}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.phases button{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.phases button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cues{list-style:none;padding:0;margin:0}.cues li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}.cues b{display:block;font-size:14px;color:var(--red)}
+.feet{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:14px}.footc p{margin:.5em 0 0}.footc h3{min-height:2.2em}
+.painwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:14px;align-items:start}#painSvg{max-width:460px;background:#fff}
+#painList button{min-height:36px;padding:0 10px;font-size:14px}
+@media(max-width:820px){.painwrap{grid-template-columns:minmax(0,1fr)}}
+.chk[hidden]{display:none}.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}.chk input{width:20px;min-height:20px;margin:0}
+@media(max-width:820px){.formfig{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band track"><div class="wrap">
+  <h1 id="headline">Running Lab</h1>
+  <p id="subline">Log every walk, jog, treadmill and outdoor run. Upload a clip of yourself running to check your form, then train on a plan built from both.</p>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+<nav><div class="wrap" role="tablist">
+  <a href="#log">Log &amp; progress</a><a href="#form">Form video</a><a href="#plan">Plan</a><a href="#how">How to run</a>
+</div></nav>
+
+<section id="v-log" class="band"><div class="wrap">
+  <div class="grid2">
+    <div class="card">
+      <h2>Weekly distance</h2>
+      <div class="muted small" id="sampleNote"></div>
+      <div class="bars" id="bars"></div>
+      <div class="legend" id="legend"></div>
+      <h3 style="margin-top:22px">Easy-run pace trend <span class="muted small">(jog, run, treadmill; min/km, lower is faster)</span></h3>
+      <div class="fig" id="paceFig"><svg id="paceSvg" role="img" aria-label="Pace over time"></svg></div>
+    </div>
+    <form class="card" id="runForm">
+      <h2>Log a session</h2>
+      <div class="row">
+        <label>Date<input type="date" id="fDate" required></label>
+        <label>Type<select id="fType"></select></label>
+      </div>
+      <div class="row">
+        <label>Distance (km)<input type="number" id="fDist" step="0.01" min="0" required inputmode="decimal"></label>
+        <label>Time (min)<input type="number" id="fMin" step="0.1" min="1" required inputmode="decimal"></label>
+      </div>
+      <div class="row">
+        <label>Avg heart rate<input type="number" id="fHr" min="40" max="220" inputmode="numeric"></label>
+        <label>Effort 1–10<input type="number" id="fRpe" min="1" max="10" inputmode="numeric"></label>
+        <label>Incline %<input type="number" id="fInc" step="0.5" min="0" max="15" inputmode="decimal"></label>
+      </div>
+      <label>Notes<input id="fNote" maxlength="200" placeholder="How did it feel? Any niggles?"></label>
+      <button type="submit">Save session</button> <span class="muted small" id="saveMsg"></span>
+    </form>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h2>Sessions</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Distance</th><th>Time</th><th>Pace</th><th>HR</th><th>Effort</th><th>Notes</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+    <details><summary>Import or copy your data (CSV)</summary>
+      <p class="small muted">Columns: date,type,km,minutes,hr,rpe,incline,notes. Type is one of walk, jog, treadmill, run, long, tempo.</p>
+      <textarea id="csv" rows="5"></textarea>
+      <p><button type="button" class="ghost" id="impBtn">Import rows</button> <button type="button" class="ghost" id="cpyBtn">Copy all as CSV</button> <span class="small muted" id="csvMsg"></span></p>
+    </details>
+  </div>
+</div></section>
+
+<section id="v-form" class="band" hidden><div class="wrap">
+  <div class="grid2">
+    <div>
+      <h2>Form check from video</h2>
+      <p class="muted">Runs a pose model in your browser; the video never leaves your device. Long videos are fine: it finds your run and skips the set-up. Quick checks 20 s at the start, middle and end of your run (and shows how your form changes as you tire); Whole run checks every step. Whole body in frame, camera at hip height, steady. Side view for cadence, overstride, lean, foot strike; back or front view for hip drop, knee collapse, arm crossover.</p>
+      <div class="row">
+        <label>Camera view<select id="view"><option value="side">Side (left or right)</option><option value="back">From behind</option><option value="front">From the front</option></select></label>
+        <label>Session<select id="vType"><option>Treadmill</option><option>Outdoor run</option><option>Jog</option></select></label>
+        <label>Analysis<select id="amode"><option value="quick">Quick: 3 × 20 s (start, middle, end)</option><option value="whole">Whole run</option></select></label>
+        <label class="macopt" id="macOpt" hidden><input type="checkbox" id="useMac" checked> Use this Mac's engine (about 5× faster). Your video is sent to the Mac running Running Lab, over your Wi-Fi when you use a phone, and is deleted when that server stops. It never goes to the internet.</label>
+      </div>
+      <label class="drop" id="drop">Drop a video here or choose one<input type="file" id="file" accept="video/*" style="margin-top:10px"></label>
+      <div class="prog"><i id="bar"></i></div>
+      <div id="scan" hidden style="margin-top:8px"><canvas id="scanCv" style="width:100%;height:40px;display:block;cursor:pointer;border-radius:4px;background:#f6f3f0" role="img" aria-label="Where you are running in the video; tap to choose the part to analyse"></canvas><div class="small" id="scanTxt" style="margin-top:4px"></div><button type="button" class="ghost" id="wholeBtn" hidden style="margin-top:6px">Analyse the whole run again</button></div>
+      <div class="small muted" id="status">Model loads when you pick a video (about 15 MB, once).</div>
+    </div>
+    <div>
+      <div id="fixChips" class="fixchips" aria-live="polite"></div><div class="stage" id="stage"><video id="vid" muted playsinline></video><canvas id="cv"></canvas><span id="ph" style="color:var(--mute)">Your skeleton overlay appears here</span></div>
+      <div id="u3" hidden style="margin-top:14px"><h3>Your run in 3D</h3><p class="small muted" style="margin:.2em 0 8px">Built from your video, frame by frame, and synced with the replay. Drag to walk around yourself; red pulsing parts are what to fix.</p><canvas id="c3User" class="c3d" role="img" aria-label="3D model of your running pose"></canvas></div>
+      <div class="vlegend"><span><i style="background:#ff4b3a"></i>pulsing red = fix this</span><span><i style="background:#5aa2ff"></i>blue = fine / target zone</span><span><i style="background:repeating-linear-gradient(90deg,#999 0 4px,transparent 4px 8px)"></i>dashed = hip line / vertical</span></div>
+      <div class="phases" id="vctl"><button type="button" class="ghost" id="replay" disabled>Replay with overlay</button><button type="button" class="ghost" id="pauseBtn">Pause</button><button type="button" class="ghost" id="step">Next frame</button><select id="speed" aria-label="Playback speed" style="width:auto;margin:0"><option value="1">1×</option><option value="0.5" selected>0.5×</option><option value="0.25">0.25×</option></select></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px"><h2>What the video shows</h2><div id="findings" class="muted">No video analysed yet.</div>
+  <p class="small muted">Camera-based estimates, roughly ±5–10%. Treat them as coaching cues, not a diagnosis; pain that changes how you run is one for a physio.</p></div>
+  <div class="card" style="margin-top:20px"><h2>Ideal form to compare with</h2><p class="muted small">Pause your replay at a foot contact and compare: foot under your hips, knee soft, elbows near 90°. <a href="#how">Full breakdown</a></p><div class="phases" style="margin:0 0 8px"><span class="small muted">Shows the mode picked in How to run.</span></div><svg class="stick" id="stickMini" viewBox="0 0 600 420" style="max-width:520px" role="img" aria-label="Stick figure of good running form"></svg><canvas id="c3Mini" class="c3d" hidden style="max-width:560px" role="img" aria-label="3D runner of good form; drag to rotate"></canvas></div>
+</div></section>
+
+<section id="v-plan" class="band" hidden><div class="wrap">
+  <h2>Your next 8 weeks</h2>
+  <p class="muted" id="planWhy"></p>
+  <div class="row card" style="margin-bottom:18px">
+    <label>Goal<select id="goal"><option value="start">Start running (walk to 30 min jog)</option><option value="5k" selected>Faster 5K</option><option value="10k">Run 10K</option><option value="half">Half marathon base</option></select></label>
+    <label>Days a week<select id="days"><option>3</option><option selected>4</option><option>5</option></select></label>
+    <label>Age (for heart-rate zones)<input type="number" id="age" min="12" max="90" value="30" inputmode="numeric"></label>
+  </div>
+  <div class="weeks" id="weeks"></div>
+  <div class="card" style="margin-top:18px"><h3>Form drills to add (from your video)</h3><ul id="drills"></ul></div>
+</div></section>
+
+<section id="v-how" class="band" hidden><div class="wrap">
+  <h2>How each session should be done</h2>
+  <p class="muted">Most of your week should feel easy. The talk test is the simplest gauge: full sentences on walks and jogs, short phrases on tempo, single words on intervals.</p>
+  <div class="card" style="margin:18px 0 20px">
+    <h3>Where your legs and arms should be</h3>
+    <p class="muted small" style="margin:.3em 0 0">Walking, jogging and running move differently, so each has its own figure. Side view, facing right; dark limbs are the near side, light limbs the far side. Walking always keeps one foot on the ground with a heel-first landing and straighter arms; jogging is a short, low stride; running adds a flight phase, more knee drive, heel kick and lean.</p>
+    <div class="phases" id="modeBtns"></div>
+    <div class="formfig">
+      <div>
+        <svg class="stick" id="stickMain" viewBox="0 0 600 420" role="img" aria-label="Animated stick figure showing good running form"></svg>
+        <canvas id="c3Main" class="c3d" hidden role="img" aria-label="3D runner showing good form; drag to rotate"></canvas>
+        <div class="phases" id="viewBtns" hidden><span class="small muted" style="align-self:center">Camera (or drag to rotate):</span><button type="button" data-view="side" aria-pressed="true">Side</button><button type="button" data-view="q" aria-pressed="false">3/4</button><button type="button" data-view="front" aria-pressed="false">Front</button><button type="button" data-view="back" aria-pressed="false">Back</button></div>
+        <div class="phases" id="phaseBtns"></div>
+        <label class="chk" id="badWrap"><input type="checkbox" id="showBad"> Show the common mistake at landing (overstride)</label>
+      </div>
+      <ul class="cues" id="cues"></ul>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h3>Watch it: form clips</h3>
+    <p class="muted small" style="margin:.3em 0 0">Each clip slows down mid-stride to label lean, elbow, knee and where the foot lands. 12 seconds each, no sound.</p>
+    <div class="clips">
+      <figure><video controls playsinline muted preload="metadata" src="clips/walk.mp4" poster="clips/walk.jpg" aria-label="Walking form clip"></video><figcaption><b>Walk</b> · heel first, upright, 110–130 steps/min</figcaption></figure>
+      <figure><video controls playsinline muted preload="metadata" src="clips/jog.mp4" poster="clips/jog.jpg" aria-label="Jogging form clip"></video><figcaption><b>Jog</b> · short low stride, midfoot under hips</figcaption></figure>
+      <figure><video controls playsinline muted preload="metadata" src="clips/run.mp4" poster="clips/run.jpg" aria-label="Running form clip"></video><figcaption><b>Run</b> · lean from ankles, land under hips</figcaption></figure>
+      <figure><video controls playsinline muted preload="metadata" src="clips/overstride.mp4" poster="clips/overstride.jpg" aria-label="Overstride versus landing under the hips clip"></video><figcaption><b>Overstride vs under the hips</b> · the most common fix</figcaption></figure>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h3>Common faults and their fixes</h3>
+    <p class="muted small" style="margin:.3em 0 0">Red runner shows the fault, dark runner the fix, slowed down at the key moment. Each ends with why it matters and what to do. 10 seconds each.</p>
+    <div class="clips">
+      <figure><video controls playsinline muted preload="none" src="clips/knee.mp4" poster="clips/knee.jpg" aria-label="Locked knee on landing: fault versus fix clip"></video><figcaption><b>Locked knee on landing</b></figcaption></figure>
+      <figure><video controls playsinline muted preload="none" src="clips/heel.mp4" poster="clips/heel.jpg" aria-label="Heel striking far ahead: fault versus fix clip"></video><figcaption><b>Heel striking far ahead</b></figcaption></figure>
+      <figure><video controls playsinline muted preload="none" src="clips/lean.mp4" poster="clips/lean.jpg" aria-label="Bent at the waist: fault versus fix clip"></video><figcaption><b>Bent at the waist</b></figcaption></figure>
+      <figure><video controls playsinline muted preload="none" src="clips/cadence.mp4" poster="clips/cadence.jpg" aria-label="Low cadence, long steps: fault versus fix clip"></video><figcaption><b>Low cadence, long steps</b></figcaption></figure>
+      <figure><video controls playsinline muted preload="none" src="clips/bounce.mp4" poster="clips/bounce.jpg" aria-label="Too much bounce: fault versus fix clip"></video><figcaption><b>Too much bounce</b></figcaption></figure>
+      <figure><video controls playsinline muted preload="none" src="clips/drop.mp4" poster="clips/drop.jpg" aria-label="Hip drop (from behind): fault versus fix clip"></video><figcaption><b>Hip drop (from behind)</b></figcaption></figure>
+      <figure><video controls playsinline muted preload="none" src="clips/valgus.mp4" poster="clips/valgus.jpg" aria-label="Knee collapsing inward (from behind): fault versus fix clip"></video><figcaption><b>Knee collapsing inward (from behind)</b></figcaption></figure>
+      <figure><video controls playsinline muted preload="none" src="clips/cross.mp4" poster="clips/cross.jpg" aria-label="Arms crossing over (front): fault versus fix clip"></video><figcaption><b>Arms crossing over (front)</b></figcaption></figure>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h3>How your shoe should meet the ground</h3>
+    <p class="muted small" style="margin:.3em 0 0">Where the foot lands matters more than which part touches first. Aim to land close to the hip line, with a bent knee and a quiet footfall. Switch Walk, Jog or Run above to see which landing fits.</p>
+    <div class="feet" id="feet"></div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h3>Where it hurts, and what it means</h3>
+    <p class="muted small" style="margin:.3em 0 0">Tap a spot. Green: usually normal. Amber: ease off and watch it. Red: stop now. A general rule: muscle soreness that is the same on both sides and fades in 1–3 days is training; pain that is sharp, on one spot, makes you limp, gets worse as you run or is there at rest is a reason to stop. This is general guidance, not a diagnosis.</p>
+    <div class="painwrap">
+      <svg id="painSvg" class="stick" viewBox="0 0 520 600" role="img" aria-label="Body diagram, front and back, with pain spots"></svg>
+      <div><div id="painInfo"></div><div class="phases" id="painList" style="margin-top:16px"></div></div>
+    </div>
+  </div>
+  <div class="guide" id="guide"></div>
+  <div class="card" style="margin-top:18px"><h3>Every session</h3>
+  <dl class="small" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:10px 0 0">
+  <dt>Warm up</dt><dd>5 min brisk walk, then leg swings, 10 walking lunges, 2 × 20 m skips. Start the run slower than goal pace.</dd>
+  <dt>Posture</dt><dd>Tall, slight lean from the ankles, eyes 15–20 m ahead, shoulders loose, elbows near 90°, hands swing hip to chest without crossing your middle.</dd>
+  <dt>Footfall</dt><dd>Land under your hips with a softly bent knee. Short, quick, quiet steps beat long reaching ones.</dd>
+  <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
+  <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
+</div></section>
+
+<script src="vendor/three.min.js"></script>
+<script src="mp4demux.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const TYPES={walk:{n:'Walk',c:'#8a8f98'},jog:{n:'Jog',c:'#3b9a8f'},treadmill:{n:'Treadmill',c:'#1f6fd1'},run:{n:'Outdoor run',c:'#c63d2f'},long:{n:'Long run',c:'#7a2a8c'},tempo:{n:'Tempo / intervals',c:'#d98b00'}};
+$('#fType').innerHTML=Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.n}</option>`).join('');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+$('#fDate').value=today();
+const fmtPace=p=>!isFinite(p)||p<=0?'–':Math.floor(p)+':'+String(Math.round((p%1)*60)).padStart(2,'0');
+const fmtMin=m=>m>=60?Math.floor(m/60)+'h '+Math.round(m%60)+'m':Math.round(m)+' min';
+
+// sample data relative to today, shown until first real entry
+function sample(){const out=[],t=pd(today());const pat=[['walk',3,40],['jog',4,28],['treadmill',5,31],['run',6,36],['long',8,52]];
+  for(let w=7;w>=0;w--){pat.forEach(([ty,km,min],i)=>{if(i===0&&w%2)return;const d=new Date(t);d.setDate(t.getDate()-w*7-(6-i*1.5|0));if(d>t)return;
+    const f=1+(7-w)*0.035;out.push({id:'s'+w+i,date:ds(d),type:ty,km:+(km*(0.85+(7-w)*0.03)).toFixed(2),min:+(min*(0.85+(7-w)*0.03)/f).toFixed(1),hr:ty==='walk'?108:ty==='long'?148:142,rpe:ty==='walk'?2:ty==='long'?5:4,inc:ty==='treadmill'?1:0,note:''})})}
+  return out}
+let runs=[],isSample=true,gait=null,db=null,uid=null;
+const LS='runlab.v1';
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch{return null}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({runs,gait}))}catch{}}
+const local=lsLoad();if(local){runs=local.runs||[];gait=local.gait||null}
+isSample=!runs.length;
+
+function shown(){return isSample?sample():runs}
+function weekStart(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);x.setHours(0,0,0,0);return x}
+function render(){
+  const R=shown().slice().sort((a,b)=>a.date<b.date?1:-1);
+  $('#sampleNote').textContent=isSample?'Sample sessions shown until you log your first one.':'';
+  // weeks
+  const now=weekStart(pd(today())),wk=[];for(let i=7;i>=0;i--){const s=new Date(now);s.setDate(now.getDate()-i*7);wk.push({s,by:{},tot:0})}
+  R.forEach(r=>{const w=weekStart(pd(r.date)).getTime();const b=wk.find(x=>x.s.getTime()===w);if(b){b.by[r.type]=(b.by[r.type]||0)+r.km;b.tot+=r.km}});
+  const max=Math.max(10,...wk.map(w=>w.tot));
+  $('#bars').innerHTML=wk.map(w=>`<div class="bar"><span>${w.s.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="t">${Object.keys(TYPES).filter(k=>w.by[k]).map(k=>`<i style="width:${w.by[k]/max*100}%;background:${TYPES[k].c}" title="${TYPES[k].n} ${w.by[k].toFixed(1)} km"></i>`).join('')}</span><span class="v">${w.tot.toFixed(1)} km</span></div>`).join('');
+  $('#legend').innerHTML=Object.values(TYPES).map(t=>`<span><b style="background:${t.c}"></b>${t.n}</span>`).join('');
+  // table
+  $('#tbody').innerHTML=R.map(r=>`<tr><td class="n">${esc(r.date)}</td><td><span class="tag" style="background:${(TYPES[r.type]||TYPES.run).c}">${esc((TYPES[r.type]||{n:r.type}).n)}</span></td><td class="n">${(+r.km).toFixed(2)} km</td><td class="n">${fmtMin(+r.min)}</td><td class="n">${fmtPace(r.min/r.km)} /km</td><td class="n">${r.hr?esc(r.hr):''}</td><td class="n">${r.rpe?esc(r.rpe):''}</td><td>${esc(r.note)}${r.inc?` <span class="muted small">${esc(r.inc)}% incline</span>`:''}</td><td>${isSample?'':`<button class="x" data-del="${esc(r.id)}" aria-label="Delete">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">No sessions yet.</td></tr>';
+  // kpis
+  const tw=wk[7].tot,lw=wk[6].tot,last4=wk.slice(4).reduce((a,w)=>a+w.tot,0)/4;
+  const ez=R.filter(r=>['jog','run','treadmill'].includes(r.type));
+  const recent=ez.slice(0,4),older=ez.slice(4,8);
+  const avgP=a=>a.length?a.reduce((s,r)=>s+r.min,0)/a.reduce((s,r)=>s+r.km,0):NaN;
+  const p1=avgP(recent),p0=avgP(older);
+  let streak=0;for(let i=7;i>=0&&wk[i].tot>0;i--)streak++;
+  const longest=Math.max(0,...R.map(r=>r.km));
+  const dp=p0-p1;
+  $('#kpis').innerHTML=[
+   [tw.toFixed(1)+' km','This week',(tw-lw>=0?'+':'')+(tw-lw).toFixed(1)+' km vs last week'],
+   [last4.toFixed(1)+' km','4-week average','per week'],
+   [fmtPace(p1)+' /km','Easy pace, last 4',isFinite(dp)?(dp>=0?Math.round(dp*60)+' s faster':Math.round(-dp*60)+' s slower')+' than 4 before':''],
+   [streak+' wk','Active streak','longest session '+longest.toFixed(1)+' km']
+  ].map(k=>`<div class="kpi"><div class="num">${k[0]}</div><small>${k[1]}</small><div class="ch">${k[2]}</div></div>`).join('');
+  $('#headline').textContent=isSample?'Running Lab':(tw>=lw?`Up ${(tw-lw).toFixed(1)} km on last week`:`${tw.toFixed(1)} km so far this week`);
+  drawPace();renderPlan();
+}
+const paceSvg=$('#paceSvg');
+function drawPace(){
+  const W=paceSvg.clientWidth,H=paceSvg.clientHeight;if(!W)return;
+  const pts=shown().filter(r=>['jog','run','treadmill'].includes(r.type)&&r.km>0).sort((a,b)=>a.date<b.date?-1:1).map(r=>({t:pd(r.date).getTime(),p:r.min/r.km,ty:r.type}));
+  if(pts.length<2){paceSvg.innerHTML=`<text x="12" y="30" fill="currentColor" opacity=".6">Log two runs to see a trend.</text>`;return}
+  const L=W<520?34:44,Rr=12,T=12,B=26;const t0=pts[0].t,t1=pts.at(-1).t||t0+1;
+  const pmin=Math.floor(Math.min(...pts.map(p=>p.p))*2)/2,pmax=Math.ceil(Math.max(...pts.map(p=>p.p))*2)/2+.01;
+  const x=t=>L+(t-t0)/(t1-t0||1)*(W-L-Rr),y=p=>T+(p-pmin)/(pmax-pmin)*(H-T-B);
+  let g='';for(let p=pmin;p<=pmax;p+=.5)g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(p)}" y2="${y(p)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${y(p)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${fmtPace(p)}</text>`;
+  // rolling avg
+  const ra=pts.map((p,i)=>{const s=pts.slice(Math.max(0,i-3),i+1);return{t:p.t,p:s.reduce((a,b)=>a+b.p,0)/s.length}});
+  const path=ra.map((p,i)=>(i?'L':'M')+x(p.t).toFixed(1)+' '+y(p.p).toFixed(1)).join('');
+  const dots=pts.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.p)}" r="3.5" fill="${TYPES[p.ty].c}"/>`).join('');
+  const d0=new Date(t0),d1=new Date(t1),o={month:'short',day:'numeric'};
+  paceSvg.innerHTML=g+`<path d="${path}" fill="none" stroke="currentColor" stroke-width="2"/>`+dots+`<text x="${L}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${d0.toLocaleDateString(undefined,o)}</text><text x="${W-Rr}" y="${H-6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${d1.toLocaleDateString(undefined,o)}</text>`;
+}
+const paceRO=new ResizeObserver(drawPace);paceRO.observe(paceSvg);
+
+// ---------- storage (db when available) ----------
+async function persistRun(r){lsSave();if(db&&uid){try{await db.collection('data/users/'+uid).doc(r.id).set(r)}catch(e){$('#saveMsg').textContent='Saved on this device only.'}}}
+async function removeRun(id){lsSave();if(db&&uid){try{await db.collection('data/users/'+uid).doc(id).delete()}catch{}}}
+async function persistGait(){lsSave();if(db&&uid){try{await db.collection('data/users/'+uid).doc('gait').set({kind:'gait',...gait})}catch{}}}
+(async()=>{try{if(!window.claude?.use)return;db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;uid=await user.id();if(!uid)return;
+  db.collection('data/users/'+uid).onSnapshot(snap=>{if(snap.metadata?.fromCache&&!snap.docs.length)return;const rs=[];let g=null;
+    snap.docs.forEach(d=>{const v=d.data();if(v.kind==='gait')g={...v};else if(v.date)rs.push({...v})});
+    if(rs.length||!snap.metadata?.fromCache){const ids=new Set(rs.map(r=>r.id));const pend=runs.filter(r=>!ids.has(r.id));
+      if(pend.length&&!snap.metadata?.fromCache)pend.forEach(r=>db.collection('data/users/'+uid).doc(r.id).set(r).catch(()=>{}));
+      runs=rs.concat(pend);isSample=!runs.length}
+    if(g){gait=g;showFindings()}lsSave();render()},()=>{})}catch{}})();
+
+$('#runForm').addEventListener('submit',e=>{e.preventDefault();
+  const r={id:'r'+Date.now(),date:$('#fDate').value,type:$('#fType').value,km:+$('#fDist').value,min:+$('#fMin').value,hr:+$('#fHr').value||null,rpe:+$('#fRpe').value||null,inc:+$('#fInc').value||0,note:$('#fNote').value.trim(),saved:new Date().toISOString()};
+  if(!r.km||!r.min)return;runs.push(r);isSample=false;render();persistRun(r);
+  $('#saveMsg').textContent='Saved: '+r.km+' km at '+fmtPace(r.min/r.km)+' /km.';['#fDist','#fMin','#fHr','#fRpe','#fInc','#fNote'].forEach(s=>$(s).value='')});
+$('#tbody').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;runs=runs.filter(r=>r.id!==id);isSample=!runs.length;render();removeRun(id)});
+$('#impBtn').addEventListener('click',()=>{const lines=$('#csv').value.trim().split(/\r?\n/);let n=0;
+  lines.forEach((l,i)=>{const c=l.split(',');if(!/^\d{4}-\d\d-\d\d$/.test(c[0]))return;const ty=(c[1]||'run').trim().toLowerCase();
+    const r={id:'r'+Date.now()+'_'+i,date:c[0],type:TYPES[ty]?ty:'run',km:+c[2],min:+c[3],hr:+c[4]||null,rpe:+c[5]||null,inc:+c[6]||0,note:(c.slice(7).join(',')||'').trim()};
+    if(r.km>0&&r.min>0){runs.push(r);persistRun(r);n++}});
+  isSample=!runs.length;render();$('#csvMsg').textContent=n+' rows imported.'});
+$('#cpyBtn').addEventListener('click',async()=>{const t='date,type,km,minutes,hr,rpe,incline,notes\n'+runs.map(r=>[r.date,r.type,r.km,r.min,r.hr||'',r.rpe||'',r.inc||'',(r.note||'').replace(/,/g,';')].join(',')).join('\n');
+  $('#csv').value=t;try{await navigator.clipboard.writeText(t);$('#csvMsg').textContent='Copied.'}catch{$('#csvMsg').textContent='Shown above; select and copy.'}});
+
+// ---------- tabs ----------
+const VIEWS=['log','form','plan','how'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'log';VIEWS.forEach(k=>$('#v-'+k).hidden=k!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v));if(v==='log')requestAnimationFrame(drawPace);if(v==='form'||v==='how')requestAnimationFrame(()=>{try{frame()}catch{}})}
+addEventListener('hashchange',route);
+
+// ---------- pose analysis ----------
+// IMAGE mode: every frame is detected on its own (no tracking lag), and the exact frame that was
+// analysed is painted on the canvas under the skeleton, so the two can never drift apart.
+let landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
+const vid=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d'),status=m=>$('#status').textContent=m,prog=p=>$('#bar').style.width=(p*100)+'%';
+const off=document.createElement('canvas'),octx=off.getContext('2d');
+// frames are scaled to at most 1280 px before detection: the model only sees 256 px, and 4K copies are slow
+function grab(){const s=Math.min(1,MAXDIM/Math.max(vid.videoWidth,vid.videoHeight)),w=Math.round(vid.videoWidth*s),h=Math.round(vid.videoHeight*s);if(off.width!==w||off.height!==h){off.width=w;off.height=h}octx.drawImage(vid,0,0,w,h);return off}
+let lastW=null;const detect=()=>{const r=landmarker.detect(grab());lastW=r.worldLandmarks?.[0]||null;return r.landmarks?.[0]||null};
+async function loadModel(){if(landmarker)return landmarker;status('Loading pose model (about 13 MB, once)…');
+  const base=new URL('mp/',location.href).href;const {FilesetResolver,PoseLandmarker}=await import(base+'vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks(base+'wasm');
+  const b64=await (await fetch(base+'pose_model_full.txt')).text();const bin=atob(b64.replace(/\s/g,''));const buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);MODEL_BUF=buf;
+  const opts=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5});
+  try{landmarker=await PoseLandmarker.createFromOptions(fs,opts('GPU'))}catch{landmarker=await PoseLandmarker.createFromOptions(fs,opts('CPU'))}
+  return landmarker}
+const seek=t=>new Promise(r=>{vid.onseeked=()=>r();vid.currentTime=t});
+const EDGES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+let issues=new Set(),trail=[],lastT=-1,contactHold=null,lastLm=null;
+const RED='#ff4b3a',BLUE='#5aa2ff';
+let placed=[];
+let bodyBox=null; // runner's outline on screen; labels are kept off it
+function pill(x,y,txt,col,size){ctx.font=`600 ${size}px Barlow,sans-serif`;const w=ctx.measureText(txt).width+size*.8,hh=size*1.45,W_=cv.width,H_=cv.height,ax=x,ay=y;
+  const hit=(X,Y)=>placed.some(r=>X<r[0]+r[2]&&X+w>r[0]&&Y-size*1.05<r[1]+r[3]&&Y-size*1.05+hh>r[1]);
+  const onBody=(X,Y)=>bodyBox&&X<bodyBox[2]&&X+w>bodyBox[0]&&Y-size*1.05<bodyBox[3]&&Y-size*1.05+hh>bodyBox[1];
+  const fit=X=>Math.max(2,Math.min(W_-w-2,X));y=Math.max(size*1.1,Math.min(H_-size*.4,y));x=fit(x);
+  if(bodyBox&&onBody(x,y)){const pad=size*.6,R=bodyBox[2]+pad,L=bodyBox[0]-pad-w; // move beside the runner, whichever side has room
+    x=R+w<=W_-2?R:L>=2?L:(W_-R-w>L?fit(R):fit(L));}
+  for(let k=0;k<14&&hit(x,y);k++)y+=hh*1.1;
+  if(y>H_-size*.4){y=Math.max(size*1.1,ay);for(let k=0;k<14&&hit(x,y);k++)y-=hh*1.1}
+  placed.push([x,y-size*1.05,w,hh]);
+  const cx=x<ax?x+w:x,cy=y-size*.3;if(Math.hypot(cx-ax,cy-ay)>size*1.2){ctx.save();ctx.strokeStyle=col;ctx.globalAlpha*=.8;ctx.lineWidth=Math.max(1,size*.08);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(cx,cy);ctx.stroke();ctx.beginPath();ctx.arc(ax,ay,size*.15,0,7);ctx.fillStyle=col;ctx.fill();ctx.restore()}
+  ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,y-size*1.05,w,hh,size*.35);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(txt,x+size*.4,y)}
+function dashed(a,b,col,lw){ctx.save();ctx.setLineDash([lw*3,lw*3]);ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore()}
+function arrow(a,b,col,lw){ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();const an=Math.atan2(b.y-a.y,b.x-a.x),h=lw*4;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-h*Math.cos(an-.5),b.y-h*Math.sin(an-.5));ctx.lineTo(b.x-h*Math.cos(an+.5),b.y-h*Math.sin(an+.5));ctx.closePath();ctx.fill()}
+function drawPose(lm,t){const W=off.width,H=off.height;if(!W||!vid.videoWidth)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  ctx.drawImage(off,0,0,W,H);placed=[];bodyBox=null;if(!lm)return;
+  {const vs=lm.filter((p,i)=>i>=11&&(p.visibility??1)>.3);if(vs.length){const xs=vs.map(p=>p.x*W),ys=vs.map(p=>p.y*H),m=W*.015;bodyBox=[Math.min(...xs)-m,Math.min(...ys)-H*.08,Math.max(...xs)+m,Math.max(...ys)+m]}}
+  const P=i=>({x:lm[i].x*W,y:lm[i].y*H}),lw=Math.max(2,W/300),fs=Math.max(14,Math.round(H/26));
+  const pulse=.5+.5*Math.sin(performance.now()/160),warn=k=>issues.has(k);
+  // skeleton
+  ctx.lineWidth=lw;ctx.lineCap='round';
+  EDGES.forEach(([a,b])=>{ctx.strokeStyle=a%2&&b%2?'rgba(255,255,255,.95)':a%2===0&&b%2===0?'rgba(255,255,255,.6)':'rgba(255,255,255,.85)';ctx.beginPath();const A=P(a),B=P(b);ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()});
+  ctx.fillStyle='#fff';[0,11,12,13,14,15,16,23,24,25,26,27,28].forEach(i=>{const p=P(i);ctx.beginPath();ctx.arc(p.x,p.y,lw*1.5,0,7);ctx.fill()});
+  if(!gait)return;
+  const hipM=mid(P(23),P(24)),shM=mid(P(11),P(12)),torso=Math.hypot(shM.x-hipM.x,shM.y-hipM.y);
+  if(t<lastT-.05||t-lastT>.3)trail=[];lastT=t;trail.push({t,x:hipM.x,y:hipM.y});trail=trail.filter(p=>t-p.t<1.2);
+  const view=gait.view||'side';
+  if(view==='side'){
+    // lean: body line vs vertical
+    const bad=warn('lean'),col=bad?RED:BLUE;dashed(hipM,{x:hipM.x,y:hipM.y-torso*1.25},'rgba(255,255,255,.8)',lw*.8);
+    ctx.globalAlpha=bad?.55+.45*pulse:1;ctx.strokeStyle=col;ctx.lineWidth=lw*1.6;ctx.beginPath();ctx.moveTo(hipM.x,hipM.y);ctx.lineTo(hipM.x+(shM.x-hipM.x)*1.25,hipM.y+(shM.y-hipM.y)*1.25);ctx.stroke();ctx.globalAlpha=1;
+    const lean=Math.atan2((shM.x-hipM.x)*(gait.dir||1),hipM.y-shM.y)*180/Math.PI;pill(shM.x+lw*8,shM.y-torso*.2,`lean ${Math.round(lean)}°`,col,fs*.8);
+    // bounce trail
+    if(trail.length>2){const b=warn('osc');ctx.strokeStyle=b?RED:BLUE;ctx.lineWidth=lw*1.3;ctx.beginPath();trail.forEach((p,i)=>{const x=hipM.x-(t-p.t)*torso*1.2*(gait.dir||1),y=p.y;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+      if(b){const ys=trail.map(p=>p.y),lo=Math.min(...ys),hi=Math.max(...ys);ctx.globalAlpha=.4+.6*pulse;pill(hipM.x-(gait.dir||1)*torso*1.5-(gait.dir>0?fs*5:0),lo-fs*.6,'bounce',RED,fs*.75);ctx.globalAlpha=1}}
+    // contact: hold the landing pose for 0.7 s of video and show where the foot landed vs the hip line
+    const f=frameAt(t);if(f?.contact)contactHold={t,lm,side:f.contact};
+    if(contactHold&&t-contactHold.t<.7&&t>=contactHold.t){const a=1-(t-contactHold.t)/.7,c=contactHold.lm,Q=i=>({x:c[i].x*W,y:c[i].y*H});
+      const[hp,kn,an,to]=contactHold.side==='L'?[23,25,27,31]:[24,26,28,32];const h=Q(hp),k=Q(kn),ak=Q(an),toe=Q(to),gy=Math.max(ak.y,toe.y)+lw*2;
+      const leg=Math.hypot(h.x-ak.x,h.y-ak.y),ahead=(ak.x-h.x)*(gait.dir||1)/leg;
+      ctx.globalAlpha=a;
+      dashed(h,{x:h.x,y:gy},'#fff',lw);
+      // target zone under the hip
+      ctx.fillStyle='rgba(90,162,255,.35)';ctx.fillRect(Math.min(h.x,h.x+(gait.dir||1)*leg*.2),gy-lw*3,leg*.2,lw*6);
+      const ob=warn('over')&&ahead>.2;if(Math.abs(ak.x-h.x)>lw*3)arrow({x:h.x,y:gy+lw*5},{x:ak.x,y:gy+lw*5},ob?RED:BLUE,lw*1.4);
+      pill(Math.min(h.x,ak.x),gy+lw*5+fs*1.6,ob?`foot ${Math.round(ahead*100)}% of leg ahead: land closer`:'landing under hips',ob?RED:BLUE,fs*.8);
+      const kA=ang(h,k,ak),kb=warn('knee')&&kA>160;ctx.strokeStyle=kb?RED:BLUE;ctx.lineWidth=lw*2;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.lineTo(k.x,k.y);ctx.lineTo(ak.x,ak.y);ctx.stroke();
+      pill(k.x+lw*6,k.y,`knee ${Math.round(kA)}°${kb?' – bend more':''}`,kb?RED:BLUE,fs*.75);
+      ctx.globalAlpha=1;pill(W*.02,H*.06,'Foot contact',RED,fs)}
+  }else{
+    // hip line tilt
+    const l=P(23),r=P(24),tilt=Math.abs(Math.atan2(l.y-r.y,l.x-r.x)*180/Math.PI);const tl=tilt>90?180-tilt:tilt,bad=warn('drop')&&tl>6,col=bad?RED:BLUE,ext=Math.hypot(l.x-r.x,l.y-r.y)*.6;
+    const ux=(l.x-r.x)/(Math.hypot(l.x-r.x,l.y-r.y)||1),uy=(l.y-r.y)/(Math.hypot(l.x-r.x,l.y-r.y)||1);
+    dashed({x:hipM.x-ext*2,y:hipM.y},{x:hipM.x+ext*2,y:hipM.y},'rgba(255,255,255,.8)',lw*.8);
+    ctx.globalAlpha=bad?.5+.5*pulse:1;ctx.strokeStyle=col;ctx.lineWidth=lw*2;ctx.beginPath();ctx.moveTo(l.x+ux*ext,l.y+uy*ext);ctx.lineTo(r.x-ux*ext,r.y-uy*ext);ctx.stroke();ctx.globalAlpha=1;
+    pill(Math.max(l.x,r.x)+ext,hipM.y,`hips ${Math.round(tl)}°${bad?' – drop':''}`,col,fs*.8);
+    // knees vs hip-ankle line
+    [[23,25,27],[24,26,28]].forEach(([h,k,a])=>{const H_=P(h),K=P(k),A=P(a);const lx=H_.x+(A.x-H_.x)*((K.y-H_.y)/((A.y-H_.y)||1e-6));const inward=(Math.sign(hipM.x-H_.x))*(K.x-lx)/Math.abs(l.x-r.x||1);
+      dashed(H_,A,'rgba(255,255,255,.7)',lw*.7);if(warn('valgus')&&inward>.15){ctx.globalAlpha=.4+.6*pulse;ctx.strokeStyle=RED;ctx.lineWidth=lw*1.5;ctx.beginPath();ctx.arc(K.x,K.y,lw*7,0,7);ctx.stroke();arrow({x:K.x,y:K.y},{x:lx,y:K.y},RED,lw*1.2);ctx.globalAlpha=1;pill(K.x+lw*9,K.y,'knee caving in',RED,fs*.7)}});
+    // arms vs midline
+    dashed({x:hipM.x,y:shM.y-torso*.3},{x:hipM.x,y:hipM.y+torso*.3},'rgba(255,255,255,.6)',lw*.7);
+    [[15,23],[16,24]].forEach(([w,h])=>{const Wp=P(w),side=Math.sign(P(h).x-hipM.x);const crossed=(hipM.x-Wp.x)*side>0;if(warn('cross')&&crossed){ctx.globalAlpha=.4+.6*pulse;ctx.fillStyle=RED;ctx.beginPath();ctx.arc(Wp.x,Wp.y,lw*5,0,7);ctx.fill();ctx.globalAlpha=1;pill(Wp.x+lw*7,Wp.y,'hand crossing middle',RED,fs*.7)}})}
+  // what to fix, top right
+}
+$('#file').addEventListener('change',e=>analyse(e.target.files[0]));
+const drop=$('#drop');drop.addEventListener('dragover',e=>e.preventDefault());drop.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])analyse(e.dataTransfer.files[0])});
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+// 1) quick scan of the whole video (~240 samples) to find where you are actually running
+function scanPt(t,lm){let sep=null;
+    if(lm){const v=i=>lm[i].visibility??1;if(v(27)>.3&&v(28)>.3){const k=vid.videoWidth/vid.videoHeight,d=(a,b)=>Math.hypot((lm[a].x-lm[b].x)*k,lm[a].y-lm[b].y),leg=d(23,27)||1;sep=d(27,28)/leg}}
+    let box=null;if(lm){const vs=lm.filter(p=>(p.visibility??1)>.3);if(vs.length>8)box=[Math.min(...vs.map(p=>p.x)),Math.min(...vs.map(p=>p.y)),Math.max(...vs.map(p=>p.x)),Math.max(...vs.map(p=>p.y))]}
+    return{t,sep,box}}
+async function scanVideo(dur){const step=Math.max(1,dur/240),pts=[],times=[];for(let t=.05;t<dur;t+=step)times.push(+t.toFixed(3));
+  if(await macHealth()&&$('#useMac').checked){try{await macUpload();status('Finding your steady running (on this Mac)…');const c0=performance.now();
+    const r=await fetch('api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:MAC_UP.info.id,times})});const j=await r.json();if(j.error)throw new Error(j.error);
+    j.pts.forEach(p=>pts.push(scanPt(p.t,p.lm&&p.lm.map(q=>({x:q[0],y:q[1],z:q[2],visibility:q[3]})))));prog(.4);console.info('[form check] Mac scan',((performance.now()-c0)/1000).toFixed(1)+'s');
+    const S={step,pts,dur};activity(S);return S}catch(e){console.warn('[form check] Mac scan failed, using the browser:',e.message);pts.length=0;MAC_UP=null}}
+  for(const t of times){await seek(t);const lm=detect();
+    pts.push(scanPt(t,lm));prog(.4*t/dur);if(pts.length%6===0){drawPose(lm,t);status('Finding your steady running… '+fmt(t)+' of '+fmt(dur))}}
+  const S={step,pts,dur};activity(S);return S}
+function activity(S){const v=S.pts.map(p=>p.sep);S.pts.forEach((p,i)=>{const w=[];for(let j=i-4;j<=i+4;j++)if(v[j]!=null)w.push(Math.min(v[j],1.6));
+  if(w.length<4){p.act=null;return}const m=w.reduce((a,b)=>a+b,0)/w.length;p.act=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/w.length)})}
+// score each 30 s window: body in view, and a big foot spread that stays the same through the window.
+// Splitting it in thirds and penalising differences between them skips set-up and speed changes.
+function pickWindow(S){const len=Math.min(WINS,S.dur);let best=null,bs=-1;const edge=S.dur>150?Math.min(60,S.dur*.08):0;
+  for(const pass of [edge,0]){for(const p0 of S.pts){if(p0.t<pass||p0.t+len>S.dur+S.step)continue;const w=S.pts.filter(p=>p.t>=p0.t&&p.t<p0.t+len);if(w.length<3)continue;
+      const v=w.filter(p=>p.act!=null).map(p=>p.act),pres=w.filter(p=>p.sep!=null).length/w.length;if(pres<.6||v.length<3)continue;
+      const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,m=avg(v);
+      const thirds=[0,1,2].map(i=>w.filter(p=>p.act!=null&&p.t>=p0.t+i*len/3&&p.t<p0.t+(i+1)*len/3).map(p=>p.act)).filter(a=>a.length).map(avg);
+      const spread=thirds.length>1?(Math.max(...thirds)-Math.min(...thirds))/(m||1):1,sc=pres*m*Math.max(0,1-spread);
+      if(sc>bs){bs=sc;best={a:p0.t,b:Math.min(S.dur,p0.t+len)}}}
+    if(best)break}
+  return best||{a:0,b:len}}
+function drawScan(){const box=$('#scan');if(!SCAN){box.hidden=true;return}box.hidden=false;const c=$('#scanCv'),dpr=devicePixelRatio||1,W=c.clientWidth*dpr,H=40*dpr;c.width=W;c.height=H;const x=c.getContext('2d'),X=t=>t/SCAN.dur*W;
+  x.fillStyle='rgba(31,111,209,.14)';x.fillRect(X(WIN.a),0,X(WIN.b)-X(WIN.a),H);(WIN.segs||[]).forEach(([p,q])=>{if(WIN.segs.length>1){x.fillStyle='rgba(31,111,209,.22)';x.fillRect(X(p),0,X(q)-X(p),H)}});const sv=SCAN.pts.map(p=>p.act).filter(v=>v!=null).sort((a,b)=>a-b),mx=Math.max(.01,sv[Math.floor(sv.length*.9)]||0),bw=Math.max(1,W/SCAN.pts.length-1);
+  SCAN.pts.forEach(p=>{const inW=WIN.segs&&WIN.segs.length>1?WIN.segs.some(([s,e])=>p.t>=s&&p.t<e):p.t>=WIN.a&&p.t<WIN.b;x.fillStyle=p.act==null?'#e4dfdb':inW?'#1f6fd1':'#9a938f';const hh=p.act==null?3*dpr:Math.max(3*dpr,Math.min(1,p.act/mx)*(H-6*dpr));x.fillRect(X(p.t),H-hh,bw,hh)});
+  x.strokeStyle='#1f6fd1';x.lineWidth=2*dpr;x.strokeRect(X(WIN.a)+dpr,dpr,X(WIN.b)-X(WIN.a)-2*dpr,H-2*dpr);
+  $('#scanTxt').textContent='Analysing '+fmt(WIN.a)+'–'+fmt(WIN.b)+' of '+fmt(SCAN.dur)+(WIN.whole?': your whole run, '+fmt(WIN.b-WIN.a)+' long, with set-up and cool-down skipped.':WIN.auto?', the steadiest running found.':'.')+' Tap the strip to check just 30 s around that point.';$('#wholeBtn').hidden=!!WIN.whole||!SCAN.run}
+// 2) analyse the chosen window by playing it (decoding in order is far faster than seeking to every frame)
+function captureSingle(a,b){return new Promise(async res=>{frames=[];const tgt=1/30,c0=performance.now();let last=-1,n=0,ms=0,fin=false,gaps=0,mode='play';
+  const done=()=>{if(fin)return;fin=true;vid.pause();console.info('[form check] capture',mode,'frames',frames.length,'gaps',gaps,'rate',vid.playbackRate,'ms/detect',(ms/Math.max(1,n)).toFixed(1),'took',((performance.now()-c0)/1000).toFixed(1)+'s');vid.playbackRate=+$('#speed').value;res()};
+  if(!vid.requestVideoFrameCallback){for(let t=a;t<b;t+=tgt){await seek(t);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,t);prog(pBase+(1-pBase)*(t-a)/(b-a));await new Promise(r=>setTimeout(r,0))}return done()}
+  await seek(a);vid.playbackRate=1;
+  const cb=(now,meta)=>{if(fin)return;const t=meta.mediaTime;if(t>=b){done();return}
+    // frames skipped (slow device or throttled tab): go back, slow down, or finish by seeking frame by frame
+    if(last>=0&&t-last>1.7*tgt){gaps++;if(vid.playbackRate>.25){vid.playbackRate/=2;vid.currentTime=last+tgt;vid.requestVideoFrameCallback(cb);return}
+      fin=true;vid.pause();(async()=>{for(let s=last+tgt;s<b;s+=tgt){await seek(s);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,s);prog(pBase+(1-pBase)*(s-a)/(b-a));await new Promise(r=>setTimeout(r,0))}fin=false;mode='seek';done()})();return}
+    if(t-last>=tgt*.9){last=t;const t0=performance.now();const lm=detect();ms+=performance.now()-t0;n++;frames.push({t,lm});if(n%3===0)drawPose(lm,t);prog(pBase+(1-pBase)*(t-a)/(b-a));
+      // slow playback down if detection can't keep up, so no frames are skipped
+      if(n===15&&ms/n>30)vid.playbackRate=.5;if(n===40&&ms/n>45)vid.playbackRate=.25}
+    vid.requestVideoFrameCallback(cb)};
+  vid.addEventListener('ended',done,{once:true});vid.requestVideoFrameCallback(cb);await vid.play().catch(()=>done())})}
+// ---- parallel analysis: several pose models in worker threads (GPU + CPU mix measured fastest) ----
+async function getPool(){if(POOL!==null)return POOL;POOL=false;
+  if(!window.Worker||!window.createImageBitmap||!vid.requestVideoFrameCallback||!MODEL_BUF)return POOL;
+  const cores=navigator.hardwareConcurrency||4,mobile=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  const plan=mobile?['GPU','CPU']:['GPU','GPU',...Array(Math.max(1,Math.min(4,Math.floor(cores/2)))).fill('CPU')];
+  const base=new URL('mp/',location.href).href;
+  const mk=d=>new Promise((res,rej)=>{const w=new Worker('pose-worker.js');const to=setTimeout(()=>rej('timeout'),30000);
+    w.onmessage=e=>{if(e.data.type==='ready'){clearTimeout(to);res({w,d:e.data.delegate,busy:false})}if(e.data.type==='error'){clearTimeout(to);rej(e.data.msg)}};w.onerror=e=>{clearTimeout(to);rej(e.message)};
+    w.postMessage({type:'init',base,buf:MODEL_BUF,delegate:d})});
+  status('Starting '+plan.length+' pose threads…');const got=(await Promise.allSettled(plan.map(mk))).filter(r=>r.status==='fulfilled').map(r=>r.value);
+  POOL=got.length>=2?got:false;if(!POOL)got.forEach(x=>x.w.terminate());console.info('[form check] pool',POOL?POOL.map(x=>x.d).join('+'):'off');return POOL}
+function captureWindow(a,b,crop=null){return new Promise(async res=>{const pool=await getPool();if(!pool){await captureSingle(a,b);return res()}
+  frames=[];const tgt=1/30,c0=performance.now(),RATES=[2,1.5,1,.75,.5,.25];let ri=0,last=-1,fin=false,inflight=0,gaps=0,sent=0,ms=0,got=0,seekTo=null;
+  const cw=crop?crop.w:vid.videoWidth,ch=crop?crop.h:vid.videoHeight,s=Math.min(1,(crop?640:960)/Math.max(cw,ch)),rw=Math.round(cw*s),rh=Math.round(ch*s);
+  pool.forEach(x=>{x.busy=false;x.w.onmessage=e=>{const m=e.data;if(m.type!=='res')return;x.busy=false;inflight--;got++;ms+=m.ms;frames.push({t:m.t,lm:uncrop(m.lm,crop)});finish()}});
+  const finish=()=>{if(!fin||inflight>0)return;frames.sort((p,q)=>p.t-q.t);vid.playbackRate=+$('#speed').value;
+    console.info('[form check] capture parallel',pool.length,'threads frames',frames.length,'gaps',gaps,'final rate',RATES[ri],'took',((performance.now()-c0)/1000).toFixed(1)+'s');res()};
+  const stop=()=>{if(fin)return;fin=true;vid.pause();finish()};
+  const back=()=>{gaps++;if(ri<RATES.length-1)ri++;vid.playbackRate=RATES[ri];vid.currentTime=last+tgt};
+  const cb=(now,meta)=>{if(fin)return;const t=meta.mediaTime;if(t>=b){stop();return}
+    if(last>=0&&t-last>1.7*tgt){back();vid.requestVideoFrameCallback(cb);return}
+    if(t-last>=tgt*.9){const x=pool.find(p=>!p.busy);if(!x){if(last>=0){back();vid.requestVideoFrameCallback(cb);return}}
+      else{last=t;x.busy=true;inflight++;sent++;(crop?createImageBitmap(vid,crop.x,crop.y,crop.w,crop.h,{resizeWidth:rw,resizeHeight:rh}):createImageBitmap(vid,{resizeWidth:rw,resizeHeight:rh})).then(bmp=>x.w.postMessage({type:'frame',t,bmp},[bmp])).catch(()=>{x.busy=false;inflight--});
+        if(sent%15===0){prog(pBase+(1-pBase)*(t-a)/(b-a));status('Analysing '+fmt(WIN.a)+'–'+fmt(WIN.b)+' on '+pool.length+' threads… '+fmt(t-a)+' of '+fmt(b-a)+' done')}}}
+    vid.requestVideoFrameCallback(cb)};
+  await seek(a);vid.playbackRate=RATES[ri];vid.addEventListener('ended',stop,{once:true});vid.requestVideoFrameCallback(cb);await vid.play().catch(()=>stop())})}
+// crop: the area you occupy during [a,b], plus a margin, in video pixels. null = use the full frame.
+function cropFor(a,b){if(!SCAN||window.RL_NOCROP)return null;const bs=SCAN.pts.filter(p=>p.box&&p.t>=a-1&&p.t<=b+1).map(p=>p.box);if(bs.length<3)return null;
+  const q=(arr,f)=>{const s=[...arr].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.max(0,Math.floor(s.length*f)))]};
+  let x0=q(bs.map(b=>b[0]),.05),y0=q(bs.map(b=>b[1]),.05),x1=q(bs.map(b=>b[2]),.95),y1=q(bs.map(b=>b[3]),.95);const w=x1-x0,hh=y1-y0;
+  x0-=w*.45;x1+=w*.45;y0-=hh*.2;y1+=hh*.12;x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(1,x1);y1=Math.min(1,y1);
+  if((x1-x0)*(y1-y0)>.7)return null;const W=vid.videoWidth,H=vid.videoHeight;
+  return{x:Math.round(x0*W),y:Math.round(y0*H),w:Math.round((x1-x0)*W),h:Math.round((y1-y0)*H)}}
+const uncrop=(lm,c)=>lm&&c?lm.map(p=>({...p,x:(c.x+p.x*c.w)/vid.videoWidth,y:(c.y+p.y*c.h)/vid.videoHeight})):lm;
+// segments: quick = 20 s at the start, middle and end of the run; whole = the run, split in thirds for the fatigue table
+function planSegs(a,b,mode){const L=b-a;if(mode!=='quick'||L<75)return{capture:[[a,b]],thirds:L>=45};
+  const s=20,m=Math.min(10,L*.04);return{capture:[[a+m,a+m+s],[a+L/2-s/2,a+L/2+s/2],[b-m-s,b-m]],thirds:false}}
+// the whole running stretch: longest run of samples with a big foot spread (short dips allowed)
+function runRange(S){const sm=S.pts.map(p=>p.act??0);
+  const sorted=[...sm].sort((a,b)=>a-b),thr=.62*(sorted[Math.floor(sorted.length*.85)]||0);/* walking in and out scores clearly lower than running */let best=null,st=-1,miss=0;
+  sm.forEach((x,i)=>{if(x>=thr){if(st<0)st=i;miss=0}else if(st>=0&&++miss>3){const e=i-miss;if(!best||e-st>best[1]-best[0])best=[st,e];st=-1;miss=0}});
+  if(st>=0){const e=sm.length-1-miss;if(!best||e-st>best[1]-best[0])best=[st,e]}
+  if(!best)return null;const a=S.pts[best[0]].t,b=Math.min(S.dur,S.pts[best[1]].t+S.step);return b-a>=10?{a,b}:null}
+async function analyse(file){if(!file||busy)return;$('#ph').hidden=true;
+  try{await loadModel()}catch(err){const off=/fetch|import|network/i.test(err.message)&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname);status(off?'Could not load the pose model: the local server has stopped. Start run-local.command again, then reload this page.':'Could not start the pose model in this browser: '+err.message);return}
+  busy=true;stopReplay();$('#replay').disabled=true;vctl(false);prog(0);frames=[];issues=new Set();contactHold=null;SCAN=null;drawScan();
+  CUR_FILE=file;TBL=null;vid.src=URL.createObjectURL(file);await new Promise(r=>vid.onloadedmetadata=r);const dur=vid.duration,t0=performance.now();
+  if(dur>WINS+10){const s0=performance.now();SCAN=await scanVideo(dur);console.info('[form check] scan',SCAN.pts.length,'samples',((performance.now()-s0)/1000).toFixed(1)+'s');const rr=runRange(SCAN);SCAN.run=rr;WIN=rr?{...rr,whole:true}:{...pickWindow(SCAN),auto:true};pBase=.25}else{WIN={a:0,b:dur};pBase=0}
+  drawScan();busy=false;await runWindow(t0)}
+// capture every segment; returns one sorted frame list per segment (engines plug in here)
+// ---- direct decoding engine: workers decode their own slices of the file (no playback, no seeking) ----
+async function wcTable(){if(!window.VideoDecoder||!window.MP4D||!CUR_FILE)return null;if(TBL&&TBL.file===CUR_FILE)return TBL.t;TBL={file:CUR_FILE,t:null};
+  try{const T=await MP4D.demux(CUR_FILE);const ok=await VideoDecoder.isConfigSupported({codec:T.codec,description:T.description,codedWidth:T.codedWidth,codedHeight:T.codedHeight});
+    if(!ok.supported)throw new Error('decoder does not support '+T.codec);TBL.t=T;console.info('[form check] direct decode on:',T.codec,T.count+' frames, rotation',T.rotation)}
+  catch(e){console.info('[form check] direct decode off:',e.message)}return TBL.t}
+// adaptive sampling leaves gaps between landings; rebuild an even 30 fps timeline (real frames where we have them, in-between frames interpolated)
+function resample(fr,a,b){const out=[],g=1/30,n=Math.floor((b-a)/g);let j=0;const lerpLm=(p,q,k)=>p.map((u,i)=>({x:u.x+(q[i].x-u.x)*k,y:u.y+(q[i].y-u.y)*k,z:u.z+(q[i].z-u.z)*k,visibility:Math.min(u.visibility??1,q[i].visibility??1)}));
+  for(let k=0;k<n;k++){const t=a+k*g;while(j+1<fr.length&&fr[j+1].t<=t)j++;const p=fr[j],q=fr[j+1];
+    if(p&&Math.abs(p.t-t)<=g/2){out.push({t,lm:p.lm});continue}if(q&&Math.abs(q.t-t)<=g/2){out.push({t,lm:q.lm});continue}
+    if(p&&q&&p.t<=t&&q.t>=t&&p.lm&&q.lm&&q.t-p.t<=3*g){out.push({t,lm:lerpLm(p.lm,q.lm,(t-p.t)/(q.t-p.t))});continue}out.push({t,lm:null})}
+  return out}
+async function captureSegmentsWC(segs,crop,T,pool){const total=segs.reduce((s,[a,b])=>s+b-a,0),piece=Math.max(3,total/(pool.length*2)),jobs=[];
+  segs.forEach(([a,b],si)=>{const n=Math.max(1,Math.round((b-a)/piece));for(let k=0;k<n;k++)jobs.push({si,a:a+(b-a)*k/n,b:a+(b-a)*(k+1)/n})});
+  const out=segs.map(()=>[]),c0=performance.now(),cfg={codec:T.codec,description:T.description,codedWidth:T.codedWidth,codedHeight:T.codedHeight};let next=0,doneT=0,dec=0,det=0,failed=null;
+  await new Promise(resolve=>{let active=0;const run=x=>{if(failed||next>=jobs.length){if(active===0)resolve();return}
+    const id=next++,j=jobs[id],{first,last}=MP4D.range(T,j.a,j.b);active++;
+    const S={offset:T.offset.slice(first,last+1),size:T.size.slice(first,last+1),time:T.time.slice(first,last+1),key:T.key.slice(first,last+1)};
+    x.w.onmessage=e=>{const m=e.data;if(m.job!==id)return;if(m.type==='res'){out[j.si].push({t:m.t,lm:m.lm});return}
+      if(m.type==='done'){active--;if(m.err)failed=m.err;dec+=m.decoded;det+=m.detected;doneT+=j.b-j.a;prog(pBase0+(1-pBase0)*doneT/total);
+        status('Analysing on '+pool.length+' threads (direct decode)… '+fmt(doneT)+' of '+fmt(total)+' done');run(x)}};
+    x.w.postMessage({type:'decode',job:id,file:CUR_FILE,cfg,rot:T.rotation,dispW:vid.videoWidth,dispH:vid.videoHeight,S,a:j.a,b:j.b,crop,outMax:crop?640:960,adaptive:window.RL_ADAPTIVE!==false})};
+    pool.forEach(run)});
+  pool.forEach(x=>x.w.onmessage=null);
+  console.info('[form check] direct decode',jobs.length,'jobs on',pool.length,'threads: decoded',dec,'detected',det,failed?'FAILED '+failed:'','took',((performance.now()-c0)/1000).toFixed(1)+'s');
+  if(failed)return null;return out.map((fr,i)=>resample(fr.sort((p,q)=>p.t-q.t),segs[i][0],segs[i][1]))}
+// ---- optional Mac engine (only when the page is served by engine/server.py) ----
+let MAC=null,MAC_UP=null;
+async function macHealth(){if(MAC!==null)return MAC;MAC=false;if(!/^https?:$/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return MAC;
+  try{const c=new AbortController();setTimeout(()=>c.abort(),1200);const r=await fetch('api/health',{signal:c.signal,cache:'no-store'});const j=await r.json();if(j.ok)MAC=j}catch{}return MAC}
+macHealth().then(m=>{if(m){$('#macOpt').hidden=false;console.info('[form check] Mac engine available:',m.procs+' processes, '+m.delegate)}});
+async function macUpload(){if(MAC_UP&&MAC_UP.file===CUR_FILE)return;status('Sending the video to this Mac…');
+  const r=await fetch('api/upload',{method:'POST',body:CUR_FILE});if(!r.ok)throw new Error('upload '+r.status);MAC_UP={file:CUR_FILE,info:await r.json()}}
+async function captureSegmentsMac(segs,crop){const c0=performance.now();
+  await macUpload();
+  const inf=MAC_UP.info,same=inf.w===vid.videoWidth&&inf.h===vid.videoHeight;const up=((performance.now()-c0)/1000).toFixed(1);
+  const r=await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null})});
+  const rd=r.body.getReader(),td=new TextDecoder();let buf='',res=null;
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=td.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line)continue;const m=JSON.parse(line);
+      if(m.error)throw new Error(m.error);if(m.total){prog(pBase0+(1-pBase0)*m.done/m.total);status('Analysing on this Mac… '+fmt(m.done)+' of '+fmt(m.total)+' done')}if(m.segs)res=m}}
+  if(!res)throw new Error('no result');
+  console.info('[form check] Mac engine: upload',up+'s, analyse',res.secs+'s, total',((performance.now()-c0)/1000).toFixed(1)+'s');
+  return res.segs.map((fr,i)=>resample(fr.map(f=>({t:f.t,lm:f.lm&&f.lm.map(p=>({x:p[0],y:p[1],z:p[2],visibility:p[3]}))})),segs[i][0],segs[i][1]))}
+async function captureSegments(segs,crop){
+  if(await macHealth()&&$('#useMac').checked){try{return await captureSegmentsMac(segs,crop)}catch(e){console.warn('[form check] Mac engine failed, using the browser:',e.message);MAC_UP=null}}
+  const pool=await getPool();const T=pool&&await wcTable();if(T){const r=await captureSegmentsWC(segs,crop,T,pool);if(r)return r}
+  const out=[];for(let i=0;i<segs.length;i++){const[a,b]=segs[i];pBase=pBase0+(1-pBase0)*i/segs.length;await captureWindow(a,b,crop);out.push(frames.slice())}return out}
+let pBase0=0;
+const fpsOf=fr=>fr.length>1?Math.max(10,Math.min(60,Math.round((fr.length-1)/(fr.at(-1).t-fr[0].t)))):30;
+function metricsOf(fr){const keep=frames,kf=fps;frames=fr;fps=fpsOf(fr);let m=null;try{m=metrics()}catch(e){console.warn(e)}frames=keep;fps=kf;return m}
+const MKEYS=['cadence','oscCm','lean','over','knee','heel','drop','valgus','cross'];
+async function runWindow(t0=performance.now()){if(busy)return;busy=true;$('#fixChips').innerHTML='';const g0=gait;gait=null;issues=new Set();contactHold=null;stopReplay();$('#replay').disabled=true;vctl(false);
+  const plan=planSegs(WIN.a,WIN.b,WIN.whole?$('#amode').value:'whole');WIN.segs=plan.capture;drawScan();const crop=cropFor(WIN.a,WIN.b);pBase0=pBase;
+  console.info('[form check] segments',plan.capture.map(s=>s.map(fmt).join('–')).join(', '),'crop',crop?crop.w+'x'+crop.h:'full frame');
+  status('Analysing '+(plan.capture.length>1?plan.capture.length+' parts of your run':fmt(WIN.a)+'–'+fmt(WIN.b))+'…');
+  const parts=(await captureSegments(plan.capture,crop)).filter(p=>p.length);prog(1);busy=false;
+  frames=parts.flat();fps=fpsOf(parts[0]||[]);
+  const seen=frames.filter(f=>f.lm).length;
+  if(seen<fps*2){gait=g0;status('Body found in only '+seen+' frames here. '+(SCAN?'Tap the strip to pick a part where you are running in full view.':'Try a steadier clip with your whole body in view.'));return}
+  // per-part metrics: the 3 quick samples, or the whole run split into thirds
+  let per=parts.map(metricsOf).filter(Boolean);
+  if(plan.thirds&&parts.length===1){const fr=parts[0],t0_=fr[0].t,L=fr.at(-1).t-t0_;per=[0,1,2].map(i=>metricsOf(fr.filter(f=>f.t>=t0_+i*L/3&&f.t<t0_+(i+1)*L/3))).filter(Boolean)}
+  gait=parts.length===1?metricsOf(parts[0]):(()=>{const g={...per[0]};MKEYS.forEach(k=>{const v=per.map(m=>m[k]).filter(isFinite).sort((x,y)=>x-y);g[k]=v.length?v[Math.floor(v.length/2)]:NaN});g.frames=frames.length;return g})();
+  for(const m of parts.length===1?[]:per)if(m.dir){gait.dir=m.dir;break}
+  if(per.length>=2)gait.parts=per.map(m=>Object.fromEntries(MKEYS.map(k=>[k,m[k]])));
+  frames=parts.flat();fps=fpsOf(parts[0]);
+  gait.view=$('#view').value;gait.when=today();gait.session=$('#vType').value;gait.from=WIN.a;
+  issues=new Set(judge(gait).filter(f=>f.lvl!=='ok').map(f=>f.k));$('#fixChips').innerHTML=[...issues].map(k=>`<span>Fix: ${NAMES[k]}</span>`).join('');
+  status('Done in '+Math.round((performance.now()-t0)/1000)+' s: '+seen+' of '+frames.length+' frames tracked ('+(plan.capture.length>1?plan.capture.length+' × 20 s across '+fmt(WIN.a)+'–'+fmt(WIN.b):fmt(WIN.a)+'–'+fmt(WIN.b))+'). Press Replay to see what to fix, highlighted in red.');
+  showFindings();persistGait();renderPlan();$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek(plan.capture[0][0]+.02);overlayNow(vid.currentTime)}
+$('#scanCv').addEventListener('click',e=>{if(!SCAN||busy)return;const r=e.currentTarget.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*SCAN.dur,len=Math.min(WINS,SCAN.dur);
+  const a=Math.max(0,Math.min(SCAN.dur-len,t-len/2));WIN={a,b:a+len};pBase=0;drawScan();runWindow()});
+addEventListener('resize',()=>{if(SCAN)drawScan()});
+window.__rlDebug=()=>({SCAN,WIN,n:frames.length,fps,frames});
+$('#wholeBtn').addEventListener('click',()=>{if(!SCAN?.run||busy)return;WIN={...SCAN.run,whole:true};pBase=0;drawScan();runWindow()});
+function vctl(on){['#pauseBtn','#step','#speed'].forEach(q=>$(q).disabled=!on)}
+let rvfc=null,rafId=0,holdRaf=0;
+function frameAt(t){let best=null,d=.6/fps;for(const f of frames){const x=Math.abs(f.t-t);if(x<=d){d=x;best=f}}return best}
+function overlayNow(t){if(!landmarker||!vid.videoWidth)return;const lm=detect();lastLm=lm;drawPose(lm,t);if(U3)drawUser3D(lastW);return lm}
+// keep pulsing highlights alive while paused
+function holdLoop(){cancelAnimationFrame(holdRaf);const t=vid.currentTime;const tick=()=>{if(!vid.paused||$('#replay').disabled)return;drawPose(lastLm,t);if(U3)drawUser3D(lastW);holdRaf=requestAnimationFrame(tick)};tick()}
+function stopReplay(){vid.pause();if(rvfc!=null&&vid.cancelVideoFrameCallback)vid.cancelVideoFrameCallback(rvfc);rvfc=null;cancelAnimationFrame(rafId);cancelAnimationFrame(holdRaf);$('#pauseBtn').textContent='Pause'}
+function onFrame(now,meta){if(meta.mediaTime>=WIN.b){stopReplay();$('#pauseBtn').textContent='Play';holdLoop();return}overlayNow(meta.mediaTime);if(!vid.paused&&!vid.ended)rvfc=vid.requestVideoFrameCallback(onFrame)}
+function rafLoop(){if(vid.currentTime>=WIN.b){stopReplay();$('#pauseBtn').textContent='Play';holdLoop();return}overlayNow(vid.currentTime);if(!vid.paused&&!vid.ended)rafId=requestAnimationFrame(rafLoop)}
+async function startPlay(){cancelAnimationFrame(holdRaf);vid.playbackRate=+$('#speed').value;await vid.play().catch(()=>{});$('#pauseBtn').textContent='Pause';
+  if(vid.requestVideoFrameCallback)rvfc=vid.requestVideoFrameCallback(onFrame);else rafLoop()}
+$('#replay').addEventListener('click',()=>{stopReplay();trail=[];contactHold=null;vid.currentTime=WIN.a;vid.addEventListener('seeked',startPlay,{once:true})});
+$('#pauseBtn').addEventListener('click',()=>{if(vid.paused){startPlay()}else{stopReplay();$('#pauseBtn').textContent='Play';holdLoop()}});
+$('#speed').addEventListener('change',()=>vid.playbackRate=+$('#speed').value);
+$('#step').addEventListener('click',()=>{stopReplay();$('#pauseBtn').textContent='Play';vid.currentTime=Math.min(vid.duration,vid.currentTime+1/fps)});
+vid.addEventListener('seeked',()=>{if(vid.paused&&!$('#replay').disabled){overlayNow(vid.currentTime);holdLoop()}});
+vid.addEventListener('ended',()=>{$('#pauseBtn').textContent='Play';holdLoop()});vctl(false);
+
+const ang=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)))))*180/Math.PI};
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const smooth=(a,k=2)=>a.map((_,i)=>{let s=0,n=0;for(let j=i-k;j<=i+k;j++)if(a[j]!=null){s+=a[j];n++}return n?s/n:null});
+function peaks(sig,minGap){const out=[];for(let i=1;i<sig.length-1;i++){if(sig[i]==null)continue;let ok=true;for(let j=Math.max(0,i-minGap);j<=Math.min(sig.length-1,i+minGap);j++)if(j!==i&&sig[j]!=null&&sig[j]>sig[i]){ok=false;break}if(ok)out.push(i)}return out}
+const med=a=>{const s=a.filter(isFinite).sort((x,y)=>x-y);return s.length?s[s.length>>1]:NaN};
+function metrics(){const F=frames,H=vid.videoHeight,W=vid.videoWidth,asp=W/H;const P=(lm,i)=>({x:lm[i].x*asp,y:lm[i].y});
+  const hipY=smooth(F.map(f=>f.lm?mid(P(f.lm,23),P(f.lm,24)).y:null),2);
+  const torso=med(F.map(f=>f.lm?Math.hypot(mid(P(f.lm,11),P(f.lm,12)).x-mid(P(f.lm,23),P(f.lm,24)).x,mid(P(f.lm,11),P(f.lm,12)).y-mid(P(f.lm,23),P(f.lm,24)).y):NaN));
+  const gap=Math.round(fps*0.22);
+  const steps=peaks(hipY,gap);const span=(F[steps.at(-1)]?.t-F[steps[0]]?.t)||0;
+  const cadence=steps.length>3&&span>0?(steps.length-1)/span*60:NaN;
+  const lows=peaks(hipY.map(v=>v==null?null:-v),gap);
+  const osc=med(steps.map(i=>{const n=lows.filter(j=>Math.abs(j-i)<gap*2.2).map(j=>hipY[i]-hipY[j]);return n.length?Math.max(...n):NaN}));
+  const oscCm=osc/torso*50;
+  const ac=cadenceAC(F,asp);const m={cadence:isFinite(ac)?ac:cadence,oscCm,frames:F.length};
+  const view=$('#view').value;
+  if(view==='side'){
+    const dir=Math.sign(med(F.map(f=>f.lm?P(f.lm,0).x-mid(P(f.lm,11),P(f.lm,12)).x:NaN)))||1;
+    const leans=F.map(f=>{if(!f.lm)return NaN;const s=mid(P(f.lm,11),P(f.lm,12)),h=mid(P(f.lm,23),P(f.lm,24));return Math.atan2((s.x-h.x)*dir,h.y-s.y)*180/Math.PI});
+    m.lean=med(leans);m.dir=dir;
+    const over=[],knee=[],heel=[],landT=[];
+    [[23,25,27,29,31],[24,26,28,30,32]].forEach(([hp,kn,an,he,to])=>{
+      const ay=smooth(F.map(f=>f.lm?P(f.lm,an).y:null),1);
+      peaks(ay,gap).forEach(i=>{const lm=F[i].lm;if(!lm)return;F[i].contact=hp===23?'L':'R';landT.push(F[i].t);const h=P(lm,hp),a=P(lm,an),k=P(lm,kn);const leg=Math.hypot(h.x-a.x,h.y-a.y);
+        over.push((a.x-h.x)*dir/leg);knee.push(ang(h,k,a));heel.push(P(lm,he).y-P(lm,to).y>0.01?1:0)})});
+    // cadence from foot landings (both feet) is steadier than hip-bounce peaks, which fade when bounce is small
+    m.over=med(over);m.knee=med(knee);m.heel=heel.length?heel.reduce((a,b)=>a+b,0)/heel.length:NaN;
+  }else{
+    const drop=[],valg=[],cross=[];
+    F.forEach(f=>{if(!f.lm)return;const l=P(f.lm,23),r=P(f.lm,24);drop.push(Math.abs(Math.atan2(l.y-r.y,l.x-r.x)*180/Math.PI)%180);
+      const midx=(l.x+r.x)/2,hw=Math.abs(l.x-r.x);
+      [[23,25,27,1],[24,26,28,-1]].forEach(([h,k,a])=>{const H_=P(f.lm,h),K=P(f.lm,k),A=P(f.lm,a);const lx=H_.x+(A.x-H_.x)*((K.y-H_.y)/((A.y-H_.y)||1e-6));valg.push((Math.sign(midx-H_.x))*(K.x-lx)/hw)});
+      [[15,23],[16,24]].forEach(([w,h])=>{const wx=P(f.lm,w).x,side=Math.sign(P(f.lm,h).x-midx);cross.push((midx-wx)*side/hw)})});
+    const d=drop.map(v=>v>90?180-v:v).sort((a,b)=>a-b);m.drop=d[Math.floor(d.length*.9)]||NaN;
+    const vs=valg.filter(isFinite).sort((a,b)=>a-b);m.valgus=vs[Math.floor(vs.length*.9)]||NaN;
+    const cs=cross.filter(isFinite).sort((a,b)=>a-b);m.cross=cs[Math.floor(cs.length*.9)]||NaN;
+  }
+  return m}
+// cadence from the rhythm of the feet: the gap between the ankles swings once per stride (2 steps).
+// Autocorrelation finds that period even with missed frames or very little bounce.
+function cadenceAC(F,asp){if(F.length<fps*4)return NaN;let best=NaN,bq=.3;
+  for(const sig of [f=>(f.lm[27].x-f.lm[28].x)*asp,f=>f.lm[27].y-f.lm[28].y]){
+    let s=F.map(f=>f.lm?sig(f):NaN);const ok=s.map(isFinite);if(ok.filter(Boolean).length<F.length*.6)continue;
+    for(let i=0;i<s.length;i++)if(!ok[i]){let a=i-1;while(a>=0&&!ok[a])a--;let b=i+1;while(b<s.length&&!ok[b])b++;s[i]=a<0?s[b]:b>=s.length?s[a]:s[a]+(s[b]-s[a])*(i-a)/(b-a)}
+    const w=Math.round(fps);s=s.map((v,i)=>{let t=0,n=0;for(let j=Math.max(0,i-w);j<=Math.min(s.length-1,i+w);j++){t+=s[j];n++}return v-t/n});
+    const e=s.reduce((x,y)=>x+y*y,0);if(!e)continue;const lo=Math.round(.45*fps),hi=Math.min(Math.round(1.6*fps),Math.floor(s.length/2));const r=[];
+    for(let L=lo;L<=hi;L++){let c=0;for(let i=0;i+L<s.length;i++)c+=s[i]*s[i+L];r[L]=c/e*s.length/(s.length-L)}
+    let mx=-1;for(let L=lo;L<=hi;L++)mx=Math.max(mx,r[L]);if(mx<bq)continue;
+    for(let L=lo+1;L<hi;L++)if(r[L]>=r[L-1]&&r[L]>=r[L+1]&&r[L]>=.85*mx){const d=(r[L-1]-r[L+1])/(2*(r[L-1]-2*r[L]+r[L+1])||1),P=(L+(isFinite(d)?Math.max(-.5,Math.min(.5,d)):0))/fps;best=120/P;bq=mx;break}}
+  return best}
+function judge(g){const L=[];const add=(k,val,txt,lvl,why,fix)=>{if(isFinite(val))L.push({k,txt,lvl,why,fix})};
+  add('cadence',g.cadence,Math.round(g.cadence)+' spm',g.cadence<155?'hi':g.cadence<165?'mid':'ok','Cadence (steps per minute). Easy running is usually 160–180; low cadence tends to come with overstriding and more load per step.','Raise by 5% for a few weeks with a metronome app or a playlist at the target beat. Keep your speed the same; take shorter steps.');
+  add('osc',g.oscCm,'~'+g.oscCm.toFixed(1)+' cm',g.oscCm>11?'hi':g.oscCm>9?'mid':'ok','Vertical bounce of your hips per step. 6–9 cm is typical; more means energy going up instead of forward.','Think "run quiet": quicker steps, push back not up. Add skipping drills and calf raises.');
+  if(g.view==='side'||g.lean!=null){
+  add('lean',g.lean,g.lean.toFixed(0)+'°',g.lean<0?'hi':g.lean<2||g.lean>14?'mid':'ok','Body lean from vertical. A slight forward lean of 3–10° from the ankles helps; leaning back acts like a brake, bending at the waist strains the low back.',g.lean<2?'Lean from the ankles like a ski jumper, hips forward, chest proud. Practise with the wall drill.':'Stand taller: lean from ankles, not waist. Strengthen core with planks and dead bugs.');
+  add('over',g.over,(g.over*100).toFixed(0)+'% of leg',g.over>.3?'hi':g.over>.2?'mid':'ok','How far your foot lands ahead of your hip at contact. Landing far ahead (overstriding) brakes each step and loads the knee and shin.','Land under your hips: raise cadence, cue "feet underneath", and do A-skips and short hill strides.');
+  add('knee',g.knee,Math.round(g.knee)+'°',g.knee>168?'hi':g.knee>160?'mid':'ok','Knee angle at contact (180° = straight). Landing on a nearly straight leg sends impact up the leg; a soft bend absorbs it.','Cue "soft knees" and quicker steps; add single-leg squats and step-downs.');
+  add('heel',g.heel,Math.round(g.heel*100)+'% heel first',g.heel>.6&&g.over>.2?'mid':'ok','Share of steps landing heel first. Heel striking is fine on its own; it matters when it comes with overstriding.','Do not force a forefoot strike. Fix where the foot lands (under you), and the strike sorts itself out.')}
+  if(g.view!=='side'){
+  add('drop',g.drop,g.drop.toFixed(0)+'° hip drop',g.drop>9?'hi':g.drop>6?'mid':'ok','How far the hip on the swing side sinks when you stand on one leg. A big drop points to weak glute medius and links to knee and IT-band pain.','Side planks, clamshells, single-leg deadlifts and lateral band walks, 3× a week.');
+  add('valgus',g.valgus,(g.valgus*100).toFixed(0)+'% inward',g.valgus>.25?'hi':g.valgus>.15?'mid':'ok','Knee collapsing inward on landing (valgus).','Single-leg squats in front of a mirror with knee over 2nd toe, banded squats, hip-strength work.');
+  add('cross',g.cross,(g.cross*100).toFixed(0)+'% across',g.cross>.15?'mid':'ok','Hands swinging across your body midline, which twists the trunk.','Swing elbows back, hands brush your hip pocket; drill arm swing seated or standing for 30 s.')}
+  return L}
+const NAMES={cadence:'Cadence',osc:'Bounce',lean:'Body lean',over:'Overstride',knee:'Knee at landing',heel:'Foot strike',drop:'Hip drop',valgus:'Knee collapse',cross:'Arm crossover'};
+const LV={ok:'Good',mid:'Work on',hi:'Fix first'};
+
+// ---------- "now vs aim" animations for each finding ----------
+function variant(k,now){const R=MODES.run,M={...R,KF:R.KF.map(r=>r.slice()),n:now?'Now':'Aim for',col:now?'#c63d2f':'#151314'};if(!now)return M;
+  const red='#c63d2f',lab=(x,y,t)=>`<text x="${x}" y="${y}" font-size="22" fill="${red}" font-weight="600">${t}</text>`;
+  if(k==='over'||k==='heel'){M.KF=[[0,32,27],[.15,14,-10],[.32,-20,-40],[.47,-6,-100],[.66,40,-8],[.86,36,26],[1,32,27]];M.mark=P=>lab(330,120,'foot lands far ahead')}
+  if(k==='knee'){M.KF=[[0,24,22],[.15,13,-6],[.32,-22,-42],[.47,-6,-100],[.66,40,-18],[.86,32,26],[1,24,22]];M.mark=P=>lab(330,120,'knee straight on landing')}
+  if(k==='lean'){const back=!gait||gait.lean<2;M.lean=back?-5:20;M.mark=P=>lab(330,120,back?'leaning back':'bent at waist')}
+  if(k==='cadence'){M.speed=.45;M.KF=R.KF.map(([p,t,s])=>[p,t*1.3,s*1.1]);M.mark=P=>lab(330,120,'long, slow steps')}
+  if(k==='osc'){M.bounce=26;M.mark=P=>lab(330,120,'too much up-down')}
+  return M}
+function drawFront(svg,ph,k,now){const col=now?'#c63d2f':'#151314',grey='#b9b2ae',s=Math.sin(2*Math.PI*ph),st=s>=0?1:-1,a=Math.abs(s),cx=300,hy=210,gy=372;
+  const tilt=(now&&k==='drop'?12:2)*st*a,tn=Math.tan(tilt*Math.PI/180);const hl={x:cx-40,y:hy+40*tn},hr={x:cx+40,y:hy-40*tn};
+  const leg=(h,stance,side)=>{if(stance){const inw=now&&k==='valgus'?26*a:0;const kn={x:h.x-side*inw,y:(h.y+gy)/2};return[h,kn,{x:h.x+side*4,y:gy}]}const kn={x:h.x,y:h.y+70};return[h,kn,{x:h.x+side*2,y:h.y+130-25*a}]};
+  const L_=leg(hl,st<0,-1),R_=leg(hr,st>0,1);
+  const sh={l:{x:cx-50,y:hy-112},r:{x:cx+50,y:hy-112}};
+  const hand=(sx,side,fw)=>{const cross=now&&k==='cross';const x=cross?cx-side*(-25+70*fw):sx+side*(10-16*fw);return{e:{x:sx+side*20,y:hy-58},h:{x,y:hy-35-45*fw}}};
+  const fl=Math.max(0,s),fr=Math.max(0,-s);const ha=hand(sh.l.x,-1,fl),hb=hand(sh.r.x,1,fr);
+  const ln=(pts,c,w)=>`<polyline points="${pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let g=`<line x1="40" y1="${gy}" x2="560" y2="${gy}" stroke="#cfc8c3" stroke-width="2"/><line x1="${cx}" y1="60" x2="${cx}" y2="${gy}" stroke="#bdb6b2" stroke-dasharray="4 6"/>`;
+  g+=`<line x1="200" y1="${hy}" x2="400" y2="${hy}" stroke="#bdb6b2" stroke-dasharray="4 6"/>`;
+  g+=ln([sh.l,sh.r],'#151314',8)+ln([{x:cx,y:hy-112},{x:cx,y:hy}],'#151314',10)+`<circle cx="${cx}" cy="${hy-150}" r="22" fill="#151314"/>`;
+  g+=ln(L_,st<0?'#151314':grey,10)+ln(R_,st>0?'#151314':grey,10);
+  g+=ln([sh.l,ha.e,ha.h],'#151314',7)+ln([sh.r,hb.e,hb.h],'#151314',7);
+  const hipCol=k==='drop'?col:'#151314';g+=`<line x1="${hl.x-30}" y1="${hl.y+30*tn}" x2="${hr.x+30}" y2="${hr.y-30*tn}" stroke="${hipCol}" stroke-width="6" stroke-linecap="round"/>`;
+  if(now){const t={drop:'hip drops on the swing side',valgus:'knee caves inward',cross:'hands cross the middle'}[k];g+=`<text x="300" y="408" text-anchor="middle" font-size="22" font-weight="600" fill="${col}">${t}</text>`}
+  g+=`<text x="24" y="40" font-size="26" font-weight="700" fill="${col}" font-family="Barlow Condensed,sans-serif">${now?'Now':'Aim for'}</text>`;
+  svg.innerHTML=g}
+const FRONT=new Set(['drop','valgus','cross']);
+let demoN=0;function tickDemos(t){demoN++;if(!$('#v-form').hidden&&!document.hidden){const svgs=document.querySelectorAll('[data-demo]');svgs.forEach(svg=>{const k=svg.dataset.demo,now=svg.dataset.now==='1';
+  if(svg.tagName==='CANVAS'){const b=svg.getBoundingClientRect();if(demoN%2||b.bottom<0||b.top>innerHeight)return;try{drawDemo3D(svg,k,now,t)}catch(e){}return}
+  if(FRONT.has(k))drawFront(svg,(t/1000*.7)%1,k,now);else{const M=variant(k,now);drawStick(svg,(t/1000*M.speed)%1,false,M)}})}
+  if(!reduce)requestAnimationFrame(tickDemos)}
+function showFindings(){if(!gait){return}const L=judge(gait);
+  $('#findings').classList.remove('muted');
+  $('#findings').innerHTML=`<p class="small muted">${esc(gait.session||'')} · ${esc(gait.view)} view · ${esc(gait.when||'')}</p>`+L.sort((a,b)=>({hi:0,mid:1,ok:2})[a.lvl]-({hi:0,mid:1,ok:2})[b.lvl]).map(f=>`<div class="find"><div class="num ${f.lvl}">${esc(f.txt)}</div><div><b>${NAMES[f.k]}</b> <span class="${f.lvl}">· ${LV[f.lvl]}</span><p class="small">${f.why}</p>${f.lvl!=='ok'?`<p class="small"><b>Do:</b> ${f.fix}</p>`:''}</div>${f.lvl!=='ok'&&(DEMO.has(f.k))?`<div class="demo"><figure>${demoEl(f.k,1)}<figcaption>Now: what the video shows (exaggerated)</figcaption></figure><figure>${demoEl(f.k,0)}<figcaption>Aim for</figcaption></figure></div>`:''}${f.lvl!=='ok'&&CLIP[f.k]?`<details class="fclip"><summary>Watch the fault vs the fix (10 s clip)</summary><video controls playsinline muted preload="none" src="clips/${CLIP[f.k]}.mp4" poster="clips/${CLIP[f.k]}.jpg" aria-label="${NAMES[f.k]}: fault versus fix clip"></video></details>`:''}</div>`).join('');
+  if(gait.parts&&gait.parts.length>=2)$('#findings').insertAdjacentHTML('beforeend',fatigueTable(gait));
+  if(reduce)requestAnimationFrame(()=>tickDemos(400))}
+function fatigueTable(g){const P=g.parts,cols=['Start','Middle','End'].slice(0,P.length),side=g.view==='side';
+  const rows=(side?[['cadence','Cadence',v=>Math.round(v)+' spm',1],['oscCm','Bounce',v=>v.toFixed(1)+' cm',-1],['lean','Lean',v=>v.toFixed(0)+'°',0],['over','Foot ahead of hip',v=>Math.round(v*100)+'% of leg',-1],['knee','Knee at landing',v=>Math.round(v)+'°',-1]]
+    :[['cadence','Cadence',v=>Math.round(v)+' spm',1],['oscCm','Bounce',v=>v.toFixed(1)+' cm',-1],['drop','Hip drop',v=>v.toFixed(0)+'°',-1],['valgus','Knee inward',v=>Math.round(v*100)+'%',-1],['cross','Arm crossover',v=>Math.round(v*100)+'%',-1]]).filter(r=>P.some(p=>isFinite(p[r[0]])));
+  if(!rows.length)return'';
+  const tr=rows.map(([k,n,f,good])=>{const a=P[0][k],z=P.at(-1)[k],d=isFinite(a)&&isFinite(z)?(z-a)/(Math.abs(a)||1):0;const worse=good===0?false:good>0?d<-.04:d>.08;
+    return`<tr><th scope="row">${n}</th>${P.map(p=>`<td>${isFinite(p[k])?f(p[k]):'–'}</td>`).join('')}<td class="${worse?'hi':'ok'}">${worse?'gets worse as you tire':'holds steady'}</td></tr>`}).join('');
+  return`<h3 style="margin-top:18px">How your form changes over the run</h3><table class="ftab"><thead><tr><th></th>${cols.map(c=>`<th scope="col">${c}</th>`).join('')}<th></th></tr></thead><tbody>${tr}</tbody></table>`}
+const demoEl=(k,n)=>HAS3D?`<canvas class="c3d" data-demo="${k}" data-now="${n}" role="img" aria-label="3D animation"></canvas>`:`<svg class="stick" viewBox="0 0 600 420" data-demo="${k}" data-now="${n}" role="img" aria-label="Animation"></svg>`;
+const CLIP={over:'overstride',heel:'heel',knee:'knee',lean:'lean',cadence:'cadence',osc:'bounce',drop:'drop',valgus:'valgus',cross:'cross'};
+const DEMO=new Set(['over','heel','knee','lean','cadence','osc','drop','valgus','cross']);
+
+// ---------- plan ----------
+function renderPlan(){
+  const goal=$('#goal').value,days=+$('#days').value,age=+$('#age').value||30,hrmax=Math.round(208-0.7*age);
+  const R=shown();const cut=pd(today());cut.setDate(cut.getDate()-28);
+  const base=Math.max(goal==='start'?6:10,R.filter(r=>pd(r.date)>=cut).reduce((a,r)=>a+r.km,0)/4);
+  const issues=gait?judge(gait).filter(f=>f.lvl!=='ok'):[];
+  const z=(a,b)=>`${Math.round(hrmax*a)}–${Math.round(hrmax*b)} bpm`;
+  $('#planWhy').textContent=`Built from your last 4 weeks (${base.toFixed(1)} km/week)${gait?' and your form check':''}. Easy = ${z(.6,.75)}, tempo = ${z(.8,.88)} (max HR ≈ ${hrmax}). Week 4 and 8 ease off so you absorb the work.`;
+  const mult=[1,1.08,1.16,.85,1.2,1.28,1.36,.9];const cad=gait&&isFinite(gait.cadence)&&gait.cadence<165?` at ${Math.round(gait.cadence*1.05)} spm`:'';
+  const wks=mult.map((m,i)=>{const km=base*m;const L=[];
+    if(goal==='start'){const run=[1,2,3,5,5,8,10,30][i],walk=[2,2,2,2,1.5,1.5,1,0][i],reps=i===7?1:Math.round([8,6,5,4,5,3,3,1][i]);
+      L.push(['Mon',`Walk–jog: ${reps}× (${run} min jog + ${walk} min walk)${cad}`,'walk']);L.push(['Wed','Treadmill walk–jog, same as Mon, 1% incline','treadmill']);
+      L.push(['Sat',i===7?'Run 30 min continuous, easy':`Walk–jog, add 1 rep`,'jog']);if(days>3)L.push(['Sun','Brisk walk 30–45 min','walk']);if(days>4)L.push(['Thu','Brisk walk 30 min + strength','walk'])}
+    else{const long=km*(goal==='half'?.38:.33),tempo=km*.22,easy=(km-long-tempo)/Math.max(1,days-2);
+      L.push(['Tue',i%4===3?`Treadmill easy ${easy.toFixed(1)} km, 1% incline + 6 strides`:goal==='5k'?`Intervals: ${4+Math.min(i,4)}× 400 m fast, 90 s jog between`:`Treadmill tempo ${tempo.toFixed(1)} km incl. ${10+i*2} min at tempo`,i%4===3?'treadmill':'tempo']);
+      L.push(['Thu',`Easy jog ${easy.toFixed(1)} km${cad}`,'jog']);
+      L.push(['Sun',`Long run ${long.toFixed(1)} km, easy, conversational`,'long']);
+      if(days>3)L.push(['Sat',`Easy outdoor run ${easy.toFixed(1)} km + 4× 20 s strides`,'run']);
+      if(days>4)L.push(['Mon','Recovery walk 30–40 min','walk']);}
+    L.sort((a,b)=>'MonTueWedThuFriSatSun'.indexOf(a[0])-'MonTueWedThuFriSatSun'.indexOf(b[0]));
+    return `<div class="card wk"><h3><span>Week ${i+1}</span><span class="muted">${goal==='start'?(i===3||i===7?'easier':''):km.toFixed(0)+' km'}</span></h3><ul>${L.map(l=>`<li><b>${l[0]}</b> <span class="tag" style="background:${TYPES[l[2]].c}">${TYPES[l[2]].n}</span> ${l[1]}</li>`).join('')}<li class="muted"><b>+</b> ${issues.length?'10 min form drills before 2 runs':'Strength 20 min, 2×'}</li></ul></div>`});
+  $('#weeks').innerHTML=wks.join('');
+  const base_d=[['Strength, twice a week','Squats, single-leg deadlifts, calf raises 3×15, side planks.']];
+  const dr=issues.map(f=>[NAMES[f.k],f.fix]);
+  $('#drills').innerHTML=(dr.length?dr:[['No video yet','Upload a clip in Form video and this list fills with drills for what it finds.']]).concat(base_d).map(d=>`<li style="padding:6px 0"><b>${d[0]}:</b> ${d[1]}</li>`).join('')}
+['#goal','#days','#age'].forEach(s=>$(s).addEventListener('input',renderPlan));
+
+// ---------- guide ----------
+const G=[
+ ['Walk','#8a8f98',[['Effort','2–3 of 10; you could sing'],['Heart rate','50–65% of max'],['Pace','9–12 min/km brisk'],['Cadence','110–130 steps/min'],['Form','Heel to toe roll, arms swing from shoulders, tall posture'],['Use for','Recovery days, warm-ups, building a base if new']]],
+ ['Jog','#3b9a8f',[['Effort','3–4 of 10; full sentences'],['Heart rate','60–75% of max'],['Pace','~1.5–2 min/km slower than 5K pace'],['Cadence','160–170'],['Form','Short steps, land under hips, relaxed hands'],['Use for','Most of your weekly distance (about 80%)']]],
+ ['Treadmill run','#1f6fd1',[['Settings','1% incline mimics outdoor effort; warm up 5 min at walk'],['Effort','Easy days 4 of 10, tempo 6–7'],['Form','Do not hold the rails; run centred on the belt; look ahead, not down'],['Cadence','Same as outside; the belt makes overstriding easy to miss'],['Watch for','Heat: use a fan and drink; boredom: use intervals'],['Use for','Controlled tempo, bad weather, form practice with a mirror']]],
+ ['Outdoor run','#c63d2f',[['Effort','Easy 4–5, tempo 6–7, intervals 8–9'],['Heart rate','Easy 65–75%, tempo 80–88%'],['Cadence','165–185, rises with speed'],['Form','Slight forward lean, quick light feet, shorten stride uphill'],['Terrain','Mix road, park and trail to spread the load'],['Use for','Long runs, races, strides and hills']]]];
+$('#guide').innerHTML=G.map(([n,c,rows])=>`<div class="card" style="--c:${c}"><h3>${n}</h3><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl></div>`).join('');
+
+// ---------- ideal-form stick figure (walk / jog / run) ----------
+const L={tr:110,th:88,sh:86,ft:30,ua:56,fa:50,hd:19};
+// near-leg keyframes over one stride: [phase, thigh°, shank°] (degrees from vertical-down, + = forward)
+const MODES={
+ walk:{n:'Walk',lean:2,armK:.55,armOff:-2,elbow:28,speed:.45,ft:'heel',
+  KF:[[0,20,19],[.15,8,4],[.35,-12,-14],[.55,-16,-42],[.72,6,-36],[.88,21,10],[1,20,19]],
+  PH:[{n:'Heel strike',p:0,cues:[['Foot','Heel touches first, a short step ahead of your hips, toes up.'],['Knee','Nearly straight but not locked. In walking this is normal.'],['Arms','Opposite arm forward, elbow slightly bent, hand below chest.']]},
+   {n:'Mid-stance',p:.18,cues:[['Foot','Rolls from heel to whole foot, directly under your hips. One foot is always on the ground.'],['Trunk','Tall and upright, ears over shoulders over hips.']]},
+   {n:'Toe-off',p:.38,cues:[['Foot','Peel off through the ball of the foot and big toe.'],['Hips','Back leg straightens behind you; squeeze the glute.']]},
+   {n:'Swing',p:.65,cues:[['Leg','Knee swings forward low; toes lift so you do not scuff.'],['Pace','Brisk walk: about 110–130 steps a minute, short quick steps rather than long ones.']]}],
+  arms:'Elbows soft (about 120–150°), swing from the shoulder, hands relaxed, a little faster arms make a faster walk.'},
+ jog:{n:'Jog',lean:4,armK:.85,armOff:2,elbow:92,speed:.62,ft:'mid',
+  KF:[[0,15,4],[.16,8,-12],[.32,-15,-30],[.5,-6,-74],[.68,26,-16],[.86,20,4],[1,15,4]],
+  PH:[{n:'Landing',p:0,cues:[['Foot','Lands softly under your hips, midfoot or a light heel; never reaching ahead.'],['Knee','Bent on landing; shin close to vertical.']]},
+   {n:'Mid-stance',p:.16,cues:[['Foot','Directly under your hips.'],['Trunk','Tall, small lean from the ankles (about 3–5°).']]},
+   {n:'Push-off',p:.32,cues:[['Leg','Easy push back, not up; low bounce.'],['Breathing','Relaxed enough to talk in full sentences.']]},
+   {n:'Swing',p:.55,cues:[['Heel','Lifts a little behind you, lower than when running.'],['Knee','Small forward drive; short shuffle-like stride, 160–170 steps a minute.']]}],
+  arms:'Elbows near 90°, a small relaxed swing from the shoulder, hands loose by the lower ribs.'},
+ run:{n:'Run',lean:7,armK:1.05,armOff:4,elbow:92,speed:.75,ft:'mid',
+  KF:[[0,22,6],[.15,12,-16],[.32,-22,-42],[.47,-6,-100],[.66,40,-18],[.86,34,14],[1,22,6]],
+  PH:[{n:'Landing',p:0,cues:[['Foot','Lands just ahead of your hips, under your knee, not out in front.'],['Knee','Softly bent (about 160°), shin close to vertical.'],['Arms','Opposite arm forward, hand at chest height; near arm back by the hip pocket.']]},
+   {n:'Mid-stance',p:.15,cues:[['Foot','Directly under your hips; the whole foot is loaded.'],['Knee','Bends a little more to absorb the landing, tracking over your second toe.'],['Trunk','Tall, hips high and level, leaning 5–10° from the ankles, not the waist.']]},
+   {n:'Push-off',p:.32,cues:[['Leg','Hip extends behind you; push back through the big toe, not up.'],['Head','Eyes 15–20 m ahead, chin level, jaw loose.']]},
+   {n:'Swing',p:.6,cues:[['Heel','Folds up toward your seat so the leg swings through short and quick.'],['Knee','Drives forward, not high; the foot stays under the knee.'],['Hands','Relaxed, thumbs up, travel hip to chest without crossing your middle.']]}],
+  arms:'Elbows near 90°, swing front to back from the shoulder, hands relaxed, shoulders low and loose.'}};
+let mode='run';
+const lerp=(a,b,t)=>a+(b-a)*(1-Math.cos(Math.PI*t))/2;
+function legAt(KF,ph){ph=((ph%1)+1)%1;for(let i=0;i<KF.length-1;i++){const[a,t1,s1]=KF[i],[b,t2,s2]=KF[i+1];if(ph>=a&&ph<=b){const t=(ph-a)/(b-a);return[lerp(t1,t2,t),lerp(s1,s2,t)]}}return[KF[0][1],KF[0][2]]}
+const rad=d=>d*Math.PI/180,pt=(o,len,deg)=>({x:o.x+len*Math.sin(rad(deg)),y:o.y+len*Math.cos(rad(deg))});
+function pose(ph,M){const lean=M.lean;const legs=[ph,ph+.5].map(p=>{const[t,s]=legAt(M.KF,p);return{t,s}});
+  const hip0={x:0,y:0};const lp=legs.map(l=>{const k=pt(hip0,L.th,l.t),a=pt(k,L.sh,l.s),toe=pt(a,L.ft,Math.min(150,l.s+100));return{k,a,toe}});
+  const drop=Math.max(...lp.flatMap(l=>[l.a.y+6,l.toe.y]));
+  const hip={x:280,y:370-drop-(M.bounce?M.bounce*Math.abs(Math.sin(2*Math.PI*ph)):0)};const sh=pt(hip,-L.tr,-lean),head=pt(sh,-(12+L.hd),-lean);
+  const off=q=>({x:q.x+hip.x,y:q.y+hip.y});
+  const legsW=lp.map(l=>({k:off(l.k),a:off(l.a),toe:off(l.toe)}));
+  const arms=legs.map(l=>{const u=-M.armK*l.t+M.armOff;const e=pt(sh,L.ua,u);const h=pt(e,L.fa,u+M.elbow);return{e,h,u}});
+  return{hip,sh,head,legs:legsW,arms,lean}}
+const seg=(a,b,c,w)=>`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+function drawStick(svg,ph,bad,M){const P=pose(ph,M),near=M.col||'#151314',far='#b9b2ae',red='#c63d2f';let g='';
+  const tick=(-ph*(M===MODES.walk?110:180))%60;for(let x=tick;x<620;x+=60)g+=`<line x1="${x}" y1="384" x2="${x+26}" y2="384" stroke="#d9d3cf" stroke-width="3"/>`;
+  g+=`<line x1="20" y1="372" x2="580" y2="372" stroke="#cfc8c3" stroke-width="2"/>`;
+  g+=`<line x1="${P.hip.x}" y1="${P.hip.y}" x2="${P.hip.x}" y2="372" stroke="${red}" stroke-dasharray="5 6" stroke-width="1.5"/><text x="${P.hip.x-8}" y="404" text-anchor="end" font-size="20" fill="${red}">hip line</text>`;
+  g+=`<line x1="${P.hip.x}" y1="${P.hip.y}" x2="${P.hip.x}" y2="${P.hip.y-150}" stroke="#bdb6b2" stroke-dasharray="3 5"/><text x="${P.hip.x-30}" y="${P.hip.y-120}" text-anchor="end" font-size="20" fill="#6b6563">lean ${P.lean}°</text>`;
+  const draw=(side,col,w)=>{const l=P.legs[side],a=P.arms[side];return seg(P.hip,l.k,col,w)+seg(l.k,l.a,col,w)+seg(l.a,l.toe,col,w-2)+seg(P.sh,a.e,col,w-1)+seg(a.e,a.h,col,w-1)};
+  g+=draw(1,far,9)+seg(P.hip,P.sh,near,11)+`<circle cx="${P.head.x}" cy="${P.head.y}" r="${L.hd}" fill="${near}"/>`;
+  if(bad){const k=pt(P.hip,L.th,25),an=pt(k,L.sh,21),l={k,a:an,toe:pt(an,L.ft,118)};g+=`<g opacity=".9">${seg(P.hip,l.k,red,7)}${seg(l.k,l.a,red,7)}${seg(l.a,l.toe,red,5)}</g><text x="580" y="40" text-anchor="end" font-size="20" fill="${red}">red leg = avoid:</text><text x="580" y="64" text-anchor="end" font-size="20" fill="${red}">foot far ahead, knee straight</text>`}
+  g+=draw(0,near,10);
+  const a=P.arms[0];g+=`<text x="${a.e.x+(a.u<0?-16:16)}" y="${a.e.y+24}" text-anchor="${a.u<0?'end':'start'}" font-size="20" fill="#6b6563">${M.elbow>60?'elbow ~90°':'elbow soft'}</text>`;
+  if(M.mark)g+=M.mark(P);
+  g+=`<text x="24" y="40" font-size="26" font-weight="700" fill="${near}" font-family="Barlow Condensed,sans-serif">${M.n}</text>`;
+  svg.innerHTML=g}
+let stickPh=0,stickRun=true,stickSel=-1,last=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setPhase(i){const M=MODES[mode],PH=M.PH;stickSel=i;stickRun=i<0;if(i>=0)stickPh=PH[i].p;
+  $('#modeBtns').innerHTML=Object.entries(MODES).map(([k,m])=>`<button type="button" data-mode="${k}" aria-pressed="${k===mode}">${m.n}</button>`).join('');
+  $('#phaseBtns').innerHTML=[['Play',-1],...PH.map((p,j)=>[p.n,j])].map(([n,j])=>`<button type="button" data-ph="${j}" aria-pressed="${j===i}">${n}</button>`).join('');
+  $('#badWrap').hidden=mode==='walk';
+  const shown=i<0?PH:[PH[i]];$('#cues').innerHTML=shown.map(p=>`<li><h3 style="font-size:19px">${p.n}</h3>${p.cues.map(c=>`<b>${c[0]}</b>${c[1]}`).join('<br>')}</li>`).join('')+`<li><b>Arms, always</b>${M.arms}</li>`;
+  frame();drawFeet()}
+function frame(){const M=MODES[mode];const bad=mode!=='walk'&&$('#showBad').checked&&(stickSel===0||stickSel<0&&stickPh%1<.12);if(S3){frame3D(stickPh,bad,M);return}drawStick($('#stickMain'),stickPh,bad,M);drawStick($('#stickMini'),stickPh,false,M)}
+$('#phaseBtns').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b)setPhase(+b.dataset.ph)});
+$('#modeBtns').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;setPhase(stickRun?-1:0)}});
+$('#showBad').addEventListener('change',()=>{if($('#showBad').checked&&stickSel<0)setPhase(0);else frame()});
+function tickStick(t){if(stickRun&&!reduce&&!document.hidden){stickPh=(stickPh+Math.min(50,t-last)/1000*MODES[mode].speed)%1;frame()}last=t;requestAnimationFrame(tickStick)}
+
+// ---------- shoe landing diagram ----------
+const SHOE='M0,-6 Q0,0 8,0 L106,0 Q122,0 121,-9 Q118,-19 98,-22 L46,-30 L36,-52 L10,-50 Q0,-44 0,-6 Z';
+const FEET=[
+ {k:'heel',n:'Heel first, rolling through',ang:-14,cp:2,shin:14,hipDx:-70,good:'Walking. Also fine on easy runs when the heel lands under your knee, close to the hip line.',col:'#1f6fd1'},
+ {k:'mid',n:'Midfoot, under the hips',ang:0,cp:58,shin:2,hipDx:-12,good:'Best default for jogging and running. Whole foot meets the ground quietly, knee bent, shin vertical.',col:'#1f6fd1'},
+ {k:'fore',n:'Forefoot',ang:12,cp:96,shin:-6,hipDx:-4,good:'Strides, sprints and fast intervals. Do not force it on easy runs: it overloads calves and Achilles.',col:'#6b6563'},
+ {k:'over',n:'Heel far ahead (avoid)',ang:-22,cp:2,shin:28,hipDx:-125,good:'Overstriding: straight knee, foot well ahead of the hips. Brakes every step and loads knee and shin.',col:'#c63d2f'}];
+function shoeSvg(f,active){const W=300,H=230,gy=180,cx=f.k==='over'?170:150;
+  const r=rad(f.ang),rot=(x,y)=>({x:cx+(x-f.cp)*Math.cos(r)-y*Math.sin(r),y:gy+(x-f.cp)*Math.sin(r)+y*Math.cos(r)});
+  const ank=rot(24,-42),knee=pt(ank,-120,f.shin),hipX=cx+f.hipDx;
+  return `<svg viewBox="0 0 ${W} ${H}" class="stick" role="img" aria-label="${esc(f.n)}" style="${active?'outline:2px solid '+f.col+';outline-offset:-2px':''}">
+  <line x1="10" y1="${gy}" x2="${W-10}" y2="${gy}" stroke="#cfc8c3" stroke-width="2"/>
+  <line x1="${hipX}" y1="20" x2="${hipX}" y2="${gy}" stroke="#c63d2f" stroke-dasharray="5 6" stroke-width="1.5"/><text x="${hipX<90?hipX+6:hipX-6}" y="34" text-anchor="${hipX<90?'start':'end'}" font-size="15" fill="#c63d2f">hip line</text>
+  ${seg(ank,knee,'#151314',9)}
+  <g transform="translate(${cx} ${gy}) rotate(${f.ang}) translate(${-f.cp} 0)"><path d="${SHOE}" fill="#fff" stroke="#151314" stroke-width="3" stroke-linejoin="round"/><path d="M4,-6 L118,-6" stroke="#151314" stroke-width="3" opacity=".25"/></g>
+  <circle cx="${cx}" cy="${gy}" r="7" fill="${f.col}"/><text x="${cx}" y="${gy+30}" text-anchor="middle" font-size="15" fill="${f.col}">first contact</text></svg>`}
+function drawFeet(){const want=MODES[mode].ft;$('#feet').innerHTML=FEET.map(f=>`<div class="footc"><h3 style="font-size:19px">${f.n}${f.k===want?' <span class="tag" style="background:#1f6fd1">for '+MODES[mode].n.toLowerCase()+'</span>':''}</h3>${shoeSvg(f,f.k===want)}<p class="small">${f.good}</p></div>`).join('')}
+
+// ---------- pain map ----------
+const PAIN=[
+ {id:'chest',v:'f',x:130,y:130,n:'Chest, jaw or left arm',in:'Any',m:'Can be a heart warning, especially with breathlessness, dizziness, sweating or nausea.',ok:'Never "normal" exercise pain.',warn:'Stop at once. Call your local emergency number (911 / 999 / 112). Do not run through it.',lvl:'red'},
+ {id:'stitch',v:'f',x:156,y:200,n:'Side stitch (below ribs)',in:'Jog, run',m:'Diaphragm cramp, often from eating or drinking close to the run or fast shallow breathing.',ok:'Harmless; fades within minutes of slowing down.',warn:'Slow to a walk, breathe out hard as the opposite foot lands, press into the spot. Leave 2 h after a meal.',lvl:'green'},
+ {id:'hipf',v:'f',x:106,y:252,n:'Front of hip / groin',in:'Run, long run',m:'Tight or strained hip flexors, from overstriding, lots of sitting or hill work.',ok:'Mild tightness that eases after a warm-up.',warn:'Deep groin pain that hurts at rest or when you hop: stop running and see a doctor (possible stress fracture of the hip).',lvl:'amber'},
+ {id:'kneef',v:'f',x:108,y:388,n:'Front of knee, around kneecap',in:'Jog, run, stairs, downhill',m:"Runner's knee (patellofemoral pain): too much too soon, overstriding, weak hips and quads.",ok:'Dull ache after a run that is gone the next day.',warn:'Shorten your stride, raise cadence 5%, cut hills and distance; add squats, step-downs, hip work. Swelling or giving way: see a physio.',lvl:'amber'},
+ {id:'kneeo',v:'f',x:86,y:378,n:'Outside of knee',in:'Run, long run',m:'IT band syndrome: friction and compression at the outer knee, linked to weak glutes and hip drop.',ok:'—',warn:'Sharp pain that starts at the same point in every run. Cut distance, avoid cambered roads and downhills, strengthen glute med (side planks, clamshells).',lvl:'amber'},
+ {id:'shin',v:'f',x:116,y:450,n:'Inner shin',in:'Jog, run, treadmill',m:'Shin splints (medial tibial stress): bone and muscle overload from rapid increases, hard surfaces, overstriding.',ok:'Diffuse ache along a long strip that warms up and eases.',warn:'One pinpoint spot that hurts to press, hurts while walking or at night: possible stress fracture. Stop running and get it checked.',lvl:'amber'},
+ {id:'foottop',v:'f',x:104,y:530,n:'Top of foot',in:'Run',m:'Laces too tight, or a metatarsal stress fracture when there is a sore spot on one bone.',ok:'Pressure from laces that goes when loosened.',warn:'Swelling, a pinpoint sore bone, pain when hopping: stop and see a doctor.',lvl:'amber'},
+ {id:'lback',v:'b',x:390,y:220,n:'Lower back',in:'Walk, run',m:'Bending at the waist, weak core, tight hip flexors, or long runs on a cambered road.',ok:'Mild stiffness that eases as you warm up.',warn:'Pain shooting down the leg, numbness or weakness: stop and see a doctor. Otherwise work on posture and core (planks, bird-dogs).',lvl:'amber'},
+ {id:'glute',v:'b',x:362,y:262,n:'Side of hip / buttock',in:'Walk, run',m:'Glute medius overload or bursitis; often with hip drop or crossing feet over the midline.',ok:'Muscle soreness 1–2 days after hills or a long run.',warn:'Pain lying on that side at night. Strengthen glutes, widen your step slightly, check hip drop with the form video.',lvl:'amber'},
+ {id:'ham',v:'b',x:372,y:325,n:'Back of thigh',in:'Run, intervals, strides',m:'Hamstring strain, most often during fast running or overstriding.',ok:'General tightness after speed work.',warn:'A sudden sharp grab mid-run: stop, walk home, no stretching for a few days, then build back gradually.',lvl:'amber'},
+ {id:'calf',v:'b',x:370,y:432,n:'Calf',in:'Jog, run, hills, forefoot running',m:'Muscle overload or strain; very common when switching to forefoot or minimal shoes.',ok:'Soreness 24–72 h after, the same on both legs (DOMS).',warn:'Sudden "kick in the calf" feeling or swelling: stop. Calf pain with swelling and warmth, especially after travel: see a doctor the same day (clot risk).',lvl:'amber'},
+ {id:'achilles',v:'b',x:368,y:500,n:'Achilles tendon',in:'Run, hills, speed work',m:'Achilles tendinopathy: tendon overload, often from more hills, speed or a sudden switch of shoes.',ok:'—',warn:'Morning stiffness that eases after walking around is a warning: cut speed and hills, do slow heel drops. A snap or sudden weakness: stop and see a doctor now.',lvl:'amber'},
+ {id:'heel',v:'b',x:368,y:540,n:'Heel / arch (bottom of foot)',in:'Walk, run',m:'Plantar fasciitis: irritation of the tissue under the arch.',ok:'—',warn:'Sharp pain on the first steps in the morning. Calf stretches, rolling the arch, supportive shoes; reduce distance for 2–3 weeks.',lvl:'amber'}];
+const LVL={green:['#2f8f5b','Usually normal'],amber:['#b86a00','Ease off, watch it'],red:['#c63d2f','Stop now']};
+let painSel='kneef';
+function body(cx,flip){const s=flip?-1:1,c='#ece8e5',w=(d,sw)=>`<path d="${d}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  return `<circle cx="${cx}" cy="52" r="28" fill="${c}"/>`+w(`M${cx} 80 L${cx} 96`,22)+
+   `<path d="M${cx-44} 100 Q${cx} 92 ${cx+44} 100 L${cx+36} 250 Q${cx} 262 ${cx-36} 250 Z" fill="${c}"/>`+
+   w(`M${cx-46} 106 L${cx-60} 190 L${cx-66} 270`,20)+w(`M${cx+46} 106 L${cx+60} 190 L${cx+66} 270`,20)+
+   w(`M${cx-20} 250 L${cx-24} 390 L${cx-24} 520`,30)+w(`M${cx+20} 250 L${cx+24} 390 L${cx+24} 520`,30)+
+   w(`M${cx-24} 532 L${cx-24-14*s} 540`,22)+w(`M${cx+24} 532 L${cx+24+14*s} 540`,22)}
+function drawPain(){const svg=$('#painSvg');let g=body(130,false)+body(390,true)+`<text x="130" y="590" text-anchor="middle" font-size="18" fill="#6b6563">Front</text><text x="390" y="590" text-anchor="middle" font-size="18" fill="#6b6563">Back</text>`;
+  PAIN.forEach(p=>{const on=p.id===painSel,col=LVL[p.lvl][0];g+=`<g data-pain="${p.id}" style="cursor:pointer" role="button" tabindex="0" aria-label="${esc(p.n)}"><circle cx="${p.x}" cy="${p.y}" r="18" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="${on?11:8}" fill="${col}" stroke="#fff" stroke-width="3"/>${on?`<circle cx="${p.x}" cy="${p.y}" r="17" fill="none" stroke="${col}" stroke-width="2"/>`:''}</g>`});
+  const s=PAIN.find(p=>p.id===painSel);
+  g+=`<text x="${s.v==='f'?s.x+22:s.x-22}" y="${s.y+6}" text-anchor="${s.v==='f'?'start':'end'}" font-size="17" font-weight="600" fill="#151314" paint-order="stroke" stroke="#fff" stroke-width="5">${esc(s.n.split(/[,(/]/)[0].trim())}</text>`;
+  svg.innerHTML=g;
+  const[col,lab]=LVL[s.lvl];
+  $('#painInfo').innerHTML=`<h3>${esc(s.n)}</h3><p><span class="tag" style="background:${col}">${lab}</span> <span class="small muted">Common in: ${esc(s.in)}</span></p><dl class="small" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0"><dt class="muted">What it often is</dt><dd style="margin:0">${s.m}</dd><dt class="muted">Normal if</dt><dd style="margin:0">${s.ok}</dd><dt class="muted">What to do</dt><dd style="margin:0">${s.warn}</dd></dl>`;
+  $('#painList').innerHTML=PAIN.map(p=>`<button type="button" data-pain="${p.id}" aria-pressed="${p.id===painSel}"><b style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${LVL[p.lvl][0]};margin-right:6px"></b>${esc(p.n.split(/[,(]/)[0].trim())}</button>`).join('')}
+const pickPain=e=>{const t=e.target.closest('[data-pain]');if(t){painSel=t.dataset.pain;drawPain()}};
+$('#painSvg').addEventListener('click',pickPain);$('#painList').addEventListener('click',pickPain);
+$('#painSvg').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickPain(e)}});
+drawPain();
+// ---------- 3D: shared renderer, track stage, runner model ----------
+// One WebGL context renders every 3D view (browsers cap contexts), copying each frame into its own 2D canvas.
+const HAS3D=(()=>{try{return !!window.THREE&&!!document.createElement('canvas').getContext('webgl')}catch{return false}})();
+const G3={};
+function r3(w,h){if(!G3.r){G3.r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});G3.r.shadowMap.enabled=true;G3.r.shadowMap.type=THREE.PCFSoftShadowMap;G3.r.outputEncoding=THREE.sRGBEncoding;G3.r.setPixelRatio(1);G3.w=0;G3.h=0}
+  if(w>G3.w||h>G3.h){G3.w=Math.max(w,G3.w);G3.h=Math.max(h,G3.h);G3.r.setSize(G3.w,G3.h,false)}return G3.r}
+function renderTo(st,canvas){const cw=canvas.clientWidth,ch=canvas.clientHeight;if(!cw||!ch)return;const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(cw*dpr),H=Math.round(ch*dpr);
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}const r=r3(W,H);
+  r.setViewport(0,0,W,H);r.setScissor(0,0,W,H);r.setScissorTest(true);st.cam.aspect=W/H;st.cam.updateProjectionMatrix();placeCam(st);r.render(st.scene,st.cam);r.setScissorTest(false);
+  const c2=canvas.getContext('2d');c2.clearRect(0,0,W,H);c2.drawImage(r.domElement,0,G3.h-H,W,H,0,0,W,H)}
+function trackTexture(){const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');x.fillStyle='#c4473a';x.fillRect(0,0,1024,256);
+  for(let i=0;i<5000;i++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.06)';x.fillRect(Math.random()*1024,Math.random()*256,2,2)}
+  x.fillStyle='rgba(255,255,255,.95)';[20,128,236].forEach(y=>x.fillRect(0,y-3,1024,6));x.fillStyle='rgba(255,255,255,.28)';for(let i=0;i<1024;i+=128)x.fillRect(i,0,4,256);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,1);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function makeStage(){const scene=new THREE.Scene();scene.background=new THREE.Color('#f5f3f1');scene.fog=new THREE.Fog('#f5f3f1',7,16);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xcfc6bf,.85));const sun=new THREE.DirectionalLight(0xffffff,1.05);sun.position.set(2.5,5,3.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  const sc=sun.shadow.camera;sc.left=-2;sc.right=2;sc.top=2.5;sc.bottom=-1;sc.near=1;sc.far=12;sun.shadow.bias=-.0005;scene.add(sun);
+  const tex=trackTexture();const ground=new THREE.Mesh(new THREE.PlaneGeometry(20,3.6),new THREE.MeshStandardMaterial({map:tex,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  const grass=new THREE.Mesh(new THREE.PlaneGeometry(40,20),new THREE.MeshStandardMaterial({color:'#eceae6',roughness:1}));grass.rotation.x=-Math.PI/2;grass.position.y=-.002;grass.receiveShadow=true;scene.add(grass);
+  const cam=new THREE.PerspectiveCamera(30,1.5,.1,50);return{scene,cam,tex,yaw:0,pitch:7,dist:3.9,target:new THREE.Vector3(0,.88,0)}}
+function placeCam(st){const y=st.yaw*Math.PI/180,p=st.pitch*Math.PI/180;st.cam.position.set(st.target.x+st.dist*Math.sin(y)*Math.cos(p),st.target.y+st.dist*Math.sin(p),st.target.z+st.dist*Math.cos(y)*Math.cos(p));st.cam.lookAt(st.target)}
+function orbit(canvas,st,onMove){let d=null;canvas.style.touchAction='pan-y';canvas.style.cursor='grab';
+  canvas.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,yaw:st.yaw,pitch:st.pitch};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing'});
+  canvas.addEventListener('pointermove',e=>{if(!d)return;st.yaw=d.yaw-(e.clientX-d.x)*.4;st.pitch=Math.max(-5,Math.min(60,d.pitch+(e.clientY-d.y)*.3));onMove&&onMove()});
+  const up=()=>{d=null;canvas.style.cursor='grab'};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up)}
+const SKIN='#d8c3b0',KIT='#2d3440',SHOE3='#c63d2f';
+function mat(c,o){return new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:0,transparent:o<1,opacity:o??1})}
+function limb(len,r1,r2,m){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,18),m);c.position.y=-len/2;c.castShadow=true;g.add(c);
+  const j=new THREE.Mesh(new THREE.SphereGeometry(r1*1.02,18,12),m);j.castShadow=true;g.add(j);const end=new THREE.Group();end.position.y=-len;g.add(end);g.userData={end,mesh:c,m};return g}
+// Runner faces +x; z+ is the near side (camera side). Segments hang along -y in their own group;
+// group rotation.z = angle from vertical-down, positive = forward, matching the 2D keyframes.
+function makeRunner(opa=1){const o={},M=k=>mat(k,opa);o.mats=[];const mk=c=>{const m=M(c);o.mats.push(m);return m};
+  o.root=new THREE.Group();o.pelvis=new THREE.Group();o.root.add(o.pelvis);
+  const pm=mk(KIT);const pel=new THREE.Mesh(new THREE.SphereGeometry(.15,20,14),pm);pel.scale.set(.85,.75,1.25);pel.castShadow=true;o.pelvis.add(pel);o.pelM=pm;
+  o.torso=new THREE.Group();o.pelvis.add(o.torso);const tm=mk(KIT);o.torM=tm;
+  const chest=new THREE.Mesh(new THREE.CylinderGeometry(.165,.135,.46,20),tm);chest.position.y=.27;chest.scale.set(.72,1,1.12);chest.castShadow=true;o.torso.add(chest);
+  const sk=mk(SKIN);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.1,12),sk);neck.position.y=.55;o.torso.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.105,24,18),sk);head.position.set(.01,.68,0);head.scale.set(1,1.12,.95);head.castShadow=true;o.torso.add(head);
+  o.legs=[0,1].map(i=>{const z=i?-.1:.1,hip=new THREE.Group();hip.position.set(0,-.03,z);o.pelvis.add(hip);
+    const lm=mk(SKIN),km=mk(KIT);const thigh=limb(.44,.07,.052,lm);hip.add(thigh);const shorts=new THREE.Mesh(new THREE.CylinderGeometry(.08,.075,.2,16),km);shorts.position.y=-.09;shorts.castShadow=true;thigh.add(shorts);
+    const shin=limb(.43,.05,.036,lm);thigh.userData.end.add(shin);const foot=new THREE.Group();shin.userData.end.add(foot);
+    const sm=mk(SHOE3);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.085,.27,.095),sm);shoe.position.set(-.035,-.075,0);shoe.castShadow=true;foot.add(shoe);
+    const sole=new THREE.Mesh(new THREE.BoxGeometry(.025,.27,.098),mk('#f2efec'));sole.position.set(-.088,-.075,0);foot.add(sole);
+    const heel=new THREE.Object3D();heel.position.set(-.1,.06,0);foot.add(heel);const toe=new THREE.Object3D();toe.position.set(-.1,-.21,0);foot.add(toe);
+    return{hip,thigh,shin,foot,heel,toe,lm,sm}});
+  o.arms=[0,1].map(i=>{const sh=new THREE.Group();sh.position.set(0,.47,i?-.2:.2);o.torso.add(sh);const am=mk(SKIN);const up=limb(.28,.048,.04,am);sh.add(up);
+    const sl=new THREE.Mesh(new THREE.SphereGeometry(.058,14,10),o.torM);sl.scale.set(1,1.2,1);sl.position.y=-.03;up.add(sl);
+    const fo=limb(.26,.038,.032,am);up.userData.end.add(fo);const hand=new THREE.Mesh(new THREE.SphereGeometry(.042,14,10),am);hand.position.y=-.02;fo.userData.end.add(hand);return{sh,up,fo,am}});
+  o.parts={legs:o.legs.flatMap(l=>[l.lm]),legN:[o.legs[0].lm],torso:[o.torM],pelvis:[o.pelM],arms:o.arms.map(a=>a.am)};
+  return o}
+const _v=window.THREE?new THREE.Vector3():null;
+// ph: stride phase; M: mode (MODES entry or variant); x: front-plane extras {roll, valgus, cross} in degrees
+function poseRunner(o,ph,M,x={}){const r=Math.PI/180;
+  const legs=[ph,ph+.5].map(p=>legAt(M.KF,p));o.root.position.y=0;o.pelvis.rotation.set(0,0,0);
+  const stanceNear=((ph%1)+1)%1<.36,a=Math.abs(Math.sin(2*Math.PI*ph));
+  legs.forEach(([t,s],i)=>{const L_=o.legs[i];L_.thigh.rotation.set(0,0,t*r);L_.shin.rotation.set(0,0,(s-t)*r);L_.foot.rotation.set(0,0,(Math.min(150,s+100)-s)*r);
+    const stance=i===0?stanceNear:!stanceNear;if(x.valgus&&stance){const sg=i?-1:1;L_.thigh.rotation.x=sg*x.valgus*a*r;L_.shin.rotation.x=-sg*x.valgus*a*1.6*r}});
+  const lean=M.lean;o.torso.rotation.set(0,0,-lean*r);
+  o.arms.forEach((A,i)=>{const t=legs[i][0],u=-M.armK*t+M.armOff;A.up.rotation.set(0,0,(u+lean)*r);A.fo.rotation.set(0,0,M.elbow*r);
+    if(x.cross){const fw=Math.max(0,Math.sin(r*(u+10)*2));A.up.rotation.y=(i?-1:1)*x.cross*r;A.fo.rotation.y=(i?-1:1)*x.cross*.8*r}});
+  if(x.roll){o.pelvis.rotation.x=(stanceNear?-1:1)*x.roll*a*r;o.torso.rotation.x=-o.pelvis.rotation.x*.6}
+  o.root.updateMatrixWorld(true);let min=1e9;o.legs.forEach(L_=>{[L_.heel,L_.toe].forEach(p=>{p.getWorldPosition(_v);min=Math.min(min,_v.y)})});
+  o.root.position.y=-min+(M.bounce?M.bounce*.004*Math.abs(Math.sin(2*Math.PI*ph)):0)+.004;o.root.updateMatrixWorld(true)}
+function glow(o,list,on,t){o.mats.forEach(m=>m.emissive&&m.emissive.setRGB(0,0,0));if(!on)return;const k=.25+.25*Math.sin(t/160);list.forEach(m=>m.emissive.setRGB(k*1.6,k*.25,k*.15))}
+function tint(o,now){o.torM.color.set(now?'#a8352a':KIT);o.pelM.color.set(now?'#a8352a':KIT)}
+
+// ---- ideal-form 3D (How to run + Form tab mini) ----
+let S3=null;
+function setup3D(){if(!HAS3D||S3)return;
+  const main=makeStage(),mini=makeStage();const man=makeRunner(),ghost=makeRunner(.45),manMini=makeRunner();
+  main.scene.add(man.root,ghost.root);mini.scene.add(manMini.root);ghost.mats.forEach(m=>{m.color.set('#e0473a');m.depthWrite=false});
+  ghost.torso.visible=false;ghost.pelvis.children[0].visible=false;ghost.legs[1].hip.visible=false;ghost.arms.forEach(a=>a.sh.visible=false);
+  const plumbG=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const plumb=new THREE.Line(plumbG,new THREE.LineDashedMaterial({color:'#c63d2f',dashSize:.04,gapSize:.03}));main.scene.add(plumb);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.09,.13,40),new THREE.MeshBasicMaterial({color:'#5aa2ff',transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.y=.003;main.scene.add(ring);
+  S3={main,mini,man,ghost,manMini,plumb,ring,lastPh:0};
+  ['#stickMain','#stickMini'].forEach(q=>$(q).style.display='none');$('#c3Main').hidden=false;$('#c3Mini').hidden=false;$('#viewBtns').hidden=false;
+  orbit($('#c3Main'),main,()=>stickRun||frame());orbit($('#c3Mini'),mini,()=>stickRun||frame());
+  $('#viewBtns').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;const v={side:[0,8],q:[38,14],front:[90,6],back:[-90,8]}[b.dataset.view];main.yaw=v[0];main.pitch=v[1];
+    $('#viewBtns').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));frame()})}
+const STRIDE={walk:1.5,jog:2.1,run:2.7};
+function frame3D(ph,bad,M){const s=S3;if(!s)return;
+  const d=((ph-s.lastPh)%1+1)%1;s.lastPh=ph;[s.main,s.mini].forEach(st=>{st.tex.offset.x+=d*STRIDE[mode]/20*5});
+  poseRunner(s.man,ph,M);poseRunner(s.manMini,ph,M);
+  s.ghost.root.visible=!!bad;if(bad){const BM={...M,KF:[[0,30,24],[1,30,24]]};poseRunner(s.ghost,0,BM);s.ghost.root.position.y=s.man.root.position.y+.04}
+  const hp=s.man.legs[0].hip.getWorldPosition(new THREE.Vector3());s.plumb.geometry.setFromPoints([hp,new THREE.Vector3(hp.x,0.004,hp.z)]);s.plumb.computeLineDistances();s.ring.position.set(hp.x+.08,.003,hp.z);
+  renderTo(s.main,$('#c3Main'));if(!$('#v-form').hidden)renderTo(s.mini,$('#c3Mini'))}
+
+// ---- now-vs-aim demos ----
+let D3=null;
+function demoStage(){if(D3)return D3;const st=makeStage();st.dist=4.7;st.target.set(0,.92,0);const man=makeRunner();st.scene.add(man.root);D3={st,man};return D3}
+const FAULT_PART={over:'legN',heel:'legN',knee:'legN',cadence:'legs',lean:'torso',osc:'pelvis',drop:'pelvis',valgus:'legs',cross:'arms'};
+function drawDemo3D(canvas,k,now,t){const{st,man}=demoStage();const front=FRONT.has(k);const M=front?{...MODES.run}:variant(k,now);
+  const x=front&&now?{roll:k==='drop'?11:0,valgus:k==='valgus'?14:0,cross:k==='cross'?28:0}:front?{roll:3}:{};
+  const ph=(t/1000*(M.speed||.75))%1;st.tex.offset.x=-(t/1000*(M.speed||.75)*2.7/20*5)%5;
+  poseRunner(man,ph,M,x);tint(man,now);glow(man,man.parts[FAULT_PART[k]]||[],now,t);
+  st.yaw=front?-90:12;st.pitch=front?9:8;st.dist=front?3.1:4.7;renderTo(st,canvas)}
+
+// ---- your run in 3D, from the pose model's world landmarks ----
+let U3=null;
+const BONE_R={def:.03,leg:.042,torso:.05};
+function setupUser3D(){if(!HAS3D||U3)return U3;const st=makeStage();st.dist=3.4;st.yaw=25;st.pitch=10;st.target.set(0,.9,0);
+  const base=mat('#e9e3de'),hot=mat('#e0473a'),blue=mat('#2d3440');const bones=EDGES.map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,12),base.clone());m.castShadow=true;st.scene.add(m);return m});
+  const joints=[11,12,13,14,15,16,23,24,25,26,27,28].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),blue);m.castShadow=true;st.scene.add(m);return{i,m}});
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),base.clone());head.castShadow=true;st.scene.add(head);
+  const torsoG=new THREE.BufferGeometry();torsoG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(18),3));const torso=new THREE.Mesh(torsoG,new THREE.MeshStandardMaterial({color:'#2d3440',side:THREE.DoubleSide,roughness:.7}));torso.castShadow=true;torso.frustumCulled=false;st.scene.add(torso);
+  U3={st,bones,joints,head,torso,hot};orbit($('#c3User'),st,()=>{if(vid.paused)drawUser3D(lastW)});return U3}
+const FAULT_EDGES={over:[[23,25],[25,27],[24,26],[26,28]],knee:[[23,25],[25,27],[24,26],[26,28]],heel:[[27,29],[28,30],[27,31],[28,32]],lean:[[11,23],[12,24]],osc:[[23,24]],drop:[[23,24]],valgus:[[23,25],[24,26]],cross:[[13,15],[14,16]],cadence:[]};
+const _up=window.THREE?new THREE.Vector3(0,1,0):null;
+function drawUser3D(w){if(!U3||!w)return;const{st,bones,joints,head,torso}=U3;const V=i=>new THREE.Vector3(w[i].x,-w[i].y,-w[i].z);
+  let minY=Math.min(...[27,28,29,30,31,32].map(i=>-w[i].y));const off=new THREE.Vector3(0,-minY+.02,0);const P=i=>V(i).add(off);
+  const hotSet=new Set();issues.forEach(k=>(FAULT_EDGES[k]||[]).forEach(e=>hotSet.add(e.join('-'))));const k=.5+.5*Math.sin(performance.now()/160);
+  EDGES.forEach(([a,b],n)=>{const A=P(a),B=P(b),m=bones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());
+    const r=[11,12,23,24].includes(a)&&[11,12,23,24].includes(b)?BONE_R.torso*.6:a>=23&&b>=23?BONE_R.leg:BONE_R.def;m.scale.set(r,len,r);
+    const isHot=hotSet.has(a+'-'+b);m.material.color.set(isHot?'#e0473a':'#e9e3de');m.material.emissive.setRGB(isHot?k*.5:0,isHot?k*.05:0,0)});
+  joints.forEach(({i,m})=>m.position.copy(P(i)));
+  const ears=P(7).add(P(8)).multiplyScalar(.5);head.position.copy(ears);
+  const q=[P(11),P(12),P(24),P(11),P(24),P(23)];const pa=torso.geometry.attributes.position;q.forEach((v,i)=>pa.setXYZ(i,v.x,v.y,v.z));pa.needsUpdate=true;torso.geometry.computeVertexNormals();
+  torso.material.color.set(issues.has('lean')?'#a8352a':'#2d3440');
+  renderTo(st,$('#c3User'))}
+
+try{setup3D()}catch(e){console.warn('3D off',e)}
+setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimationFrame(tickDemos);
+
+route();render();showFindings();
+}
+</script>
+</body>
+</html>

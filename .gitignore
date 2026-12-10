@@ -1,0 +1,11 @@
+.DS_Store
+.claude/
+# Mac engine: local Python env, generated model file, uploaded videos
+engine/.venv/
+engine/cache/
+engine/*.task
+__pycache__/
+# HyperFrames render output (copies live in app/clips)
+videos/renders/
+videos/*/node_modules/
+videos/*/.hyperframes/
