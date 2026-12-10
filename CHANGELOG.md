@@ -3,6 +3,16 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.7.2 — 2026-12-10
+
+### Changed
+- Full screen shows both cameras when two are linked: this camera and the other one stacked at the same size, next
+  to the readings.
+
+### Fixed
+- With two linked cameras, a tile filled from the other camera could be copied back and forth, repeating
+  "· other camera" in its label. A camera now only borrows readings the other camera measured itself.
+
 ## 1.7.1 — 2026-12-10
 
 ### Fixed
