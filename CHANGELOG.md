@@ -3,6 +3,13 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.1.1 — 2026-12-10
+
+- The Mac's live view now shows the phone's camera picture under the skeleton (small frames, about 5 a second,
+  kept in memory only on the Mac and never saved).
+- Phones: "Stop and save" sits next to the start button and the page scrolls to it; the camera box is shorter, so
+  the readings fit on screen without full screen.
+
 ## 1.1.0 — 2026-12-10
 
 ### Live cadence from your phone
@@ -11,8 +18,7 @@ shown in the page footer, and reported by the Mac server at `/api/health`.
   and remakes it when its Wi-Fi address changes.
 - Back or front camera on phones; portrait video is shown upright and unmirrored for the back camera.
 - While a phone runs live cadence, the Mac's Live cadence tab shows it as it happens: cadence, bounce, lean, speed,
-  steps, chart and the moving skeleton. Only readings and pose points are sent (5 times a second); video stays on
-  the phone. The finished session is saved to the Mac's database.
+  steps, chart and the moving skeleton. Readings and pose points are sent 5 times a second. The finished session is saved to the Mac's database.
 - Opening the plain Wi-Fi address on a phone now links to the secure one.
 
 ## 1.0.0 — 2026-12-10

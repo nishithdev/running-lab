@@ -36,6 +36,7 @@ LOCK = threading.Lock()
 
 HTTPS_PORT = int(os.environ.get("HTTPS_PORT") or 8767)
 HTTPS_ON, LAN_IPS = False, []
+LIVE_FRAMES = {}  # device id -> (jpeg bytes, time): newest camera frame only, memory only, never saved
 LIVE_NOW = {}  # device id -> latest live readings from a page running live cadence (kept in memory only)
 LIVE_LOCK = threading.Lock()
 
@@ -368,11 +369,27 @@ class Handler(SimpleHTTPRequestHandler):
                                "httpsPort": HTTPS_PORT if HTTPS_ON else None, "ips": LAN_IPS})
         if self.path.startswith("/api/") and not self._private_ok():
             return self._json({"error": "forbidden"}, 403)
+        if self.path.startswith("/api/live/frame/"):
+            dev = _clean_id(self.path.split("/api/live/frame/", 1)[1].split("?")[0])
+            with LIVE_LOCK:
+                fr = LIVE_FRAMES.get(dev)
+            if not fr or time.time() - fr[1] > 8:
+                self.send_response(204)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(fr[0])))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(fr[0])
+            return
         if self.path.startswith("/api/live/now"):
             now = time.time()
             with LIVE_LOCK:
                 for k in [k for k, v in LIVE_NOW.items() if now - v["_at"] > 8]:
                     del LIVE_NOW[k]
+                    LIVE_FRAMES.pop(k, None)
                 feeds = [dict(v, age=round(now - v["_at"], 2)) for v in LIVE_NOW.values()]
             return self._json(feeds)
         if self.path.startswith("/api/store/rev"):
@@ -413,6 +430,15 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith("/api/") and not self._private_ok():
             return self._json({"error": "forbidden"}, 403)
+        if self.path.startswith("/api/live/frame/"):  # newest small camera frame from a page running live cadence
+            dev = _clean_id(self.path.split("/api/live/frame/", 1)[1].split("?")[0])
+            n = int(self.headers.get("Content-Length") or 0)
+            if not dev or n <= 0 or n > 600_000:
+                return self._json({"error": "bad frame"}, 400)
+            data = self.rfile.read(n)
+            with LIVE_LOCK:
+                LIVE_FRAMES[dev] = (data, time.time())
+            return self._json({"ok": True})
         if self.path.startswith("/api/live/now"):  # a page running live cadence shares its readings
             req = json.loads(self._body() or b"{}")
             dev = _clean_id(req.get("id"))
@@ -420,6 +446,7 @@ class Handler(SimpleHTTPRequestHandler):
                 with LIVE_LOCK:
                     if req.get("end"):
                         LIVE_NOW.pop(dev, None)
+                        LIVE_FRAMES.pop(dev, None)
                     else:
                         cur = LIVE_NOW.get(dev, {})
                         cur.update(req)
