@@ -65,6 +65,11 @@ Start camera opens a preview first: your skeleton is drawn and the outline turns
 well, and nothing is counted yet. Start run then counts down (5 seconds by default, with a beep each second)
 so you can get on the treadmill before the session starts.
 
+While you run, a text cue names the most important form problem and how to fix it ("Foot landing ahead of you:
+land under your hips"). Side view checks overstride, straight-knee landings and lean at each landing; front or
+behind checks hip drop, knees caving in and arm crossover. A cue appears after 5 seconds and clears once fixed;
+unclear tracking gives no cue. The summary says how long each problem was flagged.
+
 ### Speed and pace from your height
 
 With your height set (Form video or Live cadence tab), side-view checks estimate running speed, pace and step

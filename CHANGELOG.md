@@ -3,6 +3,20 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.6.0 — 2026-12-10
+
+### Live form cues
+- While you run, the Live cadence tab shows one plain-text cue for the most important form problem, in red (fix
+  first) or amber (work on), with "+N more" when there are others, and "Form looks good" when there are none.
+- Side view, measured at each landing (where the ankle is lowest, as the video form check does): overstriding,
+  landing on a straight knee, heel-first while reaching, plus lean. Front or behind, over the last 8 seconds: hip
+  drop, knees caving in, arms crossing, and left/right contact imbalance. Bounce in any view.
+- A cue shows once the problem has lasted 5 seconds and clears 3 seconds after it stops, so it does not flicker.
+- Noisy tracking gives no cue rather than a wrong one: side checks need the last 8 landings to agree and the leg on
+  the ground to be clear; front checks need the hips square to the camera in most frames.
+- How long each problem was flagged is saved with the session and shown in its summary; replay shows the cue at
+  each moment; the Mac's view of a phone session shows it too.
+
 ## 1.5.0 — 2026-12-10
 
 ### Camera preview and countdown
