@@ -54,12 +54,13 @@ def _delegate(_=0):
     return "GPU" if _gpu else "CPU"
 
 
-def _job(path, a, b, crop):
-    """Decode [a, b) of the video and track the pose on one frame per 1/30 s.
-    VIDEO mode follows the runner from frame to frame, so the person detector only runs when tracking is lost."""
+def _job(path, a, b, crop, q=None):
+    """Decode [a, b) of the video and find the pose on one frame per 1/30 s.
+    Each frame is detected on its own (IMAGE mode), like the browser does. VIDEO mode is faster but smooths
+    landmarks over time, which lags the fast foot movement at landing and shifts foot-strike and overstride."""
     import cv2, mediapipe as mpipe
     from mediapipe.tasks.python import vision
-    lmk = vision.PoseLandmarker.create_from_options(_opts)
+    lmk = vision.PoseLandmarker.create_from_options(_img_opts)
     fmt, conv = (mpipe.ImageFormat.SRGBA, cv2.COLOR_BGR2RGBA) if _gpu else (mpipe.ImageFormat.SRGB, cv2.COLOR_BGR2RGB)
     cap = cv2.VideoCapture(path)  # OpenCV applies the phone's rotation flag itself
     W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -93,18 +94,20 @@ def _job(path, a, b, crop):
         if sc < 1:
             fr = cv2.resize(fr, (round(cw * sc), round(ch * sc)), interpolation=cv2.INTER_AREA)
         img = mpipe.Image(image_format=fmt, data=cv2.cvtColor(fr, conv))
-        r = lmk.detect_for_video(img, int(round(t * 1000)))
+        r = lmk.detect(img)
         lm = None
         if r.pose_landmarks:
             lm = [[round((x0 + p.x * cw) / W, 5), round((y0 + p.y * ch) / H, 5), round(p.z, 5), round(p.visibility, 3)]
                   for p in r.pose_landmarks[0]]
         out.append({"t": round(t, 4), "lm": lm})
+        if q is not None and len(out) % 15 == 0:
+            q.put((a, t - a))  # how far this piece has got, for the progress bar
     cap.release()
     lmk.close()
     return out
 
 
-def _scan_job(path, times):
+def _scan_job(path, times, q=None):
     """One pose per sample time, for finding where the steady running is.
     Samples are a second or more apart, so each is detected on its own (IMAGE mode), not tracked."""
     import cv2, mediapipe as mpipe
@@ -126,6 +129,8 @@ def _scan_job(path, times):
             if r.pose_landmarks:
                 lm = [[round(p.x, 4), round(p.y, 4), 0, round(p.visibility, 3)] for p in r.pose_landmarks[0]]
         out.append({"t": t, "lm": lm})
+        if q is not None:
+            q.put(1)
     cap.release()
     lmk.close()
     return out
@@ -133,6 +138,7 @@ def _scan_job(path, times):
 
 # ---------------------------------------------------------------- server
 POOL = None
+MANAGER = None
 NPROC = int(os.environ.get("ENGINE_PROCS") or 3)
 ENGINE = False
 
@@ -212,9 +218,51 @@ class Handler(SimpleHTTPRequestHandler):
         times = [float(t) for t in req.get("times") or []][:2000]
         n = max(1, min(NPROC, len(times)))
         groups = [times[i * len(times) // n:(i + 1) * len(times) // n] for i in range(n)]
-        t0 = time.time()
-        res = [r for part in POOL.map(_scan_job, [path] * n, groups) for r in part]
-        self._json({"pts": res, "secs": round(time.time() - t0, 2)})
+        self._stream_start()
+        t0, q = time.time(), MANAGER.Queue()
+        futs = [POOL.submit(_scan_job, path, g, q) for g in groups]
+        done = 0
+        try:
+            while not all(f.done() for f in futs):
+                done += self._drain(q)
+                self._line({"done": done, "total": len(times)})
+                time.sleep(0.25)
+            res = [r for f in futs for r in f.result()]
+            self._line({"pts": res, "secs": round(time.time() - t0, 2)})
+        except (BrokenPipeError, ConnectionResetError):
+            for f in futs:
+                f.cancel()
+        except Exception as e:
+            self._line({"error": str(e)}, quiet=True)
+        self.close_connection = True
+
+    def _stream_start(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+    def _line(self, obj, quiet=False):
+        try:
+            self.wfile.write((json.dumps(obj) + "\n").encode())
+            self.wfile.flush()
+        except Exception:
+            if not quiet:
+                raise
+
+    @staticmethod
+    def _drain(q, prog=None):
+        n = 0
+        while True:
+            try:
+                m = q.get_nowait()
+            except Exception:
+                return n
+            if prog is None:
+                n += m
+            else:
+                prog[m[0]] = max(prog.get(m[0], 0), m[1])
 
     def _analyse(self):
         req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
@@ -224,47 +272,45 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "upload missing"}, 404)
         segs, crop = req.get("segs") or [], req.get("crop")
         total = sum(b - a for a, b in segs)
-        piece = max(4.0, total / NPROC)  # one long stretch per process: tracking works best on unbroken footage
+        piece = max(4.0, total / (NPROC * 3))
         jobs = []
         for si, (a, b) in enumerate(segs):
             n = max(1, round((b - a) / piece))
             for k in range(n):
                 jobs.append((si, a + (b - a) * k / n, a + (b - a) * (k + 1) / n))
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-ndjson")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Connection", "close")
-        self.end_headers()
-        t0, done, out = time.time(), 0.0, [[] for _ in segs]
-        futs = {POOL.submit(_job, path, a, b, crop): (si, a, b) for si, a, b in jobs}
+        self._stream_start()
+        t0, out, q, prog = time.time(), [[] for _ in segs], MANAGER.Queue(), {}
+        futs = {POOL.submit(_job, path, a, b, crop, q): (si, a, b) for si, a, b in jobs}
         try:
-            for f in as_completed(futs):
-                si, a, b = futs[f]
+            while not all(f.done() for f in futs):
+                self._drain(q, prog)
+                for f, (si, a, b) in futs.items():
+                    if f.done():
+                        prog[a] = b - a
+                self._line({"done": round(sum(prog.values()), 2), "total": round(total, 2)})
+                time.sleep(0.25)
+            for f, (si, a, b) in futs.items():
                 out[si].extend(f.result())
-                done += b - a
-                self.wfile.write((json.dumps({"done": round(done, 2), "total": round(total, 2)}) + "\n").encode())
-                self.wfile.flush()
             for o in out:
                 o.sort(key=lambda r: r["t"])
-            self.wfile.write((json.dumps({"segs": out, "secs": round(time.time() - t0, 2)}) + "\n").encode())
+            self._line({"done": round(total, 2), "total": round(total, 2)})
+            self._line({"segs": out, "secs": round(time.time() - t0, 2)})
         except (BrokenPipeError, ConnectionResetError):
             for f in futs:
                 f.cancel()
         except Exception as e:  # report instead of hanging the page
-            try:
-                self.wfile.write((json.dumps({"error": str(e)}) + "\n").encode())
-            except Exception:
-                pass
+            self._line({"error": str(e)}, quiet=True)
         self.close_connection = True
 
 
 def main():
-    global POOL, ENGINE
+    global POOL, ENGINE, MANAGER
     port = int(os.environ.get("PORT", "8766"))
     try:
         import mediapipe  # noqa: F401
         import cv2  # noqa: F401
         _ensure_model()
+        MANAGER = mp.get_context("spawn").Manager()
         POOL = ProcessPoolExecutor(NPROC, mp_context=mp.get_context("spawn"), initializer=_init)
         DELEG = sorted(set(POOL.map(_delegate, range(NPROC * 2))))  # start the workers now so the first analysis is quick
         ENGINE = "+".join(DELEG)

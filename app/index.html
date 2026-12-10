@@ -57,7 +57,7 @@ pre,.scroll{overflow-x:auto}
 .demo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}.demo figure{margin:0}.demo figcaption{font-size:13px;color:var(--mute);text-align:center}
 .vlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.vlegend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center}
-.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.progrow{display:flex;align-items:center;gap:10px}.progrow .prog{flex:1}#pct{font-size:14px;min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
 .find{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .find .num{font-size:30px;white-space:nowrap}.find p{margin:0}
 .ok{color:var(--blue)}.mid{color:var(--warn)}.hi{color:var(--bad)}
@@ -138,16 +138,16 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <div class="grid2">
     <div>
       <h2>Form check from video</h2>
-      <p class="muted">Runs a pose model in your browser; the video never leaves your device. Long videos are fine: it finds your run and skips the set-up. Quick checks 20 s at the start, middle and end of your run (and shows how your form changes as you tire); Whole run checks every step. Whole body in frame, camera at hip height, steady. Side view for cadence, overstride, lean, foot strike; back or front view for hip drop, knee collapse, arm crossover.</p>
+      <p class="muted">Runs a pose model in your browser; the video never leaves your device. Long videos are fine: by default every frame of the whole video is processed, and your scores come from the part where you are running, so set-up and cool-down don't skew them. You also get how your form changes from start to end of the run. Whole body in frame, camera at hip height, steady. Side view for cadence, overstride, lean, foot strike; back or front view for hip drop, knee collapse, arm crossover.</p>
       <div class="row">
         <label>Camera view<select id="view"><option value="side">Side (left or right)</option><option value="back">From behind</option><option value="front">From the front</option></select></label>
         <label>Session<select id="vType"><option>Treadmill</option><option>Outdoor run</option><option>Jog</option></select></label>
-        <label>Analysis<select id="amode"><option value="quick">Quick: 3 × 20 s (start, middle, end)</option><option value="whole">Whole run</option></select></label>
-        <label class="macopt" id="macOpt" hidden><input type="checkbox" id="useMac" checked> Use this Mac's engine (about 5× faster). Your video is sent to the Mac running Running Lab, over your Wi-Fi when you use a phone, and is deleted when that server stops. It never goes to the internet.</label>
+        <label>Analysis<select id="amode"><option value="all" selected>Whole video, every frame</option><option value="whole">Running part only (skip set-up)</option><option value="quick">Quick: 3 × 20 s samples</option></select></label>
+        <label class="macopt" id="macOpt" hidden><input type="checkbox" id="useMac" checked> Use this Mac's engine (about 3× faster). Your video is sent to the Mac running Running Lab, over your Wi-Fi when you use a phone, and is deleted when that server stops. It never goes to the internet.</label>
       </div>
       <label class="drop" id="drop">Drop a video here or choose one<input type="file" id="file" accept="video/*" style="margin-top:10px"></label>
-      <div class="prog"><i id="bar"></i></div>
-      <div id="scan" hidden style="margin-top:8px"><canvas id="scanCv" style="width:100%;height:40px;display:block;cursor:pointer;border-radius:4px;background:#f6f3f0" role="img" aria-label="Where you are running in the video; tap to choose the part to analyse"></canvas><div class="small" id="scanTxt" style="margin-top:4px"></div><button type="button" class="ghost" id="wholeBtn" hidden style="margin-top:6px">Analyse the whole run again</button></div>
+      <div class="progrow"><div class="prog"><i id="bar"></i></div><b id="pct" aria-live="polite"></b></div>
+      <div id="scan" hidden style="margin-top:8px"><canvas id="scanCv" style="width:100%;height:40px;display:block;cursor:pointer;border-radius:4px;background:#f6f3f0" role="img" aria-label="Where you are running in the video; tap to choose the part to analyse"></canvas><div class="small" id="scanTxt" style="margin-top:4px"></div><button type="button" class="ghost" id="wholeBtn" hidden style="margin-top:6px">Analyse the whole video again</button></div>
       <div class="small muted" id="status">Model loads when you pick a video (about 15 MB, once).</div>
     </div>
     <div>
@@ -350,15 +350,21 @@ addEventListener('hashchange',route);
 // IMAGE mode: every frame is detected on its own (no tracking lag), and the exact frame that was
 // analysed is painted on the canvas under the skeleton, so the two can never drift apart.
 let landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
-const vid=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d'),status=m=>$('#status').textContent=m,prog=p=>$('#bar').style.width=(p*100)+'%';
+const vid=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d'),status=m=>$('#status').textContent=m,prog=p=>{p=Math.max(0,Math.min(1,p));$('#bar').style.width=(p*100)+'%';$('#pct').textContent=Math.floor(p*100)+'%'};
+// progress shown as a percentage per stage, plus an overall percentage next to the bar
+let STG={process:[0,1]},PSEG={off:0,len:1};
+const STW={model:1,upload:2,scan:1.2,process:6},STL={model:'Loading pose model',upload:'Uploading video to this Mac',scan:'Finding your run',process:'Processing video'};
+function stages(list){const tot=list.reduce((s,k)=>s+STW[k],0);let acc=0;STG={};list.forEach(k=>{STG[k]=[acc/tot,STW[k]/tot];acc+=STW[k]})}
+function pstep(k,f,extra){f=Math.max(0,Math.min(1,f||0));const s=STG[k]||[0,1];prog(s[0]+s[1]*f);status(STL[k]+': '+Math.floor(f*100)+'%'+(extra?' ('+extra+')':''))}
+const procP=(f,extra)=>pstep('process',PSEG.off+PSEG.len*Math.max(0,Math.min(1,f)),extra);
 const off=document.createElement('canvas'),octx=off.getContext('2d');
 // frames are scaled to at most 1280 px before detection: the model only sees 256 px, and 4K copies are slow
 function grab(){const s=Math.min(1,MAXDIM/Math.max(vid.videoWidth,vid.videoHeight)),w=Math.round(vid.videoWidth*s),h=Math.round(vid.videoHeight*s);if(off.width!==w||off.height!==h){off.width=w;off.height=h}octx.drawImage(vid,0,0,w,h);return off}
 let lastW=null;const detect=()=>{const r=landmarker.detect(grab());lastW=r.worldLandmarks?.[0]||null;return r.landmarks?.[0]||null};
-async function loadModel(){if(landmarker)return landmarker;status('Loading pose model (about 13 MB, once)…');
+async function loadModel(){if(landmarker)return landmarker;pstep('model',0,'about 13 MB, once');
   const base=new URL('mp/',location.href).href;const {FilesetResolver,PoseLandmarker}=await import(base+'vision_bundle.mjs');
   const fs=await FilesetResolver.forVisionTasks(base+'wasm');
-  const b64=await (await fetch(base+'pose_model_full.txt')).text();const bin=atob(b64.replace(/\s/g,''));const buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);MODEL_BUF=buf;
+  const b64=await (async()=>{const r=await fetch(base+'pose_model_full.txt'),n=+r.headers.get('Content-Length')||12.5e6,rd=r.body.getReader(),parts=[];let got=0;for(;;){const{value,done}=await rd.read();if(done)break;parts.push(value);got+=value.length;pstep('model',.95*got/n,(got/1e6).toFixed(1)+' of '+(n/1e6).toFixed(1)+' MB')}return new TextDecoder().decode(await new Blob(parts).arrayBuffer())})();const bin=atob(b64.replace(/\s/g,''));const buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);MODEL_BUF=buf;
   const opts=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5});
   try{landmarker=await PoseLandmarker.createFromOptions(fs,opts('GPU'))}catch{landmarker=await PoseLandmarker.createFromOptions(fs,opts('CPU'))}
   return landmarker}
@@ -440,12 +446,12 @@ function scanPt(t,lm){let sep=null;
     let box=null;if(lm){const vs=lm.filter(p=>(p.visibility??1)>.3);if(vs.length>8)box=[Math.min(...vs.map(p=>p.x)),Math.min(...vs.map(p=>p.y)),Math.max(...vs.map(p=>p.x)),Math.max(...vs.map(p=>p.y))]}
     return{t,sep,box}}
 async function scanVideo(dur){const step=Math.max(1,dur/240),pts=[],times=[];for(let t=.05;t<dur;t+=step)times.push(+t.toFixed(3));
-  if(await macHealth()&&$('#useMac').checked){try{await macUpload();status('Finding your steady running (on this Mac)…');const c0=performance.now();
-    const r=await fetch('api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:MAC_UP.info.id,times})});const j=await r.json();if(j.error)throw new Error(j.error);
-    j.pts.forEach(p=>pts.push(scanPt(p.t,p.lm&&p.lm.map(q=>({x:q[0],y:q[1],z:q[2],visibility:q[3]})))));prog(.4);console.info('[form check] Mac scan',((performance.now()-c0)/1000).toFixed(1)+'s');
-    const S={step,pts,dur};activity(S);return S}catch(e){console.warn('[form check] Mac scan failed, using the browser:',e.message);pts.length=0;MAC_UP=null}}
+  if(useMacNow()){try{await macUpload();pstep('scan',0,'on this Mac');const c0=performance.now();
+    const j=await ndjson(await fetch('api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:MAC_UP.info.id,times})}),m=>{if(m.total)pstep('scan',m.done/m.total,m.done+' of '+m.total+' samples, on this Mac')});
+    j.pts.forEach(p=>pts.push(scanPt(p.t,p.lm&&p.lm.map(q=>({x:q[0],y:q[1],z:q[2],visibility:q[3]})))));pstep('scan',1);console.info('[form check] Mac scan',((performance.now()-c0)/1000).toFixed(1)+'s');
+    const S={step,pts,dur};activity(S);return S}catch(e){console.warn('[form check] Mac scan failed, using the browser:',e.message);pts.length=0;MAC_UP=null;await loadModel()}}
   for(const t of times){await seek(t);const lm=detect();
-    pts.push(scanPt(t,lm));prog(.4*t/dur);if(pts.length%6===0){drawPose(lm,t);status('Finding your steady running… '+fmt(t)+' of '+fmt(dur))}}
+    pts.push(scanPt(t,lm));if(pts.length%3===0)pstep('scan',t/dur,fmt(t)+' of '+fmt(dur));if(pts.length%6===0)drawPose(lm,t)}
   const S={step,pts,dur};activity(S);return S}
 function activity(S){const v=S.pts.map(p=>p.sep);S.pts.forEach((p,i)=>{const w=[];for(let j=i-4;j<=i+4;j++)if(v[j]!=null)w.push(Math.min(v[j],1.6));
   if(w.length<4){p.act=null;return}const m=w.reduce((a,b)=>a+b,0)/w.length;p.act=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/w.length)})}
@@ -464,17 +470,17 @@ function drawScan(){const box=$('#scan');if(!SCAN){box.hidden=true;return}box.hi
   x.fillStyle='rgba(31,111,209,.14)';x.fillRect(X(WIN.a),0,X(WIN.b)-X(WIN.a),H);(WIN.segs||[]).forEach(([p,q])=>{if(WIN.segs.length>1){x.fillStyle='rgba(31,111,209,.22)';x.fillRect(X(p),0,X(q)-X(p),H)}});const sv=SCAN.pts.map(p=>p.act).filter(v=>v!=null).sort((a,b)=>a-b),mx=Math.max(.01,sv[Math.floor(sv.length*.9)]||0),bw=Math.max(1,W/SCAN.pts.length-1);
   SCAN.pts.forEach(p=>{const inW=WIN.segs&&WIN.segs.length>1?WIN.segs.some(([s,e])=>p.t>=s&&p.t<e):p.t>=WIN.a&&p.t<WIN.b;x.fillStyle=p.act==null?'#e4dfdb':inW?'#1f6fd1':'#9a938f';const hh=p.act==null?3*dpr:Math.max(3*dpr,Math.min(1,p.act/mx)*(H-6*dpr));x.fillRect(X(p.t),H-hh,bw,hh)});
   x.strokeStyle='#1f6fd1';x.lineWidth=2*dpr;x.strokeRect(X(WIN.a)+dpr,dpr,X(WIN.b)-X(WIN.a)-2*dpr,H-2*dpr);
-  $('#scanTxt').textContent='Analysing '+fmt(WIN.a)+'–'+fmt(WIN.b)+' of '+fmt(SCAN.dur)+(WIN.whole?': your whole run, '+fmt(WIN.b-WIN.a)+' long, with set-up and cool-down skipped.':WIN.auto?', the steadiest running found.':'.')+' Tap the strip to check just 30 s around that point.';$('#wholeBtn').hidden=!!WIN.whole||!SCAN.run}
+  $('#scanTxt').textContent=WIN.all?'Processing the whole video, '+fmt(SCAN.dur)+'. '+(SCAN.run?'Your running ('+fmt(SCAN.run.a)+'–'+fmt(SCAN.run.b)+') is what gets scored.':'No clear running found, so the whole video is scored.')+' Tap the strip to check just 30 s around a point.':'Analysing '+fmt(WIN.a)+'–'+fmt(WIN.b)+' of '+fmt(SCAN.dur)+(WIN.whole?': your whole run, '+fmt(WIN.b-WIN.a)+' long, with set-up and cool-down skipped.':WIN.auto?', the steadiest running found.':'.')+' Tap the strip to check just 30 s around that point.';$('#wholeBtn').hidden=!!WIN.whole||!!WIN.all}
 // 2) analyse the chosen window by playing it (decoding in order is far faster than seeking to every frame)
 function captureSingle(a,b){return new Promise(async res=>{frames=[];const tgt=1/30,c0=performance.now();let last=-1,n=0,ms=0,fin=false,gaps=0,mode='play';
   const done=()=>{if(fin)return;fin=true;vid.pause();console.info('[form check] capture',mode,'frames',frames.length,'gaps',gaps,'rate',vid.playbackRate,'ms/detect',(ms/Math.max(1,n)).toFixed(1),'took',((performance.now()-c0)/1000).toFixed(1)+'s');vid.playbackRate=+$('#speed').value;res()};
-  if(!vid.requestVideoFrameCallback){for(let t=a;t<b;t+=tgt){await seek(t);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,t);prog(pBase+(1-pBase)*(t-a)/(b-a));await new Promise(r=>setTimeout(r,0))}return done()}
+  if(!vid.requestVideoFrameCallback){for(let t=a;t<b;t+=tgt){await seek(t);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,t);procP((t-a)/(b-a),fmt(t)+' of '+fmt(b));await new Promise(r=>setTimeout(r,0))}return done()}
   await seek(a);vid.playbackRate=1;
   const cb=(now,meta)=>{if(fin)return;const t=meta.mediaTime;if(t>=b){done();return}
     // frames skipped (slow device or throttled tab): go back, slow down, or finish by seeking frame by frame
     if(last>=0&&t-last>1.7*tgt){gaps++;if(vid.playbackRate>.25){vid.playbackRate/=2;vid.currentTime=last+tgt;vid.requestVideoFrameCallback(cb);return}
-      fin=true;vid.pause();(async()=>{for(let s=last+tgt;s<b;s+=tgt){await seek(s);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,s);prog(pBase+(1-pBase)*(s-a)/(b-a));await new Promise(r=>setTimeout(r,0))}fin=false;mode='seek';done()})();return}
-    if(t-last>=tgt*.9){last=t;const t0=performance.now();const lm=detect();ms+=performance.now()-t0;n++;frames.push({t,lm});if(n%3===0)drawPose(lm,t);prog(pBase+(1-pBase)*(t-a)/(b-a));
+      fin=true;vid.pause();(async()=>{for(let s=last+tgt;s<b;s+=tgt){await seek(s);const lm=detect();frames.push({t:vid.currentTime,lm});if(++n%3===0)drawPose(lm,s);procP((s-a)/(b-a),fmt(s)+' of '+fmt(b));await new Promise(r=>setTimeout(r,0))}fin=false;mode='seek';done()})();return}
+    if(t-last>=tgt*.9){last=t;const t0=performance.now();const lm=detect();ms+=performance.now()-t0;n++;frames.push({t,lm});if(n%3===0)drawPose(lm,t);procP((t-a)/(b-a),fmt(t)+' of '+fmt(b));
       // slow playback down if detection can't keep up, so no frames are skipped
       if(n===15&&ms/n>30)vid.playbackRate=.5;if(n===40&&ms/n>45)vid.playbackRate=.25}
     vid.requestVideoFrameCallback(cb)};
@@ -502,7 +508,7 @@ function captureWindow(a,b,crop=null){return new Promise(async res=>{const pool=
     if(last>=0&&t-last>1.7*tgt){back();vid.requestVideoFrameCallback(cb);return}
     if(t-last>=tgt*.9){const x=pool.find(p=>!p.busy);if(!x){if(last>=0){back();vid.requestVideoFrameCallback(cb);return}}
       else{last=t;x.busy=true;inflight++;sent++;(crop?createImageBitmap(vid,crop.x,crop.y,crop.w,crop.h,{resizeWidth:rw,resizeHeight:rh}):createImageBitmap(vid,{resizeWidth:rw,resizeHeight:rh})).then(bmp=>x.w.postMessage({type:'frame',t,bmp},[bmp])).catch(()=>{x.busy=false;inflight--});
-        if(sent%15===0){prog(pBase+(1-pBase)*(t-a)/(b-a));status('Analysing '+fmt(WIN.a)+'–'+fmt(WIN.b)+' on '+pool.length+' threads… '+fmt(t-a)+' of '+fmt(b-a)+' done')}}}
+        if(sent%15===0)procP((t-a)/(b-a),fmt(t)+' of '+fmt(b)+', '+pool.length+' threads')}}
     vid.requestVideoFrameCallback(cb)};
   await seek(a);vid.playbackRate=RATES[ri];vid.addEventListener('ended',stop,{once:true});vid.requestVideoFrameCallback(cb);await vid.play().catch(()=>stop())})}
 // crop: the area you occupy during [a,b], plus a margin, in video pixels. null = use the full frame.
@@ -523,11 +529,15 @@ function runRange(S){const sm=S.pts.map(p=>p.act??0);
   if(st>=0){const e=sm.length-1-miss;if(!best||e-st>best[1]-best[0])best=[st,e]}
   if(!best)return null;const a=S.pts[best[0]].t,b=Math.min(S.dur,S.pts[best[1]].t+S.step);return b-a>=10?{a,b}:null}
 async function analyse(file){if(!file||busy)return;$('#ph').hidden=true;
-  try{await loadModel()}catch(err){const off=/fetch|import|network/i.test(err.message)&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname);status(off?'Could not load the pose model: the local server has stopped. Start run-local.command again, then reload this page.':'Could not start the pose model in this browser: '+err.message);return}
   busy=true;stopReplay();$('#replay').disabled=true;vctl(false);prog(0);frames=[];issues=new Set();contactHold=null;SCAN=null;drawScan();
   CUR_FILE=file;TBL=null;vid.src=URL.createObjectURL(file);await new Promise(r=>vid.onloadedmetadata=r);const dur=vid.duration,t0=performance.now();
-  if(dur>WINS+10){const s0=performance.now();SCAN=await scanVideo(dur);console.info('[form check] scan',SCAN.pts.length,'samples',((performance.now()-s0)/1000).toFixed(1)+'s');const rr=runRange(SCAN);SCAN.run=rr;WIN=rr?{...rr,whole:true}:{...pickWindow(SCAN),auto:true};pBase=.25}else{WIN={a:0,b:dur};pBase=0}
-  drawScan();busy=false;await runWindow(t0)}
+  await macHealth();const mode=$('#amode').value,mac=useMacNow(),long=dur>WINS+10;
+  stages([...(mac?['upload']:landmarker?[]:['model']),...(long?['scan']:[]),'process']);
+  if(!mac){try{await loadModel()}catch(err){busy=false;const off=/fetch|import|network/i.test(err.message)&&/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname);status(off?'Could not load the pose model: the local server has stopped. Start run-local.command again, then reload this page.':'Could not start the pose model in this browser: '+err.message);return}}
+  let rr=null;if(long){const s0=performance.now();SCAN=await scanVideo(dur);console.info('[form check] scan',SCAN.pts.length,'samples',((performance.now()-s0)/1000).toFixed(1)+'s');rr=runRange(SCAN);SCAN.run=rr}
+  // default: every frame of the whole video; scores come from the running part (rr)
+  if(mode==='all'||!long)WIN={a:0,b:dur,all:true,run:rr};else WIN=rr?{...rr,whole:true}:{...pickWindow(SCAN),auto:true};
+  drawScan();busy=false;await runWindow(t0,true)}
 // capture every segment; returns one sorted frame list per segment (engines plug in here)
 // ---- direct decoding engine: workers decode their own slices of the file (no playback, no seeking) ----
 async function wcTable(){if(!window.VideoDecoder||!window.MP4D||!CUR_FILE)return null;if(TBL&&TBL.file===CUR_FILE)return TBL.t;TBL={file:CUR_FILE,t:null};
@@ -542,13 +552,12 @@ function resample(fr,a,b){const out=[],g=1/30,n=Math.floor((b-a)/g);let j=0;cons
   return out}
 async function captureSegmentsWC(segs,crop,T,pool){const total=segs.reduce((s,[a,b])=>s+b-a,0),piece=Math.max(3,total/(pool.length*2)),jobs=[];
   segs.forEach(([a,b],si)=>{const n=Math.max(1,Math.round((b-a)/piece));for(let k=0;k<n;k++)jobs.push({si,a:a+(b-a)*k/n,b:a+(b-a)*(k+1)/n})});
-  const out=segs.map(()=>[]),c0=performance.now(),cfg={codec:T.codec,description:T.description,codedWidth:T.codedWidth,codedHeight:T.codedHeight};let next=0,doneT=0,dec=0,det=0,failed=null;
+  const out=segs.map(()=>[]),c0=performance.now(),cfg={codec:T.codec,description:T.description,codedWidth:T.codedWidth,codedHeight:T.codedHeight};let next=0,doneT=0,dec=0,det=0,failed=null,nres=0;const jp=new Float64Array(jobs.length),tick=()=>{let d=0;for(let k=0;k<jobs.length;k++)d+=jp[k];procP(d/total,fmt(d)+' of '+fmt(total)+' of video, '+pool.length+' threads')};
   await new Promise(resolve=>{let active=0;const run=x=>{if(failed||next>=jobs.length){if(active===0)resolve();return}
     const id=next++,j=jobs[id],{first,last}=MP4D.range(T,j.a,j.b);active++;
     const S={offset:T.offset.slice(first,last+1),size:T.size.slice(first,last+1),time:T.time.slice(first,last+1),key:T.key.slice(first,last+1)};
-    x.w.onmessage=e=>{const m=e.data;if(m.job!==id)return;if(m.type==='res'){out[j.si].push({t:m.t,lm:m.lm});return}
-      if(m.type==='done'){active--;if(m.err)failed=m.err;dec+=m.decoded;det+=m.detected;doneT+=j.b-j.a;prog(pBase0+(1-pBase0)*doneT/total);
-        status('Analysing on '+pool.length+' threads (direct decode)… '+fmt(doneT)+' of '+fmt(total)+' done');run(x)}};
+    x.w.onmessage=e=>{const m=e.data;if(m.job!==id)return;if(m.type==='res'){out[j.si].push({t:m.t,lm:m.lm});jp[id]=Math.max(jp[id],Math.min(j.b,m.t)-j.a);if(++nres%20===0)tick();return}
+      if(m.type==='done'){active--;if(m.err)failed=m.err;dec+=m.decoded;det+=m.detected;doneT+=j.b-j.a;jp[id]=j.b-j.a;tick();run(x)}};
     x.w.postMessage({type:'decode',job:id,file:CUR_FILE,cfg,rot:T.rotation,dispW:vid.videoWidth,dispH:vid.videoHeight,S,a:j.a,b:j.b,crop,outMax:crop?640:960,adaptive:window.RL_ADAPTIVE!==false})};
     pool.forEach(run)});
   pool.forEach(x=>x.w.onmessage=null);
@@ -559,51 +568,62 @@ let MAC=null,MAC_UP=null;
 async function macHealth(){if(MAC!==null)return MAC;MAC=false;if(!/^https?:$/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return MAC;
   try{const c=new AbortController();setTimeout(()=>c.abort(),1200);const r=await fetch('api/health',{signal:c.signal,cache:'no-store'});const j=await r.json();if(j.ok)MAC=j}catch{}return MAC}
 macHealth().then(m=>{if(m){$('#macOpt').hidden=false;console.info('[form check] Mac engine available:',m.procs+' processes, '+m.delegate)}});
-async function macUpload(){if(MAC_UP&&MAC_UP.file===CUR_FILE)return;status('Sending the video to this Mac…');
-  const r=await fetch('api/upload',{method:'POST',body:CUR_FILE});if(!r.ok)throw new Error('upload '+r.status);MAC_UP={file:CUR_FILE,info:await r.json()}}
+const useMacNow=()=>!!MAC&&$('#useMac').checked;
+// read a streamed list of JSON lines; onMsg sees each, the last one with a result is returned
+async function ndjson(r,onMsg){if(!r.ok&&r.status!==200)throw new Error('server '+r.status);const rd=r.body.getReader(),td=new TextDecoder();let buf='',res=null;
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=td.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line)continue;const m=JSON.parse(line);if(m.error)throw new Error(m.error);onMsg(m);if(!('total' in m))res=m}}
+  if(!res)throw new Error('no result');return res}
+// upload with a percentage (fetch cannot report upload progress, XHR can)
+function macUpload(){if(MAC_UP&&MAC_UP.file===CUR_FILE)return Promise.resolve();const f=CUR_FILE,mb=n=>(n/1e6).toFixed(n<1e8?1:0);pstep('upload',0,'0 of '+mb(f.size)+' MB');
+  return new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('POST','api/upload');
+    x.upload.onprogress=e=>{if(e.lengthComputable)pstep('upload',e.loaded/e.total,mb(e.loaded)+' of '+mb(e.total)+' MB')};
+    x.onload=()=>{if(x.status!==200)return bad(new Error('upload '+x.status));pstep('upload',1);MAC_UP={file:f,info:JSON.parse(x.responseText)};ok()};
+    x.onerror=()=>bad(new Error('upload failed'));x.send(f)})}
 async function captureSegmentsMac(segs,crop){const c0=performance.now();
   await macUpload();
   const inf=MAC_UP.info,same=inf.w===vid.videoWidth&&inf.h===vid.videoHeight;const up=((performance.now()-c0)/1000).toFixed(1);
-  const r=await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null})});
-  const rd=r.body.getReader(),td=new TextDecoder();let buf='',res=null;
-  for(;;){const{value,done}=await rd.read();if(done)break;buf+=td.decode(value,{stream:true});let i;
-    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line)continue;const m=JSON.parse(line);
-      if(m.error)throw new Error(m.error);if(m.total){prog(pBase0+(1-pBase0)*m.done/m.total);status('Analysing on this Mac… '+fmt(m.done)+' of '+fmt(m.total)+' done')}if(m.segs)res=m}}
-  if(!res)throw new Error('no result');
+  procP(0,'on this Mac');
+  const res=await ndjson(await fetch('api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:inf.id,segs,crop:same?crop:null})}),
+    m=>{if(m.total)procP(m.done/m.total,fmt(m.done)+' of '+fmt(m.total)+' of video, on this Mac')});
   console.info('[form check] Mac engine: upload',up+'s, analyse',res.secs+'s, total',((performance.now()-c0)/1000).toFixed(1)+'s');
   return res.segs.map((fr,i)=>resample(fr.map(f=>({t:f.t,lm:f.lm&&f.lm.map(p=>({x:p[0],y:p[1],z:p[2],visibility:p[3]}))})),segs[i][0],segs[i][1]))}
 async function captureSegments(segs,crop){
-  if(await macHealth()&&$('#useMac').checked){try{return await captureSegmentsMac(segs,crop)}catch(e){console.warn('[form check] Mac engine failed, using the browser:',e.message);MAC_UP=null}}
+  if(useMacNow()){try{return await captureSegmentsMac(segs,crop)}catch(e){console.warn('[form check] Mac engine failed, using the browser:',e.message);MAC_UP=null;await loadModel()}}
   const pool=await getPool();const T=pool&&await wcTable();if(T){const r=await captureSegmentsWC(segs,crop,T,pool);if(r)return r}
-  const out=[];for(let i=0;i<segs.length;i++){const[a,b]=segs[i];pBase=pBase0+(1-pBase0)*i/segs.length;await captureWindow(a,b,crop);out.push(frames.slice())}return out}
+  const out=[],tot=segs.reduce((s,[a,b])=>s+b-a,0);let off=0;for(let i=0;i<segs.length;i++){const[a,b]=segs[i];PSEG={off:off/tot,len:(b-a)/tot};await captureWindow(a,b,crop);out.push(frames.slice());off+=b-a}PSEG={off:0,len:1};return out}
 let pBase0=0;
 const fpsOf=fr=>fr.length>1?Math.max(10,Math.min(60,Math.round((fr.length-1)/(fr.at(-1).t-fr[0].t)))):30;
 function metricsOf(fr){const keep=frames,kf=fps;frames=fr;fps=fpsOf(fr);let m=null;try{m=metrics()}catch(e){console.warn(e)}frames=keep;fps=kf;return m}
 const MKEYS=['cadence','oscCm','lean','over','knee','heel','drop','valgus','cross'];
-async function runWindow(t0=performance.now()){if(busy)return;busy=true;$('#fixChips').innerHTML='';const g0=gait;gait=null;issues=new Set();contactHold=null;stopReplay();$('#replay').disabled=true;vctl(false);
-  const plan=planSegs(WIN.a,WIN.b,WIN.whole?$('#amode').value:'whole');WIN.segs=plan.capture;drawScan();const crop=cropFor(WIN.a,WIN.b);pBase0=pBase;
+async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=true;if(!fresh)stages(['process']);$('#fixChips').innerHTML='';const g0=gait;gait=null;issues=new Set();contactHold=null;stopReplay();$('#replay').disabled=true;vctl(false);
+  const plan=planSegs(WIN.a,WIN.b,WIN.whole?$('#amode').value:'whole');if(WIN.all&&WIN.run)plan.thirds=WIN.run.b-WIN.run.a>=45;WIN.segs=plan.capture;drawScan();const crop=cropFor(WIN.a,WIN.b);
   console.info('[form check] segments',plan.capture.map(s=>s.map(fmt).join('–')).join(', '),'crop',crop?crop.w+'x'+crop.h:'full frame');
-  status('Analysing '+(plan.capture.length>1?plan.capture.length+' parts of your run':fmt(WIN.a)+'–'+fmt(WIN.b))+'…');
+  procP(0);
   const parts=(await captureSegments(plan.capture,crop)).filter(p=>p.length);prog(1);busy=false;
   frames=parts.flat();fps=fpsOf(parts[0]||[]);
   const seen=frames.filter(f=>f.lm).length;
   if(seen<fps*2){gait=g0;status('Body found in only '+seen+' frames here. '+(SCAN?'Tap the strip to pick a part where you are running in full view.':'Try a steadier clip with your whole body in view.'));return}
-  // per-part metrics: the 3 quick samples, or the whole run split into thirds
-  let per=parts.map(metricsOf).filter(Boolean);
-  if(plan.thirds&&parts.length===1){const fr=parts[0],t0_=fr[0].t,L=fr.at(-1).t-t0_;per=[0,1,2].map(i=>metricsOf(fr.filter(f=>f.t>=t0_+i*L/3&&f.t<t0_+(i+1)*L/3))).filter(Boolean)}
-  gait=parts.length===1?metricsOf(parts[0]):(()=>{const g={...per[0]};MKEYS.forEach(k=>{const v=per.map(m=>m[k]).filter(isFinite).sort((x,y)=>x-y);g[k]=v.length?v[Math.floor(v.length/2)]:NaN});g.frames=frames.length;return g})();
-  for(const m of parts.length===1?[]:per)if(m.dir){gait.dir=m.dir;break}
+  // whole video: score only the running part, so set-up and cool-down don't skew the metrics
+  const all=parts;let mp=parts;if(WIN.all&&WIN.run){const r=WIN.run,cut=parts.map(p=>p.filter(f=>f.t>=r.a&&f.t<r.b)).filter(p=>p.length>fps*4);if(cut.length)mp=cut}
+  // per-part metrics: the 3 quick samples, or the run split into thirds
+  let per=mp.map(metricsOf).filter(Boolean);
+  if(plan.thirds&&mp.length===1){const fr=mp[0],t0_=fr[0].t,L=fr.at(-1).t-t0_;per=[0,1,2].map(i=>metricsOf(fr.filter(f=>f.t>=t0_+i*L/3&&f.t<t0_+(i+1)*L/3))).filter(Boolean)}
+  gait=mp.length===1?metricsOf(mp[0]):(()=>{const g={...per[0]};MKEYS.forEach(k=>{const v=per.map(m=>m[k]).filter(isFinite).sort((x,y)=>x-y);g[k]=v.length?v[Math.floor(v.length/2)]:NaN});g.frames=frames.length;return g})();
+  for(const m of mp.length===1?[]:per)if(m.dir){gait.dir=m.dir;break}
   if(per.length>=2)gait.parts=per.map(m=>Object.fromEntries(MKEYS.map(k=>[k,m[k]])));
-  frames=parts.flat();fps=fpsOf(parts[0]);
-  gait.view=$('#view').value;gait.when=today();gait.session=$('#vType').value;gait.from=WIN.a;
+  frames=all.flat();fps=fpsOf(all[0]);
+  gait.view=$('#view').value;gait.when=today();gait.session=$('#vType').value;gait.from=WIN.run&&WIN.all?WIN.run.a:WIN.a;
   issues=new Set(judge(gait).filter(f=>f.lvl!=='ok').map(f=>f.k));$('#fixChips').innerHTML=[...issues].map(k=>`<span>Fix: ${NAMES[k]}</span>`).join('');
-  status('Done in '+Math.round((performance.now()-t0)/1000)+' s: '+seen+' of '+frames.length+' frames tracked ('+(plan.capture.length>1?plan.capture.length+' × 20 s across '+fmt(WIN.a)+'–'+fmt(WIN.b):fmt(WIN.a)+'–'+fmt(WIN.b))+'). Press Replay to see what to fix, highlighted in red.');
-  showFindings();persistGait();renderPlan();$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek(plan.capture[0][0]+.02);overlayNow(vid.currentTime)}
+  prog(1);const took=Math.round((performance.now()-t0)/1000);
+  if(WIN.all)status('Done in '+took+' s: 100% of the video processed, '+fmt(WIN.b)+' ('+frames.length+' frames, '+seen+' with you in view). '+(WIN.run?'Scores are from your running, '+fmt(WIN.run.a)+'–'+fmt(WIN.run.b)+'; set-up and cool-down are shown in the replay but not scored. ':'')+'Press Replay to see what to fix, highlighted in red.');
+  else status('Done in '+took+' s: '+seen+' of '+frames.length+' frames tracked ('+(plan.capture.length>1?plan.capture.length+' × 20 s across '+fmt(WIN.a)+'–'+fmt(WIN.b):fmt(WIN.a)+'–'+fmt(WIN.b))+'). Press Replay to see what to fix, highlighted in red.');
+  showFindings();persistGait();renderPlan();$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek((WIN.all&&WIN.run?WIN.run.a:plan.capture[0][0])+.02);overlayNow(vid.currentTime)}
 $('#scanCv').addEventListener('click',e=>{if(!SCAN||busy)return;const r=e.currentTarget.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*SCAN.dur,len=Math.min(WINS,SCAN.dur);
   const a=Math.max(0,Math.min(SCAN.dur-len,t-len/2));WIN={a,b:a+len};pBase=0;drawScan();runWindow()});
 addEventListener('resize',()=>{if(SCAN)drawScan()});
-window.__rlDebug=()=>({SCAN,WIN,n:frames.length,fps,frames});
-$('#wholeBtn').addEventListener('click',()=>{if(!SCAN?.run||busy)return;WIN={...SCAN.run,whole:true};pBase=0;drawScan();runWindow()});
+window.__rlDebug=()=>({SCAN,WIN,n:frames.length,fps,frames,metricsOf});
+$('#wholeBtn').addEventListener('click',()=>{if(!SCAN||busy)return;WIN=$('#amode').value==='all'?{a:0,b:SCAN.dur,all:true,run:SCAN.run}:SCAN.run?{...SCAN.run,whole:true}:{a:0,b:SCAN.dur,all:true,run:null};drawScan();runWindow()});
 function vctl(on){['#pauseBtn','#step','#speed'].forEach(q=>$(q).disabled=!on)}
 let rvfc=null,rafId=0,holdRaf=0;
 function frameAt(t){let best=null,d=.6/fps;for(const f of frames){const x=Math.abs(f.t-t);if(x<=d){d=x;best=f}}return best}

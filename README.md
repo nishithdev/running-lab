@@ -13,7 +13,7 @@ Videos are analysed on your own device; nothing is uploaded to the internet.
 
 This serves `app/` on port 8766 and opens it. Your phone can use it too, on the same Wi-Fi, at the address it prints.
 
-### Optional: Mac engine (about 5x faster form checks)
+### Optional: Mac engine (about 3x faster form checks)
 
 ```bash
 ./setup-mac-engine.command
@@ -26,7 +26,9 @@ One-time install (Python 3.9 to 3.12, about 600 MB) of MediaPipe and OpenCV into
 ## How the form check works
 
 - **Finds the run:** a quick scan skips set-up and cool-down (for example getting a treadmill up to pace).
-- **Quick mode:** three 20 s samples (start, middle, end) plus a table of how form changes as you tire. Whole-run mode is also available.
+- **Whole video by default:** every frame from start to end is processed, with a percentage for each stage (model download, upload to the Mac, finding the run, processing).
+  Scores come from the running part only, so set-up and cool-down don't skew them, and the run is split into thirds to show how form changes as you tire.
+  "Running part only" and "Quick: 3 x 20 s samples" are also available.
 - **Fast in the browser:** workers decode the MP4/MOV directly with WebCodecs (`app/mp4demux.js`, `app/pose-worker.js`),
   crop to the runner, and run MediaPipe Pose on several threads (GPU + CPU). Falls back to playback capture where unsupported.
 - **Metrics:** cadence, vertical oscillation, lean, overstride, knee bend at landing, heel strike, hip drop, knee valgus, arm crossover.
