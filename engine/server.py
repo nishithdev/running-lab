@@ -389,7 +389,8 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/live/group"):  # linked cameras: shared start/stop plus the other feeds
             now = time.time()
             with LIVE_LOCK:
-                if LIVE_GROUP and now - LIVE_GROUP["_at"] > 120:
+                # a group lasts as long as the run (forgotten 2 min after its stop, or after 12 h if never stopped)
+                if LIVE_GROUP and now - LIVE_GROUP["_at"] > (120 if LIVE_GROUP.get("stop") else 12 * 3600):
                     LIVE_GROUP.clear()
                 feeds = [dict(v, age=round(now - v["_at"], 2)) for v in LIVE_NOW.values() if now - v["_at"] <= 8]
                 grp = {k: v for k, v in LIVE_GROUP.items() if k != "_at"} or None
@@ -518,8 +519,13 @@ class Handler(SimpleHTTPRequestHandler):
                     wait = min(max(float(req.get("wait") or 0), 2.0), 30.0)  # at least 2 s so every device can join
                     LIVE_GROUP.clear()
                     LIVE_GROUP.update(id=gid, startAt=int((now + wait) * 1000), stop=False, by=_clean_id(req.get("by")), _at=now)
-                elif act in ("stop", "cancel") and gid and LIVE_GROUP.get("id") == gid:
-                    LIVE_GROUP.update(stop=True, cancel=act == "cancel", _at=now)
+                elif act == "cancel" and gid and LIVE_GROUP.get("id") == gid:
+                    LIVE_GROUP.update(stop=True, cancel=True, _at=now)
+                elif act == "stop":  # one camera stopping ends the run for every linked camera, even one that joined late
+                    if LIVE_GROUP.get("id") != gid:
+                        LIVE_GROUP.clear()
+                        LIVE_GROUP.update(id=gid or "stop", startAt=0)
+                    LIVE_GROUP.update(stop=True, cancel=False, stopAt=int(now * 1000), by=_clean_id(req.get("by")), _at=now)
                 grp = {k: v for k, v in LIVE_GROUP.items() if k != "_at"} or None
             return self._json({"now": int(now * 1000), "group": grp})
         if self.path.startswith("/api/live/now"):  # a page running live cadence shares its readings

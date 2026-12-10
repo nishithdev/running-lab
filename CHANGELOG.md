@@ -3,6 +3,13 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.8.1 — 2026-12-10
+
+### Fixed
+- Stopping one camera now stops every linked camera. Before, the Mac forgot the linked run 2 minutes after it
+  started, so on longer runs the other camera kept going. A stop now also reaches a camera that started on its own or
+  joined late (while "Start and stop together" is ticked) and survives a Mac server restart mid-run.
+
 ## 1.8.0 — 2026-12-10
 
 ### Changed

@@ -326,7 +326,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.8.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.8.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -447,7 +447,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.8.0';
+const APP_VERSION='1.8.1';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1452,7 +1452,7 @@ function liveCountCancel(remote){clearTimeout(LIVE.cd);LIVE.cd=null;$('#lcount')
   if(!remote&&LIVE.group)linkSend('cancel');LIVE.group=null}
 // ---- linked cameras: start/stop together, the other camera's picture, and its readings for what this view cannot see
 const LINK={off:0,partner:null,seen:new Set(),busy:false,fbusy:false};
-function linkSend(act){const id=LIVE.group;if(!id||!ONMAC)return;LINK.seen.add(id+':'+act);fetch('api/live/group',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,id,by:DEV}),keepalive:true}).catch(()=>{})}
+function linkSend(act){const id=LIVE.group||(act==='stop'?'solo-'+DEV+'-'+Date.now():null);if(!id||!ONMAC)return;LINK.seen.add(id+':'+act);fetch('api/live/group',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,id,by:DEV}),keepalive:true}).catch(()=>{})}
 async function liveGroupPoll(){if(!ONMAC||!LIVE.cam||LINK.busy||document.hidden&&!LIVE.on)return;LINK.busy=true;const t0=Date.now();
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),2000);
   try{const j=await (await fetch('api/live/group',{cache:'no-store',signal:ac.signal})).json(),t1=Date.now();if(t1-t0<400)LINK.off=j.now-(t0+t1)/2;
@@ -1460,7 +1460,9 @@ async function liveGroupPoll(){if(!ONMAC||!LIVE.cam||LINK.busy||document.hidden&
     const g=j.group;if(!g)return;
     if(!g.stop&&!LINK.seen.has(g.id)){LINK.seen.add(g.id);
       if(g.by!==DEV&&LIVE.cam&&!LIVE.on&&!LIVE.cd&&$('#lTogether').checked&&g.startAt-LINK.off-Date.now()>-300){LIVE.group=g.id;LIVE.groupAt=g.startAt;liveCountTo(g.startAt-LINK.off)}}
-    if(g.stop&&g.id===LIVE.group){const key=g.id+':'+(g.cancel?'cancel':'stop');if(!LINK.seen.has(key)){LINK.seen.add(key);if(g.cancel){if(LIVE.cd)liveCountCancel(true)}else if(LIVE.on)liveStop(true)}}}
+    if(g.stop&&g.cancel&&g.id===LIVE.group){const key=g.id+':cancel';if(!LINK.seen.has(key)){LINK.seen.add(key);if(LIVE.cd)liveCountCancel(true)}}
+    // another camera stopped: the run is over for this one too (if it is in that run, or started before that stop with Together ticked)
+    if(g.stop&&!g.cancel&&LIVE.on&&g.by!==DEV&&(g.id===LIVE.group||$('#lTogether').checked&&g.stopAt>(LIVE.beganAt||0))){const key=g.id+':stop:'+g.stopAt;if(!LINK.seen.has(key)){LINK.seen.add(key);liveStop(true)}}}
   catch{}finally{clearTimeout(to);LINK.busy=false}}
 setInterval(liveGroupPoll,250);
 const VIEWNAME={side:'side view',front:'front view',back:'from behind'};
@@ -1476,7 +1478,7 @@ function linkShow(){const P=LINK.partner,on=!!(P&&LIVE.cam);$('#lLink').hidden=!
 function liveMergeTiles(){const P=LINK.partner;if(!P||P.pre||!P.ui)return;const who=P.name==='another computer'?'other camera':P.name||'phone';
   [['#lOsc','osc'],['#lLean','leanT'],['#lSpd','spd'],['#lGct','gct'],['#lFly','fly'],['#lBal','bal']].forEach(([id,k])=>{const e=$(id),o=P.ui[k];
     if(!o||/^<b>–/.test(o[1])||/livetile-from/.test(o[0]||'')||e.firstChild?.textContent!=='–')return;e.className=(o[0]||'')+' livetile-from';e.innerHTML=o[1]+esc(' · '+who)})}
-function liveBegin(){if(!LIVE.cam||LIVE.on)return;const st=$('#lstate'),v=$('#lvid');
+function liveBegin(){if(!LIVE.cam||LIVE.on)return;LIVE.beganAt=Date.now()+LINK.off;const st=$('#lstate'),v=$('#lvid');
   if(LIVE.rvfc&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(LIVE.rvfc);cancelAnimationFrame(LIVE.raf);
   Object.assign(LIVE,{on:true,contacts:[],lastS:{L:-9,R:-9},kB:[],camE:[],cal:false,ga:null,direct:0,estSteps:0,steps:0,stepT:null,counting:false,autoSide:false,view:null,buf:[],est:[],oscE:[],leanE:[],kmhE:[],lean:NaN,secs:[],cad:NaN,t0:performance.now(),lastCalc:0,land:[],cue:{},cueSecs:{},cueTop:null,hint:''});
   $('#lStop').hidden=false;$('#lStop2').hidden=false;$('#lGo').hidden=true;$('#lOff').hidden=true;if(PHONE)$('#lStop2').scrollIntoView({block:'start',behavior:'smooth'});st.textContent='Go! Cadence shows after about 5 seconds.';
@@ -1664,7 +1666,7 @@ function metroTick(){const A=LIVE.audio;if(!A||!LIVE.on)return;const mode=$('#lM
   while(LIVE.next<A.currentTime+.12){if(play){const o=A.createOscillator(),g=A.createGain(),vol=+$('#lVol').value;o.frequency.value=1250;o.connect(g).connect(A.destination);
       g.gain.setValueAtTime(0,LIVE.next);g.gain.linearRampToValueAtTime(vol*.8,LIVE.next+.003);g.gain.exponentialRampToValueAtTime(.0001,LIVE.next+.05);o.start(LIVE.next);o.stop(LIVE.next+.06)}
     LIVE.next+=60/T}}
-function liveStop(remote){if(!LIVE.on)return;if(remote!==true&&LIVE.group)linkSend('stop');LIVE.on=false;LIVE.cam=false;$('#lLink').hidden=true;$('#lOther').hidden=true;const v=$('#lvid');clearInterval(LIVE.shareT);if(ONMAC)fetch('api/live/now',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:DEV,end:true}),keepalive:true}).catch(()=>{});
+function liveStop(remote){if(!LIVE.on)return;if(remote!==true&&(LIVE.group||$('#lTogether').checked&&LINK.partner))linkSend('stop');LIVE.on=false;LIVE.cam=false;$('#lLink').hidden=true;$('#lOther').hidden=true;const v=$('#lvid');clearInterval(LIVE.shareT);if(ONMAC)fetch('api/live/now',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:DEV,end:true}),keepalive:true}).catch(()=>{});
   if(LIVE.rvfc&&v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(LIVE.rvfc);cancelAnimationFrame(LIVE.raf);clearInterval(LIVE.tick);
   const recDone=liveRecStop();LIVE.stream?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#lph').hidden=false;$('#lcv').getContext('2d').clearRect(0,0,9999,9999);
   try{LIVE.wake?.release()}catch{}LIVE.wake=null;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
