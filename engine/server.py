@@ -37,6 +37,7 @@ LOCK = threading.Lock()
 
 HTTPS_PORT = int(os.environ.get("HTTPS_PORT") or 8767)
 HTTPS_ON, LAN_IPS = False, []
+LIVE_GROUP = {}  # linked cameras: {"id", "startAt" (ms), "stop", "by", "_at"}; memory only
 LIVE_FRAMES = {}  # device id -> (jpeg bytes, time): newest camera frame only, memory only, never saved
 LIVE_NOW = {}  # device id -> latest live readings from a page running live cadence (kept in memory only)
 LIVE_LOCK = threading.Lock()
@@ -385,6 +386,14 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(fr[0])
             return
+        if self.path.startswith("/api/live/group"):  # linked cameras: shared start/stop plus the other feeds
+            now = time.time()
+            with LIVE_LOCK:
+                if LIVE_GROUP and now - LIVE_GROUP["_at"] > 120:
+                    LIVE_GROUP.clear()
+                feeds = [dict(v, age=round(now - v["_at"], 2)) for v in LIVE_NOW.values() if now - v["_at"] <= 8]
+                grp = {k: v for k, v in LIVE_GROUP.items() if k != "_at"} or None
+            return self._json({"now": int(now * 1000), "group": grp, "feeds": feeds})
         if self.path.startswith("/api/live/now"):
             now = time.time()
             with LIVE_LOCK:
@@ -500,6 +509,19 @@ class Handler(SimpleHTTPRequestHandler):
             with LIVE_LOCK:
                 LIVE_FRAMES[dev] = (data, time.time())
             return self._json({"ok": True})
+        if self.path.startswith("/api/live/group"):
+            req = json.loads(self._body() or b"{}")
+            act, gid = req.get("act"), _clean_id(req.get("id"))
+            now = time.time()
+            with LIVE_LOCK:
+                if act == "start" and gid:
+                    wait = min(max(float(req.get("wait") or 0), 2.0), 30.0)  # at least 2 s so every device can join
+                    LIVE_GROUP.clear()
+                    LIVE_GROUP.update(id=gid, startAt=int((now + wait) * 1000), stop=False, by=_clean_id(req.get("by")), _at=now)
+                elif act in ("stop", "cancel") and gid and LIVE_GROUP.get("id") == gid:
+                    LIVE_GROUP.update(stop=True, cancel=act == "cancel", _at=now)
+                grp = {k: v for k, v in LIVE_GROUP.items() if k != "_at"} or None
+            return self._json({"now": int(now * 1000), "group": grp})
         if self.path.startswith("/api/live/now"):  # a page running live cadence shares its readings
             req = json.loads(self._body() or b"{}")
             dev = _clean_id(req.get("id"))

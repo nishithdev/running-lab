@@ -70,6 +70,11 @@ land under your hips"). Side view checks overstride, straight-knee landings and 
 behind checks hip drop, knees caving in and arm crossover. A cue appears after 5 seconds and clears once fixed;
 unclear tracking gives no cue. The summary says how long each problem was flagged.
 
+**Two cameras.** Open the Live cadence tab on two devices (say the laptop in front of the treadmill and the phone
+side-on) and press Start camera on both: they link through the Mac. Start run on either one starts both after one
+shared countdown, and stopping either stops both. Each shows the other camera in a small panel, fills in readings
+its own view can't see (lean and speed from the side camera), and merges the form cues from both views.
+
 ### Speed and pace from your height
 
 With your height set (Form video or Live cadence tab), side-view checks estimate running speed, pace and step

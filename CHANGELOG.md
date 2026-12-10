@@ -3,6 +3,20 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.7.0 — 2026-12-10
+
+### Two cameras at once
+- Two devices with their cameras on through the same Mac (for example the laptop in front or behind, and a phone
+  side-on) link automatically: each shows "Linked with …" and a "Start and stop together" option (on by default).
+- Start run on either one asks the Mac for one start time; both count down to it on the Mac's clock and start
+  together (within a few hundredths of a second in testing). Stop or cancel on either one ends both.
+- Each device shows the other camera's picture and skeleton in a small panel. Tiles a view cannot measure (lean and
+  speed need side-on) are filled from the other camera and labelled with it; form cues from both views are merged.
+- Each device saves its own session and replay, marked "2 cameras" with the other device named, and the flagged cue
+  times include both views.
+- The Camera view setting is now kept per device (it was shared through your settings, so one device could switch
+  the other's view).
+
 ## 1.6.0 — 2026-12-10
 
 ### Live form cues
