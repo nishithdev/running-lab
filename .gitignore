@@ -9,3 +9,4 @@ __pycache__/
 videos/renders/
 videos/*/node_modules/
 videos/*/.hyperframes/
+engine/data/

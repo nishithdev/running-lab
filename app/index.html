@@ -52,7 +52,7 @@ th{font-weight:600;color:var(--mute);font-size:14px}td.n{text-align:right;white-
 pre,.scroll{overflow-x:auto}
 .stage{position:relative;background:#f3f1ef;border-radius:10px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.stage video{opacity:0}
-.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:14px}.clips figure{margin:0}.clips video{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;background:#f3f0ed}.ftab{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.ftab th,.ftab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.ftab td.hi{color:#c63d2f;font-weight:600}.ftab td.ok{color:var(--mute)}.rstats{margin-top:10px;font-size:14px}.rstats summary{cursor:pointer;font-weight:600}.rstats table{border-collapse:collapse;margin-top:6px;width:100%}.rstats td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.rstats td:first-child{color:#6b6460;white-space:nowrap;width:40%}#rsHist table{border-collapse:collapse;white-space:nowrap}#rsHist th,#rsHist td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:14px}.clips figure{margin:0}.clips video{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;background:#f3f0ed}.ftab{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.ftab th,.ftab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.ftab td.hi{color:#c63d2f;font-weight:600}.ftab td.ok{color:var(--mute)}.savedbox{margin-top:14px}.savedbox h3{margin:0 0 6px;font-size:17px}.savedrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.savedrow b{font-weight:600}.savedrow .sp{flex:1;min-width:180px}.savedrow button{padding:4px 12px}.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9d5b;margin-right:6px;vertical-align:middle}.rstats{margin-top:10px;font-size:14px}.rstats summary{cursor:pointer;font-weight:600}.rstats table{border-collapse:collapse;margin-top:6px;width:100%}.rstats td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.rstats td:first-child{color:#6b6460;white-space:nowrap;width:40%}#rsHist table{border-collapse:collapse;white-space:nowrap}#rsHist th,#rsHist td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
 .c3d{width:100%;aspect-ratio:600/420;display:block;border-radius:8px;background:#f5f3f1}.c3d[hidden]{display:none}
 .demo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}.demo figure{margin:0}.demo figcaption{font-size:13px;color:var(--mute);text-align:center}
 .vlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.vlegend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
@@ -98,7 +98,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <div class="grid2">
     <div class="card">
       <h2>Weekly distance</h2>
-      <div class="muted small" id="sampleNote"></div>
+      <div class="muted small" id="sampleNote"></div><div class="small muted" id="syncNote"></div>
       <div class="bars" id="bars"></div>
       <div class="legend" id="legend"></div>
       <h3 style="margin-top:22px">Easy-run pace trend <span class="muted small">(jog, run, treadmill; min/km, lower is faster)</span></h3>
@@ -153,6 +153,8 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
         <p class="small muted" style="margin:.6em 0 .3em">Kept on this device only (last 50 uploads).</p>
         <div class="row" style="gap:8px"><button type="button" class="ghost" id="rsCsv">Download all as CSV</button><button type="button" class="ghost" id="rsClear">Clear history</button></div>
         <div id="rsHist" class="small" style="margin-top:8px;overflow-x:auto"></div></details>
+      <div class="small muted" id="saveNote" aria-live="polite"></div>
+      <div id="savedBox" class="savedbox" hidden><h3>Saved analyses <small class="muted">on this Mac, from any device</small></h3><div id="savedList"></div></div>
     </div>
     <div>
       <div id="fixChips" class="fixchips" aria-live="polite"></div><div class="stage" id="stage"><video id="vid" muted playsinline></video><canvas id="cv"></canvas><span id="ph" style="color:var(--mute)">Your skeleton overlay appears here</span></div>
@@ -320,9 +322,73 @@ function drawPace(){
 const paceRO=new ResizeObserver(drawPace);paceRO.observe(paceSvg);
 
 // ---------- storage (db when available) ----------
-async function persistRun(r){lsSave();if(db&&uid){try{await db.collection('data/users/'+uid).doc(r.id).set(r)}catch(e){$('#saveMsg').textContent='Saved on this device only.'}}}
-async function removeRun(id){lsSave();if(db&&uid){try{await db.collection('data/users/'+uid).doc(id).delete()}catch{}}}
-async function persistGait(){lsSave();if(db&&uid){try{await db.collection('data/users/'+uid).doc('gait').set({kind:'gait',...gait})}catch{}}}
+async function persistRun(r){lsSave();storePush({[r.id]:r});if(db&&uid){try{await db.collection('data/users/'+uid).doc(r.id).set(r)}catch(e){$('#saveMsg').textContent='Saved on this device only.'}}}
+async function removeRun(id){lsSave();storePush(null,[id]);if(db&&uid){try{await db.collection('data/users/'+uid).doc(id).delete()}catch{}}}
+async function persistGait(){if(isSavedView())return;gait.savedAt=new Date().toISOString();lsSave();storePush({gait:{kind:'gait',...gait}});if(db&&uid){try{await db.collection('data/users/'+uid).doc('gait').set({kind:'gait',...gait})}catch{}}}
+// ---------- shared data on the Mac (when the page is served by run-local.command) ----------
+// The Mac's server keeps one copy of the log, the latest result, processing stats and saved analyses,
+// so a video analysed on the phone can be checked on the Mac and the other way round.
+let STORE=null;const isSavedView=()=>String(CUR_FILE?.name||'').startsWith('saved:');
+async function storeOK(){if(STORE!==null)return STORE;STORE=false;if(!/^https?:$/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return STORE;
+  try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('api/store/rev',{cache:'no-store',signal:c.signal});if(r.ok)STORE={rev:-1}}catch{}return STORE}
+async function storePush(put,del){if(!await storeOK())return;try{const r=await fetch('api/store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({put:put||{},del:del||[]})});const j=await r.json();STORE.rev=j.rev}catch{}}
+async function storePull(first){let st;try{st=await (await fetch('api/store',{cache:'no-store'})).json()}catch{return}STORE.rev=st.rev;const docs=st.docs||{},rs=[],stats=[];let g=null;
+  for(const v of Object.values(docs)){if(v.kind==='gait')g=v;else if(v.kind==='stat')stats.push(v);else if(v.date)rs.push(v)}
+  if(first&&!localStorage.getItem('runlab.synced')){ // first time this device connects: send what only it has
+    const ids=new Set(rs.map(r=>r.id)),sw=new Set(stats.map(s=>s.when)),put={};
+    runs.filter(r=>!ids.has(r.id)).forEach(r=>{put[r.id]=r;rs.push(r)});
+    if(gait&&(!g||(gait.savedAt||'')>(g.savedAt||''))){put.gait={kind:'gait',...gait};g=put.gait}
+    rsLoad().filter(s=>!sw.has(s.when)).forEach(s=>{put['stat:'+s.when]={kind:'stat',...s};stats.push(s)});
+    if(Object.keys(put).length)await storePush(put);localStorage.setItem('runlab.synced','1')}
+  runs=rs;isSample=!runs.length;
+  const gChanged=g&&JSON.stringify(g)!==JSON.stringify(gait);if(g){const{kind,...rest}=g;gait=rest}
+  localStorage.setItem('runlab.stats',JSON.stringify(stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1).slice(-50)));
+  lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();$('#syncNote').innerHTML='<span class="syncdot"></span>Synced with this Mac: log, results and saved analyses are shared with your other devices.'}
+(async()=>{if(!await storeOK())return;await storePull(true);savedRefresh();
+  setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
+  setInterval(()=>{if(!document.hidden)savedRefresh()},10000)})();
+// saved analyses: frames are stored compactly as [t, landmarks x/y/z/visibility..., world points x/y/z...]
+const encF=f=>[+f.t.toFixed(4),f.lm?f.lm.flatMap(p=>[+p.x.toFixed(4),+p.y.toFixed(4),+(p.z||0).toFixed(4),+(p.visibility??1).toFixed(3)]):null,f.w?f.w.flatMap(p=>[+p.x.toFixed(3),+p.y.toFixed(3),+p.z.toFixed(3)]):null];
+const decF=x=>{const lm=x[1]&&[],w=x[2]&&[];if(lm)for(let i=0;i<x[1].length;i+=4)lm.push({x:x[1][i],y:x[1][i+1],z:x[1][i+2],visibility:x[1][i+3]});if(w)for(let i=0;i<x[2].length;i+=3)w.push({x:x[2][i],y:x[2][i+1],z:x[2][i+2]});return{t:x[0],lm,w}};
+async function gzipBody(s){if(!window.CompressionStream)return{body:s,enc:null};return{body:await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).blob(),enc:'gzip'}}
+async function saveAnalysis(raw,plan){if(!await storeOK()||isSavedView()||!CUR_FILE)return;const file=CUR_FILE,note=m=>$('#saveNote').textContent=m;
+  try{note('Saving this analysis to the Mac…');
+    const ext=(file.name.split('.').pop()||'mp4').toLowerCase();
+    const meta={when:RS.when,name:file.name,sizeMB:RS.sizeMB,dur:vid.duration,res:RS.res,ext,mode:RS.mode,view:$('#view').value,session:$('#vType').value,engine:RS.engine,device:RS.device,
+      runRange:RS.runRange,issues:[...issues],gait:JSON.parse(JSON.stringify(gait,(k,v)=>typeof v==='number'&&!isFinite(v)?null:v))};
+    const win={a:WIN.a,b:WIN.b,all:!!WIN.all,whole:!!WIN.whole,auto:!!WIN.auto,run:WIN.run||null,segs:WIN.segs,vw:vid.videoWidth,vh:vid.videoHeight};
+    const segs=plan.capture.map(([a,b],i)=>({a,b,f:(raw[i]||[]).map(encF)}));
+    const{body,enc}=await gzipBody(JSON.stringify({meta,win,segs,video_id:MAC_UP&&MAC_UP.file===file?MAC_UP.info.id:null}));
+    const r=await fetch('api/analysis',{method:'POST',headers:{'Content-Type':'application/json',...(enc?{'Content-Encoding':enc}:{})},body});const j=await r.json();if(!j.aid)throw new Error(j.error||'save failed');
+    if(!j.hasVideo){await new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('POST','api/analysis/'+j.aid+'/video');x.setRequestHeader('X-Ext',ext);
+      x.upload.onprogress=e=>{if(e.lengthComputable)note('Saving the video to the Mac for replay: '+Math.floor(e.loaded/e.total*100)+'%')};x.onload=()=>x.status===200?ok():bad(new Error('video '+x.status));x.onerror=()=>bad(new Error('video upload failed'));x.send(file)})}
+    note('Saved to the Mac. Open it from "Saved analyses" on any device.');savedRefresh()}
+  catch(e){note('Could not save to the Mac: '+e.message)}}
+async function savedRefresh(){if(!await storeOK())return;let L;try{L=await (await fetch('api/analyses',{cache:'no-store'})).json()}catch{return}
+  $('#savedBox').hidden=!L.length;$('#savedList').innerHTML=L.map(m=>{const g=m.gait||{},d=new Date(m.saved||m.when);
+    return `<div class="savedrow"><div class="sp"><b>${esc(d.toLocaleDateString(undefined,{month:'short',day:'numeric'}))} ${esc(d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}))}</b> · ${esc(m.name||'')} · ${m.dur?fmt(m.dur):''}<br><span class="muted">${isFinite(g.cadence)?Math.round(g.cadence)+' spm · ':''}${(m.issues||[]).length?esc(m.issues.map(k=>NAMES[k]||k).join(', ')):'no fixes'}${m.hasVideo?'':' · video removed to save space'}</span></div>
+      <button type="button" class="ghost" data-open="${esc(m.aid)}">Open</button><button type="button" class="ghost" data-del="${esc(m.aid)}" aria-label="Delete saved analysis">Delete</button></div>`}).join('')}
+$('#savedList').addEventListener('click',async e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  if(o)openSaved(o.dataset.open);
+  if(d&&confirm('Delete this saved analysis and its video from the Mac? This cannot be undone.')){await fetch('api/analysis/'+d.dataset.del+'/delete',{method:'POST'});savedRefresh()}});
+async function openSaved(aid){if(busy)return;busy=true;stopReplay();$('#replay').disabled=true;vctl(false);$('#ph').hidden=true;prog(0);status('Opening saved analysis…');
+  try{const j=await (await fetch('api/analysis/'+aid,{cache:'no-store'})).json();const m=j.meta,w=j.win;prog(.5);
+    const segs=j.segs.map(s=>({a:s.a,b:s.b,fr:s.f.map(decF)}));
+    CUR_FILE={name:'saved:'+aid,size:Math.round((m.sizeMB||0)*1e6),lastModified:0};TBL=null;FCACHE={key:fileKey(CUR_FILE),segs:segs.map(s=>({a:s.a,b:s.b,fr:s.fr}))};
+    if(m.view)$('#view').value=m.view;if(m.session)$('#vType').value=m.session;
+    let hasVid=false;if(m.hasVideo!==false){vid.src='api/video/'+aid;hasVid=await new Promise(r=>{vid.onloadedmetadata=()=>r(true);vid.onerror=()=>r(false)})}
+    frames=segs.flatMap(s=>s.fr);fps=fpsOf(segs[0]?.fr||[]);WIN={a:w.a,b:w.b,all:w.all,whole:w.whole,auto:w.auto,run:w.run,segs:w.segs};
+    SCAN=hasVid&&w.all&&m.dur>WINS+10?scanFromFrames(frames,m.dur):null;if(SCAN)SCAN.run=w.run;drawScan();
+    gait=m.gait;issues=new Set(m.issues||[]);$('#fixChips').innerHTML=[...issues].map(k=>`<span>Fix: ${NAMES[k]}</span>`).join('');
+    // landing markers for the replay come from the metric pass over the scored part
+    if(hasVid){const r=w.run;segs.forEach(s=>{const fr=r&&w.all?s.fr.filter(f=>f.t>=r.a&&f.t<r.b):s.fr;if(fr.length>fps*4)metricsOf(fr)})}
+    RS={when:m.when,name:m.name,sizeMB:m.sizeMB,dur:m.dur,res:m.res,mode:m.mode,engine:m.engine,device:m.device,runRange:m.runRange};
+    showFindings();prog(1);busy=false;
+    status('Opened the analysis saved '+new Date(m.saved||m.when).toLocaleString()+' ('+m.name+(m.device?', from '+m.device:'')+'). '+(hasVid?'Press Replay to see what to fix.':'Its video was removed to save space, so there is no replay.'));
+    if(hasVid){$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek((w.all&&w.run?w.run.a:(w.segs?.[0]?.[0]??w.a))+.02);overlayNow(vid.currentTime)}
+    }
+  catch(e){busy=false;status('Could not open the saved analysis: '+e.message)}}
+
 (async()=>{try{if(!window.claude?.use)return;db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;uid=await user.id();if(!uid)return;
   db.collection('data/users/'+uid).onSnapshot(snap=>{if(snap.metadata?.fromCache&&!snap.docs.length)return;const rs=[];let g=null;
     snap.docs.forEach(d=>{const v=d.data();if(v.kind==='gait')g={...v};else if(v.date)rs.push({...v})});
@@ -376,7 +442,7 @@ const RSROWS=[['when','When',v=>new Date(v).toLocaleString()],['name','File'],['
   ['totalS','Total time',v=>v+' s'],['cadence','Cadence',v=>v+' spm'],['over','Overstride',v=>v],['knee','Knee at landing',v=>v+'°'],['heel','Heel first',v=>Math.round(v*100)+'%'],['lean','Lean',v=>v+'°'],['oscCm','Bounce',v=>v+' cm']];
 function rsShow(){if(!RS)return;$('#rstats').hidden=false;$('#rsTab').innerHTML=RSROWS.filter(([k])=>RS[k]!=null&&RS[k]!=='').map(([k,l,f])=>`<tr><td>${l}</td><td>${esc(String(f?f(RS[k],RS):RS[k]))}</td></tr>`).join('');rsHistShow()}
 const rsLoad=()=>{try{return JSON.parse(localStorage.getItem('runlab.stats')||'[]')}catch{return[]}};
-function rsSave(){const a=rsLoad();a.push(RS);localStorage.setItem('runlab.stats',JSON.stringify(a.slice(-50)))}
+function rsSave(){if(isSavedView())return;const a=rsLoad();a.push(RS);localStorage.setItem('runlab.stats',JSON.stringify(a.slice(-50)));storePush({['stat:'+RS.when]:{kind:'stat',...RS}})}
 function rsHistShow(){const a=rsLoad().slice().reverse();if(a.length<2){$('#rsHist').innerHTML='';return}
   $('#rsHist').innerHTML='<table><tr><th>When</th><th>Size</th><th>Length</th><th>Engine</th><th>Upload</th><th>Processing</th><th>Total</th></tr>'+a.map(r=>`<tr><td>${esc(new Date(r.when).toLocaleString())}</td><td>${r.sizeMB??''} MB</td><td>${r.dur?fmt(r.dur):''}</td><td>${esc(r.engine||'')}</td><td>${r.uploadMBps!=null?r.uploadMBps+' MB/s':'–'}</td><td>${r.procFps!=null?r.procFps+' fps, '+r.realtimeX+'×':'–'}</td><td>${r.totalS??''} s</td></tr>`).join('')+'</table>'}
 $('#rsCsv').addEventListener('click',async()=>{const a=rsLoad();if(!a.length)return;const keys=[...new Set(a.flatMap(Object.keys))];const q=v=>v==null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
@@ -570,7 +636,7 @@ async function analyse(file){if(!file||busy)return;$('#ph').hidden=true;
   let rr=null;if(long&&cached){SCAN=scanFromFrames(cached,dur);RS.scanWhere='saved results';rr=runRange(SCAN);SCAN.run=rr}
   else if(needScan){const s0=performance.now();rsOn('scan');SCAN=await scanVideo(dur);{const s=rsOff('scan');RS.scanSamples=SCAN.pts.length;RS.scanRate=r1(SCAN.pts.length/s,0);RS.scanWhere=SCAN.where||'browser';if(RS.uploadS)RS.scanS=r1(RS.scanS-RS.uploadS,2)}console.info('[form check] scan',SCAN.pts.length,'samples',((performance.now()-s0)/1000).toFixed(1)+'s');rr=runRange(SCAN);SCAN.run=rr}
   // default: every frame of the whole video; scores come from the running part (rr)
-  if(mode==='all'||!long)WIN={a:0,b:dur,all:true,run:rr,findRun:long&&!SCAN};else WIN=rr?{...rr,whole:true}:{...pickWindow(SCAN),auto:true};
+  if(mode==='all'||!long)WIN={a:0,b:dur,all:true,run:rr,findRun:long&&!SCAN};else WIN=rr?{...rr,whole:true}:{...pickWindow(SCAN),auto:true};WIN.save=true;
   drawScan();busy=false;await runWindow(t0,true)}
 // capture every segment; returns one sorted frame list per segment (engines plug in here)
 // ---- direct decoding engine: workers decode their own slices of the file (no playback, no seeking) ----
@@ -647,7 +713,7 @@ async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=t
   console.info('[form check] segments',plan.capture.map(s=>s.map(fmt).join('–')).join(', '),'crop',crop?crop.w+'x'+crop.h:'full frame');
   procP(0);
   RS.crop=crop?crop.w+'×'+crop.h+' of '+vid.videoWidth+'×'+vid.videoHeight:'full frame';RS.processVideoS=r1(plan.capture.reduce((s,[a,b])=>s+b-a,0),1);rsOn('process');
-  const parts=(await captureSegments(plan.capture,crop)).filter(p=>p.length);prog(1);busy=false;
+  const raw=await captureSegments(plan.capture,crop),parts=raw.filter(p=>p.length);prog(1);busy=false;
   {const s=rsOff('process'),n=parts.reduce((x,p)=>x+p.length,0);RS.frames=n;if(RS.detected==null)RS.detected=n;RS.procFps=r1(n/s,0);RS.realtimeX=r1(RS.processVideoS/s,1)}
   frames=parts.flat();fps=fpsOf(parts[0]||[]);
   if(WIN.findRun){SCAN=scanFromFrames(frames,vid.duration);const rr=runRange(SCAN);SCAN.run=rr;WIN.run=rr;WIN.findRun=false;if(rr)plan.thirds=rr.b-rr.a>=45;RS.scanWhere='from the processed frames';drawScan();
@@ -669,7 +735,7 @@ async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=t
   if(WIN.all)status('Done in '+took+' s: 100% of the video processed, '+fmt(WIN.b)+' ('+frames.length+' frames, '+seen+' with you in view). '+(WIN.run?'Scores are from your running, '+fmt(WIN.run.a)+'–'+fmt(WIN.run.b)+'; set-up and cool-down are shown in the replay but not scored. ':'')+'Press Replay to see what to fix, highlighted in red.');
   else status('Done in '+took+' s: '+seen+' of '+frames.length+' frames tracked ('+(plan.capture.length>1?plan.capture.length+' × 20 s across '+fmt(WIN.a)+'–'+fmt(WIN.b):fmt(WIN.a)+'–'+fmt(WIN.b))+'). Press Replay to see what to fix, highlighted in red.');
   {rsOff('total');RS.trackedPct=r1(seen/frames.length*100,0);RS.runRange=WIN.run?fmt(WIN.run.a)+'–'+fmt(WIN.run.b):fmt(WIN.a)+'–'+fmt(WIN.b);['cadence','over','knee','heel','lean','oscCm'].forEach(k=>RS[k]=r1(gait[k],k==='over'||k==='heel'?3:1));rsSave();rsShow()}
-  showFindings();persistGait();renderPlan();$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek((WIN.all&&WIN.run?WIN.run.a:plan.capture[0][0])+.02);overlayNow(vid.currentTime)}
+  showFindings();persistGait();renderPlan();if(WIN.save){WIN.save=false;saveAnalysis(raw,plan)}$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek((WIN.all&&WIN.run?WIN.run.a:plan.capture[0][0])+.02);overlayNow(vid.currentTime)}
 $('#scanCv').addEventListener('click',e=>{if(!SCAN||busy)return;const r=e.currentTarget.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*SCAN.dur,len=Math.min(WINS,SCAN.dur);
   const a=Math.max(0,Math.min(SCAN.dur-len,t-len/2));WIN={a,b:a+len};pBase=0;drawScan();runWindow()});
 addEventListener('resize',()=>{if(SCAN)drawScan()});
@@ -677,7 +743,6 @@ window.__rlDebug=()=>({SCAN,WIN,n:frames.length,fps,frames,metricsOf});
 $('#wholeBtn').addEventListener('click',()=>{if(!SCAN||busy)return;WIN=$('#amode').value==='all'?{a:0,b:SCAN.dur,all:true,run:SCAN.run}:SCAN.run?{...SCAN.run,whole:true}:{a:0,b:SCAN.dur,all:true,run:null};drawScan();runWindow()});
 function vctl(on){['#pauseBtn','#step','#speed'].forEach(q=>$(q).disabled=!on)}
 let rvfc=null,rafId=0,holdRaf=0;
-function frameAt(t){let best=null,d=.6/fps;for(const f of frames){const x=Math.abs(f.t-t);if(x<=d){d=x;best=f}}return best}
 // replay draws the saved analysis (no live detection: works with the Mac engine, and is light on phones)
 function frameAt(t){const F=frames;if(!F.length)return null;let lo=0,hi=F.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(F[m].t<=t)lo=m;else hi=m-1}
   const a=F[lo],b=F[lo+1],f=b&&Math.abs(b.t-t)<Math.abs(a.t-t)?b:a;return Math.abs(f.t-t)<=.08?f:null}

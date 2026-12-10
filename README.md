@@ -25,6 +25,14 @@ One-time install (Python 3.9 to 3.12, about 600 MB) of MediaPipe and OpenCV into
 It runs 3 GPU and 2 CPU processes (change with `ENGINE_GPU_PROCS` / `ENGINE_CPU_PROCS`), and like the browser it
 checks every 2nd frame except around foot landings, filling the frames in between.
 
+### Shared data between your phone and Mac
+
+When the page is opened from `run-local.command` (on the Mac or on your phone over Wi-Fi), the Mac's server keeps
+one shared copy of your log, latest form result, processing stats and saved analyses in `engine/data/`.
+Upload a video on the phone and check the results, replay and 3D view on the Mac. Each analysis is saved with its
+video (the newest 5 videos are kept, `KEEP_VIDEOS` to change); older ones keep their results. The data API only
+answers this Mac and devices on your home network.
+
 ## How the form check works
 
 - **Finds the run:** a quick scan skips set-up and cool-down (for example getting a treadmill up to pace).
