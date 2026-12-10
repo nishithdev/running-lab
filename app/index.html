@@ -71,6 +71,7 @@ pre,.scroll{overflow-x:auto}
 .speedline{margin:4px 0 12px;font-size:17px}.speedline b{font:700 24px "Barlow Condensed",Barlow,sans-serif}
 .livesum{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:10px}
 .livegrid:fullscreen{padding:3vw;grid-template-columns:1fr 1fr;align-items:center}.livegrid:fullscreen .livenum{font-size:min(30vw,40vh)}
+.appfoot{padding-top:0;border-top:1px solid var(--line);padding-top:16px}.appfoot a{color:inherit}
 .savedbox{margin-top:14px}.savedbox h3{margin:0 0 6px;font-size:17px}.savedrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.savedrow b{font-weight:600}.savedrow .sp{flex:1;min-width:180px}.savedrow button{padding:4px 12px}.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9d5b;margin-right:6px;vertical-align:middle}.rstats{margin-top:10px;font-size:14px}.rstats summary{cursor:pointer;font-weight:600}.rstats table{border-collapse:collapse;margin-top:6px;width:100%}.rstats td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.rstats td:first-child{color:#6b6460;white-space:nowrap;width:40%}#rsHist table{border-collapse:collapse;white-space:nowrap}#rsHist th,#rsHist td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
 .c3d{width:100%;aspect-ratio:600/420;display:block;border-radius:8px;background:#f5f3f1}.c3d[hidden]{display:none}
 .demo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}.demo figure{margin:0}.demo figcaption{font-size:13px;color:var(--mute);text-align:center}
@@ -293,6 +294,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.0.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -413,6 +415,8 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
+const APP_VERSION='1.0.0';
+(async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
   setInterval(()=>{if(!document.hidden)savedRefresh()},10000)})();

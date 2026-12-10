@@ -23,6 +23,11 @@ MAX_UPLOAD = 6 * 1024 ** 3  # 6 GB
 # Shared data, so the phone and the Mac see the same log, results and saved analyses
 DATA = os.path.join(ROOT, "data")
 VID_DIR = os.path.join(DATA, "videos")
+try:
+    with open(os.path.join(os.path.dirname(ROOT), "VERSION")) as _f:
+        VERSION = _f.read().strip()
+except OSError:
+    VERSION = "unknown"
 KEEP_VIDEOS = int(os.environ.get("KEEP_VIDEOS") or 5)  # videos take space: keep the newest few
 sys.path.insert(0, ROOT)
 import store_db  # noqa: E402  SQLite database in engine/data/runninglab.db
@@ -311,7 +316,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/api/health"):
-            return self._json({"ok": bool(ENGINE), "procs": NPROC, "delegate": ENGINE or None, "store": True})
+            return self._json({"ok": bool(ENGINE), "procs": NPROC, "delegate": ENGINE or None, "store": True, "version": VERSION})
         if self.path.startswith("/api/") and not self._private_ok():
             return self._json({"error": "forbidden"}, 403)
         if self.path.startswith("/api/store/rev"):
@@ -540,6 +545,7 @@ def main():
     global POOL, ENGINE, MANAGER
     port = int(os.environ.get("PORT", "8766"))
     store_db.init(DATA)
+    print("  Running Lab v" + VERSION)
     print("  Data: " + os.path.relpath(store_db.DB_PATH, os.path.dirname(ROOT)) + " (videos in engine/data/videos)")
     try:
         import mediapipe  # noqa: F401

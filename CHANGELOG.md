@@ -1,0 +1,41 @@
+# Changelog
+
+Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
+shown in the page footer, and reported by the Mac server at `/api/health`.
+
+## 1.0.0 — 2026-12-10
+
+First versioned release: everything built so far.
+
+### Log and plan
+- Log walks, jogs, treadmill, outdoor, long and tempo runs, with weekly distance bars, key figures, an easy-pace
+  trend and an 8-week plan built from your recent distance and your latest form check.
+- Miles throughout: distance in miles, pace per mile, speed in mph. CSV import and export (miles, or km when the
+  header says so).
+
+### Form check from video
+- Pose model in the browser (WebCodecs decoding in parallel workers, crop to the runner, adaptive sampling), or
+  the optional Mac engine (3 GPU + 2 CPU processes, about 3× faster), which reads phone videos upright.
+- Whole video analysed by default with percentage progress for every stage; the running part is found from the
+  processed frames, and set-up and cool-down are shown but not scored.
+- Metrics: cadence, overstride, knee angle at landing, heel strike, body lean, bounce, steps, and — with your
+  height — speed, pace and step length (side view).
+- Replay with overlay, fault clips, 3D figure synced with the replay; works on phones.
+- Processing details for every upload (upload and processing speed, video info, engine, metrics) with history
+  and CSV download.
+- Saved analyses: open any analysis on any device without processing it again; the newest 5 videos are kept.
+
+### Live cadence
+- Laptop camera, pose tracked on every frame; cadence from the last 8 s, shown large with on-target colours.
+- Metronome at your target cadence: always, only while below target, or off.
+- Steps, bounce, body lean and speed/pace live; Camera view "Auto" detects when you are side-on.
+- Session chart, summary, history and one-tap add to the log.
+
+### Data
+- Everything is stored in a SQLite database on the Mac (`engine/data/runninglab.db`); browsers keep no copy.
+  Phone and Mac share the same data; older browser and JSON data are moved in automatically.
+- The data API only answers this Mac and devices on your home network.
+
+### Running it
+- `run-local.command` serves the app on the Mac and the home Wi-Fi; `setup-mac-engine.command` installs the
+  Mac engine once. Pages always pick up updates on the next load.
