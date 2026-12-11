@@ -3,6 +3,18 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.16.0 — 2026-12-11
+
+### Changed
+- "Your run in 3D" sits beside the video when the video is portrait (or the column is wide), at the same height;
+  landscape videos keep it underneath. The 3D camera steps back in the tall view so the whole body fits.
+- Smoother 3D figure and ghost: the whole track is smoothed once over time with no lag (the video is already
+  recorded, so frames on both sides of a moment are used; never across a gap in tracking), which cuts frame-to-frame
+  jitter about four times. The ghost's corrections are smoothed too, so it glides instead of snapping when a foot lands.
+- The 3D view is drawn on every screen refresh, blending between video frames, instead of once per video frame
+  (15 times a second at half speed). The gap note updates about three times a second so it can be read.
+- Where you are out of view, the 3D view shows an empty floor and says so, instead of a blank box.
+
 ## 1.15.0 — 2026-12-11
 
 ### Added
