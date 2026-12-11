@@ -330,7 +330,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.12.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.13.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -451,7 +451,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.12.0';
+const APP_VERSION='1.13.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1417,8 +1417,8 @@ async function liveReplaySave(sess,recDone,rid=sess.id){const note=()=>$('#lSave
   catch{if(note())note().textContent='The replay could not be saved to the Mac.';return}
   const blob=await recDone;if(!blob){if(note())note().textContent='Replay saved (skeleton and readings; this browser could not record video).';return}
   if(note())note().textContent=`Saving the replay video to the Mac (${(blob.size/1e6).toFixed(1)} MB)…`;
-  try{const r=await fetch('api/live/replay/'+encodeURIComponent(rid)+'/video',{method:'POST',headers:{'Content-Type':blob.type,'X-Ext':/mp4/.test(blob.type)?'mp4':'webm'},body:blob});if(!r.ok)throw 0;
-    if(note())note().textContent='Replay saved with video. Find it under Past live sessions.'}
+  try{const r=await fetch('api/live/replay/'+encodeURIComponent(rid)+'/video',{method:'POST',headers:{'Content-Type':blob.type,'X-Ext':/mp4/.test(blob.type)?'mp4':'webm'},body:blob});if(!r.ok)throw 0;const j=await r.json().catch(()=>({}));
+    if(note())note().textContent=j.retrack?'Replay saved with video. The Mac is now finding the exact skeleton on every frame, in the background; find the replay under Past live sessions.':'Replay saved with video. Find it under Past live sessions.'}
   catch{if(note())note().textContent='Replay saved without video (the video upload failed).'}}
 const RP={};
 async function replayOpen(id){const s=liveLoad().find(x=>x.id===id.split('__')[0]);if(!s)return;replayClose();const rv=(s.replays||[]).find(r=>r.id===id);
@@ -1431,8 +1431,9 @@ async function replayOpen(id){const s=liveLoad().find(x=>x.id===id.split('__')[0
   if(hasV){vid.hidden=false;vid.src='api/live/replay/'+encodeURIComponent(id)+'/video';vid.onended=()=>replayPause()}else{vid.hidden=true;vid.removeAttribute('src')}
   $('#rpNote').textContent=hasV?(D.retracked?`Skeleton redone on every video frame: a pose on ${D.retracked.poses.toLocaleString()} of ${D.retracked.frames.toLocaleString()} frames.`:'The skeleton here was recorded live 15 times a second. Press Exact skeleton to find it on every video frame.'):'No video for this session (older videos are removed to save space, or the browser could not record); the skeleton and readings replay.';
   $('#rpExact').hidden=!hasV||!!D.retracked;$('#rpExact').disabled=false;
-  replayRender(0);box.scrollIntoView({behavior:'smooth',block:'start'})}
-async function replayExact(){const id=RP.id;if(!id)return;const b=$('#rpExact'),note=$('#rpNote');replayPause();b.disabled=true;note.textContent='Finding the pose on every frame of the video…';
+  replayRender(0);box.scrollIntoView({behavior:'smooth',block:'start'});
+  if(hasV&&r.headers.get('X-Retracking'))replayExact(true)} // the automatic exact skeleton is still running: follow it, then reload
+async function replayExact(auto){const id=RP.id;if(!id)return;const b=$('#rpExact'),note=$('#rpNote');if(auto!==true)replayPause();b.disabled=true;note.textContent='Finding the pose on every frame of the video…';
   try{const r=await fetch('api/live/replay/'+encodeURIComponent(id)+'/retrack',{method:'POST'});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'failed');
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='',res=null;
     for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const m=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1);
@@ -1489,7 +1490,7 @@ function replayRender(t){const D=RP.D;if(!D)return;
     svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(Tg)}" y2="${Y(Tg)}" stroke="${BLUE}" stroke-dasharray="4 4" opacity=".8"/><path d="${S.map((x,i)=>(i?'L':'M')+X(x.t).toFixed(1)+' '+Y(x.c).toFixed(1)).join('')}" fill="none" stroke="currentColor" stroke-width="2"/><line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${Hh}" stroke="${RED}" stroke-width="1.5"/>`}}
   if(document.activeElement!==$('#rpSeek'))$('#rpSeek').value=t.toFixed(1);$('#rpTime').textContent=fmt(t)+' / '+fmt(RP.dur)}
 $('#lHist').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(b)replayOpen(b.dataset.replay)});
-$('#rpClose').addEventListener('click',replayClose);$('#rpExact').addEventListener('click',replayExact);$('#rpPlay').addEventListener('click',()=>RP.playing?replayPause():replayPlay());
+$('#rpClose').addEventListener('click',replayClose);$('#rpExact').addEventListener('click',()=>replayExact());$('#rpPlay').addEventListener('click',()=>RP.playing?replayPause():replayPlay());
 $('#rpSeek').addEventListener('input',e=>replaySeek(+e.target.value));$('#rpGhostOn').addEventListener('change',()=>{if(RP.id&&!RP.playing)replayRender(rpClock())});$('#rpRate').addEventListener('change',()=>{if(RP.hasV)$('#rpVid').playbackRate=+$('#rpRate').value});
 $('#rpVid').addEventListener('seeked',()=>{if(!RP.playing)replayRender(rpClock())});
 // ---- framing guide: an outline of where you should appear (head near the top, feet near the bottom, centred)

@@ -29,6 +29,7 @@ try:
 except OSError:
     VERSION = "unknown"
 KEEP_LIVE_VIDEOS = int(os.environ.get("KEEP_LIVE_VIDEOS") or 20)  # live-session replay videos kept
+AUTO_RETRACK = os.environ.get("AUTO_RETRACK", "1") != "0"  # exact skeleton after each live session (AUTO_RETRACK=0 to turn off)
 KEEP_VIDEOS = int(os.environ.get("KEEP_VIDEOS") or 5)  # videos take space: keep the newest few
 sys.path.insert(0, ROOT)
 import store_db  # noqa: E402  SQLite database in engine/data/runninglab.db
@@ -451,6 +452,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(gz)))
             self.send_header("X-Has-Video", "1" if store_db.live_video_path(sid) else "0")
+            with RETRACK_LOCK:
+                st = RETRACK.get(sid)
+            if st and not ("ok" in st or "error" in st):
+                self.send_header("X-Retracking", "%s/%s" % (st.get("done", 0), st.get("total", 0)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(gz)
@@ -506,7 +511,9 @@ class Handler(SimpleHTTPRequestHandler):
             os.replace(dst + ".part", dst)
             store_db.replay_set_video(sid, dst)
             store_db.prune_live_videos(KEEP_LIVE_VIDEOS)
-            return self._json({"ok": True})
+            if POOL is not None and AUTO_RETRACK:
+                retrack_start(sid, auto=True)  # exact skeleton straight after each live session, in the background
+            return self._json({"ok": True, "retrack": POOL is not None and AUTO_RETRACK})
         if self.path.startswith("/api/live/frame/"):  # newest small camera frame from a page running live cadence
             dev = _clean_id(self.path.split("/api/live/frame/", 1)[1].split("?")[0])
             n = int(self.headers.get("Content-Length") or 0)
@@ -732,65 +739,125 @@ class Handler(SimpleHTTPRequestHandler):
         self.close_connection = True
 
     def _retrack(self, sid):
-        """Find the pose again on every frame of a saved live-session video, with the full model on the Mac,
-        and replace the replay's skeleton (recorded live 15 times a second) with it, so the skeleton in the
-        replay matches the video frame by frame, slow motion included. The live skeleton is kept as trackLive."""
-        gz = sid and store_db.replay_get(sid)
-        path = gz and store_db.live_video_path(sid)
-        if not path:
+        """Exact skeleton on request: start the re-track (or join the one already running, such as the automatic
+        one after a live session) and stream its progress as ndjson until it finishes."""
+        if not (sid and store_db.replay_get(sid) and store_db.live_video_path(sid)):
             return self._json({"error": "no replay video"}, 404)
         if POOL is None:
             return self._json({"error": "Mac engine off"}, 503)
-        import cv2
-        D = json.loads(gzip.decompress(gz))
-        cap = cv2.VideoCapture(path)
-        fps, n = cap.get(cv2.CAP_PROP_FPS) or 0, cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
-        cap.release()
-        dur = n / fps if fps > 0 and 0 < n < 1e7 else 0
-        if not dur:  # recorded webm often has no length in its header: read it once
-            cap = cv2.VideoCapture(path)
-            while cap.grab():
-                dur = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
-            cap.release()
-        dur = dur + 0.5
-        piece = max(4.0, dur / (NPROC * 3))
-        k = max(1, round(dur / piece))
-        jobs = [(dur * i / k, dur * (i + 1) / k) for i in range(k)]
+        retrack_start(sid)
         self._stream_start()
-        t0, q, prog = time.time(), MANAGER.Queue(), {}
-        futs = {POOL.submit(_job, path, a, b if i < k - 1 else 1e9, None, q, False, True): (a, b) for i, (a, b) in enumerate(jobs)}
         try:
-            while not all(f.done() for f in futs):
-                self._drain(q, prog)
-                for f, (a, b) in futs.items():
-                    if f.done():
-                        prog[a] = b - a
-                self._line({"done": round(min(sum(prog.values()), dur), 2), "total": round(dur, 2)})
-                time.sleep(0.25)
-            rows = sorted((r for f in futs for r in f.result()), key=lambda r: r["t"])
-            off, track, seen = float(D.get("recT0") or 0), [], set()
-            for r in rows:
-                if not r["lm"] or r["t"] in seen:
-                    continue
-                seen.add(r["t"])
-                row = [round(r["t"] + off, 4)]
-                for p in r["lm"]:
-                    row += [round(p[0], 4), round(p[1], 4)]
-                track.append(row)
-            if not track:
-                raise RuntimeError("no pose found in the video")
-            if not D.get("retracked"):
-                D["trackLive"] = D.get("track")
-            D["track"] = track
-            D["retracked"] = {"frames": len(rows), "poses": len(track), "at": int(time.time() * 1000)}
-            store_db.replay_put(sid, gzip.compress(json.dumps(D, separators=(",", ":")).encode(), 6))
-            self._line({"ok": True, "frames": len(rows), "poses": len(track), "secs": round(time.time() - t0, 1)})
+            while True:
+                with RETRACK_LOCK:
+                    st = dict(RETRACK.get(sid) or {"error": "stopped"})
+                if "ok" in st or "error" in st:
+                    self._line(st, quiet="error" in st)
+                    break
+                self._line({"done": st.get("done", 0), "total": st.get("total", 0)})
+                time.sleep(0.5)
         except (BrokenPipeError, ConnectionResetError):
-            for f in futs:
-                f.cancel()
-        except Exception as e:
-            self._line({"error": str(e)}, quiet=True)
+            pass  # the page went away; the re-track carries on and is saved
         self.close_connection = True
+
+# ---------------------------------------------------------------- exact skeleton (re-track a live replay video)
+RETRACK = {}  # session id -> {"done", "total", "waiting"} while running, then {"ok", ...} or {"error"}
+RETRACK_LOCK = threading.Lock()
+RETRACK_ONE = threading.Lock()  # one re-track at a time, so the Mac stays responsive
+
+
+def retrack_start(sid, auto=False):
+    """Start re-tracking a replay video in the background unless it is already running. Automatic runs wait
+    while any page is running live cadence, so the re-track never slows a run in progress."""
+    with RETRACK_LOCK:
+        cur = RETRACK.get(sid)
+        if cur and not ("ok" in cur or "error" in cur):
+            return False
+        RETRACK[sid] = {"done": 0, "total": 0, "waiting": True}
+    threading.Thread(target=_retrack_run, args=(sid, auto), daemon=True).start()
+    return True
+
+
+def _live_running():
+    now = time.time()
+    with LIVE_LOCK:
+        return any(now - v["_at"] < 8 for v in LIVE_NOW.values())
+
+
+def _retrack_set(sid, **kw):
+    with RETRACK_LOCK:
+        RETRACK[sid] = kw
+
+
+def _retrack_run(sid, auto):
+    try:
+        if auto:
+            time.sleep(3)
+            while _live_running():
+                time.sleep(5)
+        with RETRACK_ONE:
+            res = _retrack_work(sid)
+        _retrack_set(sid, ok=True, **res)
+        print(f"  Exact skeleton {'(auto) ' if auto else ''}{sid}: pose on {res['poses']} of {res['frames']} frames, {res['secs']} s")
+    except Exception as e:
+        _retrack_set(sid, error=str(e) or "failed")
+        print(f"  Exact skeleton {sid} failed: {e}")
+
+
+def _retrack_work(sid):
+    """Find the pose again on every frame of a saved live-session video, with the full model on the Mac,
+    and replace the replay's skeleton (recorded live 15 times a second) with it, so the skeleton in the
+    replay matches the video frame by frame, slow motion included. The live skeleton is kept as trackLive."""
+    gz = store_db.replay_get(sid)
+    path = gz and store_db.live_video_path(sid)
+    if not path:
+        raise RuntimeError("no replay video")
+    if POOL is None:
+        raise RuntimeError("Mac engine off")
+    import cv2
+    D = json.loads(gzip.decompress(gz))
+    cap = cv2.VideoCapture(path)
+    fps, n = cap.get(cv2.CAP_PROP_FPS) or 0, cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+    cap.release()
+    dur = n / fps if fps > 0 and 0 < n < 1e7 else 0
+    if not dur:  # recorded webm often has no length in its header: read it once
+        cap = cv2.VideoCapture(path)
+        while cap.grab():
+            dur = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
+        cap.release()
+    dur = dur + 0.5
+    piece = max(4.0, dur / (NPROC * 3))
+    k = max(1, round(dur / piece))
+    jobs = [(dur * i / k, dur * (i + 1) / k) for i in range(k)]
+    t0, q, prog = time.time(), MANAGER.Queue(), {}
+    futs = {POOL.submit(_job, path, a, b if i < k - 1 else 1e9, None, q, False, True): (a, b) for i, (a, b) in enumerate(jobs)}
+    while not all(f.done() for f in futs):
+        Handler._drain(q, prog)
+        for f, (a, b) in futs.items():
+            if f.done():
+                prog[a] = b - a
+        _retrack_set(sid, done=round(min(sum(prog.values()), dur), 2), total=round(dur, 2))
+        time.sleep(0.25)
+    rows = sorted((r for f in futs for r in f.result()), key=lambda r: r["t"])
+    off, track, seen = float(D.get("recT0") or 0), [], set()
+    for r in rows:
+        if not r["lm"] or r["t"] in seen:
+            continue
+        seen.add(r["t"])
+        row = [round(r["t"] + off, 4)]
+        for p in r["lm"]:
+            row += [round(p[0], 4), round(p[1], 4)]
+        track.append(row)
+    if not track:
+        raise RuntimeError("no pose found in the video")
+    if not store_db.replay_get(sid):
+        raise RuntimeError("the session was deleted")
+    if not D.get("retracked"):
+        D["trackLive"] = D.get("track")
+    D["track"] = track
+    D["retracked"] = {"frames": len(rows), "poses": len(track), "at": int(time.time() * 1000)}
+    store_db.replay_put(sid, gzip.compress(json.dumps(D, separators=(",", ":")).encode(), 6))
+    return {"frames": len(rows), "poses": len(track), "secs": round(time.time() - t0, 1)}
 
 
 def main():

@@ -3,6 +3,15 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.13.0 — 2026-12-11
+
+### Added
+- Exact skeleton runs by itself after each live session: once the session video is saved, the Mac finds the pose
+  on every frame in the background, so the replay is exact without pressing anything. It waits while any camera is
+  running live cadence, so it never slows a run in progress, and runs one video at a time. `AUTO_RETRACK=0` turns
+  it off. A replay opened while it runs shows the progress and reloads when it is done; the Exact skeleton button
+  joins a run already going instead of starting a second one, and closing the page no longer stops it.
+
 ## 1.12.0 — 2026-12-11
 
 ### Added

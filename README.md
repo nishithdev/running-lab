@@ -105,8 +105,10 @@ Each live session records its camera video, skeleton and readings. When you stop
 (video in `engine/data/videos`, the rest in the database), and Past live sessions shows a Replay button that plays
 the video with the skeleton and the readings as they were. The newest 20 replay videos are kept
 (`KEEP_LIVE_VIDEOS` to change). Deleting a session deletes its replay.
-The skeleton saved during the run is recorded 15 times a second; press Exact skeleton in a replay and the Mac finds
-the pose again on every frame of the saved video, so the skeleton matches the video in slow motion too.
+The skeleton saved during the run is recorded 15 times a second. Once the session video is saved, the Mac finds the
+pose again on every frame of it in the background (Exact skeleton; it waits while live cadence is running, and
+`AUTO_RETRACK=0` turns it off), so the skeleton matches the video in slow motion too. Older replays have an Exact
+skeleton button that does the same.
 A see-through blue ghost on the replay shows your own movement with the faults flagged during that session fixed
 (the same fixes as "Your run in 3D"); a Ghost checkbox turns it off.
 
