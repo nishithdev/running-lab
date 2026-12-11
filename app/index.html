@@ -353,7 +353,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.17.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.18.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -474,7 +474,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.17.0';
+const APP_VERSION='1.18.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1436,18 +1436,36 @@ function u3Smooth(t,a,st,sig){const n=t.length,o=new Float32Array(a.length),W=3*
 let U3T=null;
 function u3Track(){const fix=u3Fix(),fk=[...fix].sort().join();
   if(U3T&&U3T.src===frames&&U3T.len===frames.length&&U3T.fk===fk&&U3T.g===gait)return U3T;
-  const F=frames.filter(f=>f.w&&f.w.length>=33),n=F.length;if(n<2){U3T=null;return null}
-  const t=new Float64Array(n),raw=new Float32Array(n*99);
-  F.forEach((f,k)=>{t[k]=f.t;for(let i=0;i<33;i++){const p=f.w[i];raw[k*99+i*3]=p.x;raw[k*99+i*3+1]=-p.y;raw[k*99+i*3+2]=-p.z}});
-  U3T=u3Build(t,raw,fix,gait);U3T.src=frames;U3T.len=frames.length;U3T.fk=fk;U3T.g=gait;return U3T}
-// t: times; raw: 33 points a frame, already turned to y up and z toward the camera
-function u3Build(t,raw,fix,g){const n=t.length,P=u3Smooth(t,raw,99,.03),fl=new Float32Array(n);
-  for(let k=0;k<n;k++){let m=1e9;for(const i of[27,28,29,30,31,32])m=Math.min(m,P[k*99+i*3+1]);fl[k]=.02-m}
-  const fs=u3Smooth(t,fl,1,.05);for(let k=0;k<n;k++)for(let i=0;i<33;i++)P[k*99+i*3+1]+=fs[k];
+  const F=frames.filter(f=>f.lm&&f.lm.length>=33&&f.w&&f.w.length>=33),n=F.length;if(n<2){U3T=null;return null}
+  const W=vid.videoWidth||WIN.vw||1280,H=vid.videoHeight||WIN.vh||720,t=new Float64Array(n),px=new Float32Array(n*66),wz=new Float32Array(n*33);
+  F.forEach((f,k)=>{t[k]=f.t;for(let i=0;i<33;i++){px[k*66+i*2]=f.lm[i].x*W;px[k*66+i*2+1]=f.lm[i].y*H;wz[k*33+i]=f.w[i].z}});
+  U3T=u3Build(t,u3Compose(px,wz,n,heightCm()||175),fix,gait);U3T.src=frames;U3T.len=frames.length;U3T.fk=fk;U3T.g=gait;return U3T}
+// The figure follows the skeleton on the video: across and up/down come from the video points (pixels), scaled to metres
+// with your height (hip to ankle is about 0.48 of it); only the depth the video cannot show comes from the pose model's 3D
+// estimate. That estimate straightens the knees and often puts the wrong foot lowest, so it is not used for the rest.
+// px: x,y pixels per point (y down); wz: the 3D estimate's depth per point (metres, around the hips)
+function u3Compose(px,wz,n,hcm){const leg=new Float32Array(n),hx=new Float32Array(n),d=(k,a,b)=>Math.hypot(px[k*66+a*2]-px[k*66+b*2],px[k*66+a*2+1]-px[k*66+b*2+1]);
+  for(let k=0;k<n;k++){leg[k]=Math.max(d(k,23,27),d(k,24,28));hx[k]=(px[k*66+46]+px[k*66+48])/2}
+  const q=(a,f)=>{const v=Float32Array.from(a).sort();return v[Math.floor((v.length-1)*f)]},sc=.48*hcm/100/(q(leg,.8)||1),cx=q(hx,.5),raw=new Float32Array(n*99);
+  for(let k=0;k<n;k++)for(let i=0;i<33;i++){raw[k*99+i*3]=(px[k*66+i*2]-cx)*sc;raw[k*99+i*3+1]=-px[k*66+i*2+1]*sc;raw[k*99+i*3+2]=-wz[k*33+i]}
+  return raw}
+// t: times; raw: 33 points a frame, y up and z toward the camera, not yet on the floor
+function u3Build(t,raw,fix,g){const n=t.length,P=u3Smooth(t,raw,99,.03);u3Ground(t,P,n);
   let G=null;if(fix.size){const d=new Float32Array(n*99),V=[];for(let i=0;i<33;i++)V.push(new THREE.Vector3());
     for(let k=0;k<n;k++){for(let i=0;i<33;i++)V[i].set(P[k*99+i*3],P[k*99+i*3+1],P[k*99+i*3+2]);const Q=ghostPose(V,g,fix);for(let i=0;i<33;i++){d[k*99+i*3]=Q[i].x-V[i].x;d[k*99+i*3+1]=Q[i].y-V[i].y;d[k*99+i*3+2]=Q[i].z-V[i].z}}
     G=u3Smooth(t,d,99,.05);for(let x=0;x<G.length;x++)G[x]+=P[x]}
   return{t,P,G,n}}
+// The floor is where your feet are on the ground, at a steady height (the camera and belt do not move): the lower quarter
+// of the lowest foot point over 3 s either side. The foot that is lowest on the video is the one on the belt; when it is
+// within 3 cm of the floor it is eased fully down onto it, so the planted foot touches and does not hover, and when both
+// feet are higher (flight) the body rises with them, so your bounce shows. Nothing goes through the floor.
+function u3Ground(t,P,n){const low=new Float32Array(n),FT=[27,28,29,30,31,32],R=BONE_R.leg;
+  for(let k=0;k<n;k++){let m=1e9;for(const i of FT)m=Math.min(m,P[k*99+i*3+1]);low[k]=m}
+  const fl=new Float32Array(n),step=5,smp=[];let a=0,b=0;
+  for(let k=0;k<n;k+=step){while(t[a]<t[k]-3)a++;while(b<n-1&&t[b+1]<=t[k]+3)b++;const v=low.slice(a,b+1).sort();smp.push([k,v[Math.floor((v.length-1)*.25)]])}
+  if(smp.at(-1)[0]!==n-1)smp.push([n-1,smp.at(-1)[1]]);
+  for(let s=0;s<smp.length-1;s++){const[k0,v0]=smp[s],[k1,v1]=smp[s+1];for(let k=k0;k<=k1;k++)fl[k]=v0+(v1-v0)*(k1>k0?(k-k0)/(k1-k0):0)}
+  for(let k=0;k<n;k++){const e=low[k]-fl[k],c=e<0?e:e<.03?e*(1-e/.03):0,sh=R-fl[k]-c;for(let i=0;i<33;i++)P[k*99+i*3+1]+=sh}}
 // the pose at any moment, blended between the two nearest video frames
 const U3S=window.THREE&&{P:Array.from({length:33},()=>new THREE.Vector3()),G:Array.from({length:33},()=>new THREE.Vector3())};
 function u3At(T,t,S=U3S){const a=T.t;let lo=0,hi=T.n-1;if(t<a[0]-.08||t>a[hi]+.08)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=t)lo=m;else hi=m-1}
@@ -1627,8 +1645,10 @@ function rp3Layout(){const D=RP.D;v3Side($('#rpV3'),RP3,!$('#rp3').hidden,D?.W||
 async function rp3Load(id){$('#rp3').hidden=true;$('#rpGhostNote').hidden=false;$('#rpV3').classList.remove('side');RP.T3=null;if(!HAS3D)return;
   let A;try{const r=await fetch('api/live/replay/'+encodeURIComponent(id)+'/world',{cache:'no-store'});if(!r.ok)return;A=await r.json()}catch{return}
   if(RP.id!==id||!Array.isArray(A)||A.length<2)return;
-  const n=A.length,t=new Float64Array(n),raw=new Float32Array(n*99);
-  A.forEach((f,k)=>{t[k]=f[0];for(let i=0;i<33;i++){raw[k*99+i*3]=f[1+3*i]/100;raw[k*99+i*3+1]=-f[2+3*i]/100;raw[k*99+i*3+2]=-f[3+3*i]/100}});
+  const D=RP.D,W=D.W||640,H=D.H||480,byT=new Map(D.track.map(r=>[r[0].toFixed(3),r])),R=A.map(f=>[f,byT.get(f[0].toFixed(3))]).filter(x=>x[1]),n=R.length;if(n<2)return;
+  const t=new Float64Array(n),px=new Float32Array(n*66),wz=new Float32Array(n*33);
+  R.forEach(([f,r],k)=>{t[k]=f[0];for(let i=0;i<33;i++){px[k*66+i*2]=r[1+2*i]*W;px[k*66+i*2+1]=r[2+2*i]*H;wz[k*33+i]=f[3+3*i]/100}});
+  const raw=u3Compose(px,wz,n,D.heightCm||heightCm()||175);
   let tw=0;for(let k=0;k<n;k++)tw+=raw[k*99+93]-raw[k*99+87]+raw[k*99+96]-raw[k*99+90]; // toes ahead of heels: the way you run
   const L=RP.D.secs.map(x=>x.lean).filter(x=>x!=null).sort((a,b)=>a-b);
   RP.g3={dir:Math.sign(tw)||1,view:RP.view==='side'?'side':RP.view==='back'?'back':'front',lean:L.length?L[L.length>>1]:NaN};

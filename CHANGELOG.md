@@ -3,6 +3,19 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.18.0 — 2026-12-11
+
+### Fixed
+- The 3D figure's feet hovered and its stride did not match the video. It was built from the pose model's separate 3D
+  estimate, which bends the knees about 8° less than the video shows and, in about a third of frames, puts the wrong
+  foot lowest; standing the figure on its lowest point (smoothed) then left the real planted foot in the air. The figure
+  now follows the skeleton on the video for across and up/down (scaled to metres with your height) and takes only the
+  depth from the 3D estimate. The floor stays at one height (where your feet land, over 3 s either side), and the foot
+  that is on the belt in the video is eased fully onto it, so it touches; in flight the body rises with your bounce.
+  On a 7-minute treadmill clip: the planted foot matches the video in 97% of frames (was 63%), sits 0.3 cm from the floor
+  at the median (9 in 10 frames under 3.4 cm, was 7.6), and the knee bend is within ±1.4° of the video. Same for live
+  replays. The ghost is built on the corrected figure.
+
 ## 1.17.0 — 2026-12-11
 
 ### Added
