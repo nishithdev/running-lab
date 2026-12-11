@@ -212,6 +212,25 @@ def analysis_add(meta, win, segs):
     return aid
 
 
+def analysis_rescore(aid, gait, issues):
+    """New scores for a saved analysis (same frames, e.g. re-scored as slow motion). The plan's form result is
+    updated too when it came from this analysis."""
+    with LOCK, _con() as c:
+        row = c.execute("SELECT meta, frames FROM analyses WHERE aid = ?", (aid,)).fetchone()
+        if not row:
+            return False
+        meta, D = json.loads(row[0]), json.loads(gzip.decompress(row[1]))
+        old = (meta.get("gait") or {}).get("savedAt")
+        for m in (meta, D["meta"]):
+            m["gait"], m["issues"] = gait, issues
+        c.execute("UPDATE analyses SET meta = ?, frames = ? WHERE aid = ?", (json.dumps(meta), gzip.compress(json.dumps(D).encode()), aid))
+        r = c.execute("SELECT saved_at FROM form_results WHERE id = 'gait'").fetchone()
+        if r and old and r[0] == old:
+            _put(c, "gait", dict(gait, kind="gait"))
+        _bump(c)
+    return True
+
+
 def analysis_exists(aid):
     with _con() as c:
         return c.execute("SELECT 1 FROM analyses WHERE aid = ?", (aid,)).fetchone() is not None

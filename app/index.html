@@ -171,6 +171,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
       <p class="muted">Runs a pose model in your browser; the video never leaves your device. Long videos are fine: by default every frame of the whole video is processed, and your scores come from the part where you are running, so set-up and cool-down don't skew them. You also get how your form changes from start to end of the run. Whole body in frame, camera at hip height, steady. Side view for cadence, overstride, lean, foot strike; back or front view for hip drop, knee collapse, arm crossover.</p>
       <div class="row">
         <label>Camera view<select id="view"><option value="side">Side (left or right)</option><option value="back">From behind</option><option value="front">From the front</option></select></label>
+        <label title="Slow-motion clips (phones and action cameras often record at 120 or 240 fps and play back 4× or 8× slower) make every step look slower; the times are scaled back to real time">Video speed<select id="slowMo"><option value="auto" selected>Auto-detect slow motion</option><option value="1">Normal speed</option><option value="2">Slow motion 2×</option><option value="4">Slow motion 4× (120 fps)</option><option value="8">Slow motion 8× (240 fps)</option></select></label>
         <label>Your height (for speed)<input type="text" class="hgt" placeholder="e.g. 5'11 or 180 cm" autocomplete="off"></label>
         <label>Session<select id="vType"><option>Treadmill</option><option>Outdoor run</option><option>Jog</option></select></label>
         <label>Analysis<select id="amode"><option value="all" selected>Whole video, every frame</option><option value="whole">Running part only (skip set-up)</option><option value="quick">Quick: 3 × 20 s samples</option></select></label>
@@ -350,7 +351,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.14.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.15.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -467,11 +468,11 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   applyProfile(prof,first);
   kvSet('runlab.live',lives.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));liveHistShow();
   runs=rs;isSample=!runs.length;
-  const gChanged=g&&JSON.stringify(g)!==JSON.stringify(gait);if(g){const{kind,...rest}=g;gait=rest}
+  const sv=isSavedView(),gChanged=!sv&&g&&JSON.stringify(g)!==JSON.stringify(gait);if(g&&!sv){const{kind,...rest}=g;gait=rest} // a saved analysis on screen keeps its own scores
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.14.0';
+const APP_VERSION='1.15.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -504,16 +505,18 @@ async function openSaved(aid){if(busy)return;busy=true;stopReplay();$('#replay')
   try{const j=await (await fetch('api/analysis/'+aid,{cache:'no-store'})).json();const m=j.meta,w=j.win;prog(.5);
     const segs=j.segs.map(s=>({a:s.a,b:s.b,fr:s.f.map(decF)}));
     CUR_FILE={name:'saved:'+aid,size:Math.round((m.sizeMB||0)*1e6),lastModified:0};TBL=null;FCACHE={key:fileKey(CUR_FILE),segs:segs.map(s=>({a:s.a,b:s.b,fr:s.fr}))};
-    if(m.view)$('#view').value=m.view;if(m.session)$('#vType').value=m.session;
+    if(m.view)$('#view').value=m.view;if(m.session)$('#vType').value=m.session;$('#slowMo').value=m.gait?.slow>1&&!m.gait.slowAuto?String(m.gait.slow):'auto';
     let hasVid=false;if(m.hasVideo!==false){vid.src='api/video/'+aid;hasVid=await new Promise(r=>{vid.onloadedmetadata=()=>r(true);vid.onerror=()=>r(false)})}
-    frames=segs.flatMap(s=>s.fr);fps=fpsOf(segs[0]?.fr||[]);WIN={a:w.a,b:w.b,all:w.all,whole:w.whole,auto:w.auto,run:w.run,segs:w.segs};
+    frames=segs.flatMap(s=>s.fr);fps=fpsOf(segs[0]?.fr||[]);WIN={a:w.a,b:w.b,all:w.all,whole:w.whole,auto:w.auto,run:w.run,segs:w.segs,vw:w.vw,vh:w.vh};CUR_PARTS=segs.map(s=>s.fr);CUR_AID=aid;
     SCAN=hasVid&&w.all&&m.dur>WINS+10?scanFromFrames(frames,m.dur):null;if(SCAN)SCAN.run=w.run;drawScan();
     gait=m.gait;issues=new Set(m.issues||[]);$('#fixChips').innerHTML=[...issues].map(k=>`<span>Fix: ${NAMES[k]}</span>`).join('');
     // landing markers for the replay come from the metric pass over the scored part
     if(hasVid){const r=w.run;segs.forEach(s=>{const fr=r&&w.all?s.fr.filter(f=>f.t>=r.a&&f.t<r.b):s.fr;if(fr.length>fps*4)metricsOf(fr)})}
     RS={when:m.when,name:m.name,sizeMB:m.sizeMB,dur:m.dur,res:m.res,mode:m.mode,engine:m.engine,device:m.device,runRange:m.runRange};
     showFindings();prog(1);busy=false;
-    status('Opened the analysis saved '+new Date(m.saved||m.when).toLocaleString()+' ('+m.name+(m.device?', from '+m.device:'')+'). '+(hasVid?'Press Replay to see what to fix.':'Its video was removed to save space, so there is no replay.'));
+    // saved before slow motion was detected: scores at 42 steps a minute are re-scored and saved again
+    const fix=!m.gait?.slow&&$('#slowMo').value==='auto'&&!(m.gait?.cadence>=75);if(fix)await rescore(true);
+    status((fix&&gait.slow>1?`Re-scored as ${gait.slow}× slow motion (steps came out at ${gait.slowAuto} a minute, too slow to be real) and saved. `:'')+'Opened the analysis saved '+new Date(m.saved||m.when).toLocaleString()+' ('+m.name+(m.device?', from '+m.device:'')+'). '+(hasVid?'Press Replay to see what to fix.':'Its video was removed to save space, so there is no replay.'));
     if(hasVid){$('#replay').disabled=false;vctl(true);if(HAS3D){try{setupUser3D();$('#u3').hidden=false}catch(e){}}await seek((w.all&&w.run?w.run.a:(w.segs?.[0]?.[0]??w.a))+.02);overlayNow(vid.currentTime)}
     }
   catch(e){busy=false;status('Could not open the saved analysis: '+e.message)}}
@@ -548,7 +551,7 @@ addEventListener('hashchange',route);
 // ---------- pose analysis ----------
 // IMAGE mode: every frame is detected on its own (no tracking lag), and the exact frame that was
 // analysed is painted on the canvas under the skeleton, so the two can never drift apart.
-let VIEW_OVR=null,ASP_OVR=null,VISION=null,landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
+let SLOW=1,CUR_PARTS=null,CUR_AID=null,VIEW_OVR=null,ASP_OVR=null,VISION=null,landmarker=null,frames=[],fps=30,MODEL_BUF=null,POOL=null,CUR_FILE=null,TBL=null;const MAXDIM=1280,WINS=30;let WIN={a:0,b:0},SCAN=null,busy=false,pBase=0;
 const vid=$('#vid'),cv=$('#cv'),ctx=cv.getContext('2d'),status=m=>$('#status').textContent=m,prog=p=>{p=Math.max(0,Math.min(1,p));$('#bar').style.width=(p*100)+'%';$('#pct').textContent=Math.floor(p*100)+'%'};
 // progress shown as a percentage per stage, plus an overall percentage next to the bar
 let STG={process:[0,1]},PSEG={off:0,len:1};
@@ -837,7 +840,33 @@ async function captureSegmentsRaw(segs,crop){
   RS.engine='Browser, playback'+(POOL?' ('+POOL.map(x=>x.d).join('+')+')':' (1 thread)');const out=[],tot=segs.reduce((s,[a,b])=>s+b-a,0);let off=0;for(let i=0;i<segs.length;i++){const[a,b]=segs[i];PSEG={off:off/tot,len:(b-a)/tot};await captureWindow(a,b,crop);out.push(frames.slice());off+=b-a}PSEG={off:0,len:1};return out}
 let pBase0=0;
 const fpsOf=fr=>fr.length>1?Math.max(10,Math.min(60,Math.round((fr.length-1)/(fr.at(-1).t-fr[0].t)))):30;
-function metricsOf(fr){const keep=frames,kf=fps;frames=fr;fps=fpsOf(fr);let m=null;try{m=metrics()}catch(e){console.warn(e)}frames=keep;fps=kf;return m}
+// scores for the scored part at the current time scale (SLOW: video seconds per real second)
+function scoreParts(mp,thirds){
+  let per=mp.map(metricsOf).filter(Boolean);
+  if(thirds&&mp.length===1){const fr=mp[0],t0_=fr[0].t,L=fr.at(-1).t-t0_;per=[0,1,2].map(i=>metricsOf(fr.filter(f=>f.t>=t0_+i*L/3&&f.t<t0_+(i+1)*L/3))).filter(Boolean)}
+  gait=mp.length===1?metricsOf(mp[0]):(()=>{const g={...per[0]};MKEYS.forEach(k=>{const v=per.map(m=>m[k]).filter(isFinite).sort((x,y)=>x-y);g[k]=v.length?v[Math.floor(v.length/2)]:NaN});g.frames=frames.length;return g})();
+  for(const m of mp.length===1?[]:per)if(m.dir){gait.dir=m.dir;break}
+  if(per.length>=2)gait.parts=per.map(m=>Object.fromEntries(MKEYS.map(k=>[k,m[k]])));
+  const g=gait;{const sd=mp.reduce((s,p)=>s+(p.at(-1).t-p[0].t),0)/SLOW;if(isFinite(g.cadence)&&sd>0){g.steps=Math.round(g.cadence/60*sd);g.scoredS=sd}}
+  g.view=$('#view').value;if(g.view==='side'){const sp=speedOf(mp.flat(),vid.videoWidth||WIN.vw||1280,vid.videoHeight||WIN.vh||720,heightCm());if(sp){g.kmh=sp.kmh*SLOW;g.stepM=sp.ms*SLOW/(g.cadence/60);g.heightCm=heightCm()}}
+  g.slow=SLOW;return g}
+// slow motion: steps far too slow to be real (under 75 a minute) are scored again at 2×, 4× and 8× and the speed that
+// gives a believable walking or running cadence is used; the Video speed setting overrides it
+function scoreSlow(mp,thirds){const sel=$('#slowMo').value,at=k=>{SLOW=k;try{return scoreParts(mp,thirds)}finally{SLOW=1}};
+  if(sel!=='auto')return at(+sel);
+  // the smallest speed-up that gives a believable cadence: at a larger one the search would only find every other stride
+  let g=at(1);if(!(g.cadence>=75)){for(const k of[2,4,8]){const h=at(k);if(h.cadence>=95&&h.cadence<=205){const raw=g.cadence;g=at(k);g.slowAuto=isFinite(raw)?Math.round(raw):0;break}}}
+  return g}
+// score again from the frames already found (Video speed changed, or a saved analysis that looks like slow motion)
+async function rescore(save){if(busy||!CUR_PARTS)return;const r=WIN.run;let mp=CUR_PARTS;
+  if(WIN.all&&r){const cut=CUR_PARTS.map(p=>p.filter(f=>f.t>=r.a&&f.t<r.b)).filter(p=>p.length>fpsOf(p)*4);if(cut.length)mp=cut}
+  const old=gait||{},ao=ASP_OVR;if(!vid.videoWidth&&WIN.vw&&WIN.vh)ASP_OVR=WIN.vw/WIN.vh;let g;try{g=scoreSlow(mp,!!(WIN.all&&r&&r.b-r.a>=45))}finally{ASP_OVR=ao}['when','session','from','savedAt'].forEach(k=>{if(old[k]!=null)g[k]=old[k]});gait=g;
+  issues=new Set(judge(gait).filter(f=>f.lvl!=='ok').map(f=>f.k));$('#fixChips').innerHTML=[...issues].map(k=>`<span>Fix: ${NAMES[k]}</span>`).join('');
+  showFindings();renderPlan();
+  if(save&&CUR_AID){try{await fetch('api/analysis/'+CUR_AID+'/rescore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gait,issues:[...issues]})});savedRefresh()}catch{}}
+  else if(!isSavedView())persistGait()}
+$('#slowMo').addEventListener('change',()=>rescore(true));
+function metricsOf(fr){const keep=frames,kf=fps;frames=fr;fps=fpsOf(fr)*SLOW;let m=null;try{m=metrics()}catch(e){console.warn(e)}frames=keep;fps=kf;return m}
 const MKEYS=['cadence','oscCm','lean','over','knee','heel','drop','valgus','cross'];
 async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=true;if(!fresh){stages(['process']);rsNew(null,false)}$('#fixChips').innerHTML='';const g0=gait;gait=null;issues=new Set();contactHold=null;stopReplay();$('#replay').disabled=true;vctl(false);
   const plan=planSegs(WIN.a,WIN.b,WIN.whole?$('#amode').value:'whole');if(WIN.all&&WIN.run)plan.thirds=WIN.run.b-WIN.run.a>=45;WIN.segs=plan.capture;drawScan();const crop=cropFor(WIN.a,WIN.b);
@@ -846,7 +875,7 @@ async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=t
   RS.crop=crop?crop.w+'×'+crop.h+' of '+vid.videoWidth+'×'+vid.videoHeight:'full frame';RS.processVideoS=r1(plan.capture.reduce((s,[a,b])=>s+b-a,0),1);rsOn('process');
   const raw=await captureSegments(plan.capture,crop),parts=raw.filter(p=>p.length);prog(1);busy=false;
   {const s=rsOff('process'),n=parts.reduce((x,p)=>x+p.length,0);RS.frames=n;if(RS.detected==null)RS.detected=n;RS.procFps=r1(n/s,0);RS.realtimeX=r1(RS.processVideoS/s,1)}
-  frames=parts.flat();fps=fpsOf(parts[0]||[]);
+  frames=parts.flat();fps=fpsOf(parts[0]||[]);CUR_PARTS=parts;CUR_AID=null;
   if(WIN.findRun){SCAN=scanFromFrames(frames,vid.duration);const rr=runRange(SCAN);SCAN.run=rr;WIN.run=rr;WIN.findRun=false;if(rr)plan.thirds=rr.b-rr.a>=45;RS.scanWhere='from the processed frames';drawScan();
     console.info('[form check] run found from processed frames:',rr?fmt(rr.a)+'–'+fmt(rr.b):'none')}
   const seen=frames.filter(f=>f.lm).length;
@@ -854,13 +883,9 @@ async function runWindow(t0=performance.now(),fresh=false){if(busy)return;busy=t
   // whole video: score only the running part, so set-up and cool-down don't skew the metrics
   const all=parts;let mp=parts;if(WIN.all&&WIN.run){const r=WIN.run,cut=parts.map(p=>p.filter(f=>f.t>=r.a&&f.t<r.b)).filter(p=>p.length>fps*4);if(cut.length)mp=cut}
   // per-part metrics: the 3 quick samples, or the run split into thirds
-  let per=mp.map(metricsOf).filter(Boolean);
-  if(plan.thirds&&mp.length===1){const fr=mp[0],t0_=fr[0].t,L=fr.at(-1).t-t0_;per=[0,1,2].map(i=>metricsOf(fr.filter(f=>f.t>=t0_+i*L/3&&f.t<t0_+(i+1)*L/3))).filter(Boolean)}
-  gait=mp.length===1?metricsOf(mp[0]):(()=>{const g={...per[0]};MKEYS.forEach(k=>{const v=per.map(m=>m[k]).filter(isFinite).sort((x,y)=>x-y);g[k]=v.length?v[Math.floor(v.length/2)]:NaN});g.frames=frames.length;return g})();
-  for(const m of mp.length===1?[]:per)if(m.dir){gait.dir=m.dir;break}
-  if(per.length>=2)gait.parts=per.map(m=>Object.fromEntries(MKEYS.map(k=>[k,m[k]])));
+  gait=scoreSlow(mp,plan.thirds);
   frames=all.flat();fps=fpsOf(all[0]);
-  {const sd=mp.reduce((s,p)=>s+(p.at(-1).t-p[0].t),0);if(isFinite(gait.cadence)&&sd>0){gait.steps=Math.round(gait.cadence/60*sd);gait.scoredS=sd}}gait.view=$('#view').value;if(gait.view==='side'){const sp=speedOf(mp.flat(),vid.videoWidth,vid.videoHeight,heightCm());if(sp){gait.kmh=sp.kmh;gait.stepM=sp.ms/(gait.cadence/60);gait.heightCm=heightCm()}}gait.when=today();gait.session=$('#vType').value;gait.from=WIN.run&&WIN.all?WIN.run.a:WIN.a;
+  gait.when=today();gait.session=$('#vType').value;gait.from=WIN.run&&WIN.all?WIN.run.a:WIN.a;
   issues=new Set(judge(gait).filter(f=>f.lvl!=='ok').map(f=>f.k));$('#fixChips').innerHTML=[...issues].map(k=>`<span>Fix: ${NAMES[k]}</span>`).join('');
   prog(1);const took=Math.round((performance.now()-t0)/1000);
   if(WIN.all)status('Done in '+took+' s: 100% of the video processed, '+fmt(WIN.b)+' ('+frames.length+' frames, '+seen+' with you in view). '+(WIN.run?'Scores are from your running, '+fmt(WIN.run.a)+'–'+fmt(WIN.run.b)+'; set-up and cool-down are shown in the replay but not scored. ':'')+'Press Replay to see what to fix, highlighted in red.');
@@ -926,7 +951,7 @@ function metrics(){const F=frames,H=vid.videoHeight,W=vid.videoWidth,asp=ASP_OVR
   const torso=med(F.map(f=>f.lm?Math.hypot(mid(P(f.lm,11),P(f.lm,12)).x-mid(P(f.lm,23),P(f.lm,24)).x,mid(P(f.lm,11),P(f.lm,12)).y-mid(P(f.lm,23),P(f.lm,24)).y):NaN));
   const gap=Math.round(fps*0.22);
   const steps=peaks(hipY,gap);const span=(F[steps.at(-1)]?.t-F[steps[0]]?.t)||0;
-  const cadence=steps.length>3&&span>0?(steps.length-1)/span*60:NaN;
+  const cadence=steps.length>3&&span>0?(steps.length-1)/span*60*SLOW:NaN;
   const lows=peaks(hipY.map(v=>v==null?null:-v),gap);
   const osc=med(steps.map(i=>{const n=lows.filter(j=>Math.abs(j-i)<gap*2.2).map(j=>hipY[i]-hipY[j]);return n.length?Math.max(...n):NaN}));
   const oscCm=osc/torso*50;
@@ -968,7 +993,10 @@ function cadenceAC(F,asp){if(F.length<fps*4)return NaN;let best=NaN,bq=.3;
     const e=s.reduce((x,y)=>x+y*y,0);if(!e)continue;const lo=Math.round(.45*fps),hi=Math.min(Math.round(1.6*fps),Math.floor(s.length/2));const r=[];
     for(let L=lo;L<=hi;L++){let c=0;for(let i=0;i+L<s.length;i++)c+=s[i]*s[i+L];r[L]=c/e*s.length/(s.length-L)}
     let mx=-1;for(let L=lo;L<=hi;L++)mx=Math.max(mx,r[L]);if(mx<bq)continue;
-    for(let L=lo+1;L<hi;L++)if(r[L]>=r[L-1]&&r[L]>=r[L+1]&&r[L]>=.85*mx){const d=(r[L-1]-r[L+1])/(2*(r[L-1]-2*r[L]+r[L+1])||1),P=(L+(isFinite(d)?Math.max(-.5,Math.min(.5,d)):0))/fps;best=120/P;bq=mx;break}}
+    for(let L=lo+1;L<hi;L++)if(r[L]>=r[L-1]&&r[L]>=r[L+1]&&r[L]>=.85*mx){
+      // two strides can match a little better than one when tracking is noisy: take the single stride if it also repeats clearly
+      {const h=Math.round(L/2);let b=-1;for(let q=Math.max(lo+1,h-3);q<=Math.min(hi-1,h+3);q++)if(r[q]>=r[q-1]&&r[q]>=r[q+1]&&(b<0||r[q]>r[b]))b=q;if(b>0&&r[b]>=.6*r[L])L=b}
+      const d=(r[L-1]-r[L+1])/(2*(r[L-1]-2*r[L]+r[L+1])||1),P=(L+(isFinite(d)?Math.max(-.5,Math.min(.5,d)):0))/fps;best=120/P;bq=mx;break}}
   return best}
 function judge(g){const L=[];const add=(k,val,txt,lvl,why,fix)=>{if(isFinite(val))L.push({k,txt,lvl,why,fix})};
   add('cadence',g.cadence,Math.round(g.cadence)+' spm',g.cadence<155?'hi':g.cadence<165?'mid':'ok','Cadence (steps per minute). Easy running is usually 160–180; low cadence tends to come with overstriding and more load per step.','Raise by 5% for a few weeks with a metronome app or a playlist at the target beat. Keep your speed the same; take shorter steps.');
@@ -1019,7 +1047,7 @@ let demoN=0;function tickDemos(t){demoN++;if(!$('#v-form').hidden&&!document.hid
   if(!reduce)requestAnimationFrame(tickDemos)}
 function showFindings(){if(!gait){return}const L=judge(gait);
   $('#findings').classList.remove('muted');
-  $('#findings').innerHTML=`<p class="small muted">${esc(gait.session||'')} · ${esc(gait.view)} view · ${esc(gait.when||'')}</p>${gait.steps?`<p class="small muted" style="margin:0">About ${gait.steps.toLocaleString()} steps in the ${fmt(gait.scoredS)} that was scored.</p>`:''}${isFinite(gait.kmh)?`<p class="speedline"><b>${spdTxt(gait.kmh)}</b> · ${paceTxt(gait.kmh)} · step length ${stepTxt(gait.stepM)} <span class="small muted">estimated from your height (${gait.heightCm} cm) and how fast your foot moves while it is on the ground; about ±10%</span></p>`:gait.view==='side'&&!heightCm()?'<p class="small muted">Add your height above to see your speed, pace and step length.</p>':''}`+L.sort((a,b)=>({hi:0,mid:1,ok:2})[a.lvl]-({hi:0,mid:1,ok:2})[b.lvl]).map(f=>`<div class="find"><div class="num ${f.lvl}">${esc(f.txt)}</div><div><b>${NAMES[f.k]}</b> <span class="${f.lvl}">· ${LV[f.lvl]}</span><p class="small">${f.why}</p>${f.lvl!=='ok'?`<p class="small"><b>Do:</b> ${f.fix}</p>`:''}</div>${f.lvl!=='ok'&&(DEMO.has(f.k))?`<div class="demo"><figure>${demoEl(f.k,1)}<figcaption>Now: what the video shows (exaggerated)</figcaption></figure><figure>${demoEl(f.k,0)}<figcaption>Aim for</figcaption></figure></div>`:''}${f.lvl!=='ok'&&CLIP[f.k]?`<details class="fclip"><summary>Watch the fault vs the fix (10 s clip)</summary><video controls playsinline muted preload="none" src="clips/${CLIP[f.k]}.mp4" poster="clips/${CLIP[f.k]}.jpg" aria-label="${NAMES[f.k]}: fault versus fix clip"></video></details>`:''}</div>`).join('');
+  $('#findings').innerHTML=`<p class="small muted">${esc(gait.session||'')} · ${esc(gait.view)} view · ${esc(gait.when||'')}</p>${gait.slow>1?`<p class="small" style="margin:.2em 0"><b>Scored as ${gait.slow}× slow motion</b>${gait.slowAuto!=null?` (found automatically: in video time your steps came out at ${gait.slowAuto} a minute, too slow to be real)`:''}. Times, cadence and speed are in real time. Wrong? Change Video speed above.</p>`:''}${gait.steps?`<p class="small muted" style="margin:0">About ${gait.steps.toLocaleString()} steps in the ${fmt(gait.scoredS)} that was scored.</p>`:''}${isFinite(gait.kmh)?`<p class="speedline"><b>${spdTxt(gait.kmh)}</b> · ${paceTxt(gait.kmh)} · step length ${stepTxt(gait.stepM)} <span class="small muted">estimated from your height (${gait.heightCm} cm) and how fast your foot moves while it is on the ground; about ±10%</span></p>`:gait.view==='side'&&!heightCm()?'<p class="small muted">Add your height above to see your speed, pace and step length.</p>':''}`+L.sort((a,b)=>({hi:0,mid:1,ok:2})[a.lvl]-({hi:0,mid:1,ok:2})[b.lvl]).map(f=>`<div class="find"><div class="num ${f.lvl}">${esc(f.txt)}</div><div><b>${NAMES[f.k]}</b> <span class="${f.lvl}">· ${LV[f.lvl]}</span><p class="small">${f.why}</p>${f.lvl!=='ok'?`<p class="small"><b>Do:</b> ${f.fix}</p>`:''}</div>${f.lvl!=='ok'&&(DEMO.has(f.k))?`<div class="demo"><figure>${demoEl(f.k,1)}<figcaption>Now: what the video shows (exaggerated)</figcaption></figure><figure>${demoEl(f.k,0)}<figcaption>Aim for</figcaption></figure></div>`:''}${f.lvl!=='ok'&&CLIP[f.k]?`<details class="fclip"><summary>Watch the fault vs the fix (10 s clip)</summary><video controls playsinline muted preload="none" src="clips/${CLIP[f.k]}.mp4" poster="clips/${CLIP[f.k]}.jpg" aria-label="${NAMES[f.k]}: fault versus fix clip"></video></details>`:''}</div>`).join('');
   if(gait.parts&&gait.parts.length>=2)$('#findings').insertAdjacentHTML('beforeend',fatigueTable(gait));
   if(reduce)requestAnimationFrame(()=>tickDemos(400))}
 function fatigueTable(g){const P=g.parts,cols=['Start','Middle','End'].slice(0,P.length),side=g.view==='side';

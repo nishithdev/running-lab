@@ -3,6 +3,21 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.15.0 — 2026-12-11
+
+### Added
+- Slow-motion videos in the form check. A new Video speed setting (Auto-detect, Normal, 2×, 4×, 8×) scales the
+  video's times back to real time for cadence, steps, speed and step length. Auto-detect: when the steps come out
+  under 75 a minute, too slow for any walk or run, the clip is scored at 2×, 4× and 8× and the smallest speed-up that
+  gives a believable cadence (95–205) is used. The findings say when a clip was scored as slow motion.
+- A saved analysis that looks like slow motion is re-scored from its saved poses when opened and saved again; the
+  plan's form result is updated too when it came from that analysis. Changing Video speed re-scores what is on screen.
+
+### Fixed
+- Cadence could lock onto two strides instead of one when tracking was noisy, giving half the real cadence. It now
+  takes the single stride when that repeats clearly too.
+- A saved analysis on screen is no longer replaced by the latest form result when the store syncs.
+
 ## 1.14.0 — 2026-12-11
 
 ### Added

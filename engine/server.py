@@ -615,6 +615,12 @@ class Handler(SimpleHTTPRequestHandler):
             store_db.analysis_set_video(aid, dst)
             store_db.prune_videos(KEEP_VIDEOS)
             return self._json({"aid": aid, "hasVideo": bool(store_db.video_path(aid))})
+        if len(parts) == 4 and parts[3] == "rescore":  # {gait, issues}: new scores from the same frames
+            req = json.loads(self._body() or b"{}")
+            if not isinstance(req.get("gait"), dict):
+                return self._json({"error": "bad request"}, 400)
+            store_db.analysis_rescore(aid, req["gait"], [str(k) for k in req.get("issues") or []])
+            return self._json({"ok": True})
         if len(parts) == 4 and parts[3] == "delete":
             store_db.analysis_delete(aid)
             return self._json({"ok": True})
