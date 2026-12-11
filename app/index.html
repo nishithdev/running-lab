@@ -353,7 +353,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.18.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.19.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -474,7 +474,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.18.0';
+const APP_VERSION='1.19.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1404,8 +1404,11 @@ function ghostPose(P,g,iss){const G=P.map(v=>v.clone()),dir=g?.dir||1,side=g?.vi
   let drop=0,rise=0;const plan=LEGS.map((l,j)=>{const w=near(l),H=G[l.h],A=G[l.a].clone();
     // overstride: the landing foot comes back to about a tenth of a leg ahead of the hip
     if(side&&(iss.has('over')||iss.has('knee'))){const leg=L1[j]+L2[j],ex=fwd(A.clone().sub(H))-.1*leg;if(ex>0&&iss.has('over'))A.x-=dir*ex*w}
-    // knee: at least about 20 degrees of bend while the foot is on the ground; the body sinks a little into the landing instead
-    const kf=side&&(iss.has('knee')||iss.has('over'));let dl=L1[j]+L2[j];if(kf){const dk=Math.sqrt(L1[j]**2+L2[j]**2-2*L1[j]*L2[j]*Math.cos(158*D));dl=dl+(dk-dl)*w}
+    // knee: while the foot is on the ground, at least about 25 degrees of bend as it lands ahead of the hip, deepening to
+    // about 40 as the body passes over it (where a soft knee absorbs the landing), easing off as the foot pushes away behind;
+    // the body sinks into the landing instead of the leg staying straight
+    const kf=side&&(iss.has('knee')||iss.has('over'));let dl=L1[j]+L2[j];if(kf){const f=fwd(A.clone().sub(H))/(L1[j]+L2[j]),
+      bend=f>=0?40-15*Math.min(1,f/.2):40*Math.max(0,1+f/.25),dk=Math.sqrt(L1[j]**2+L2[j]**2-2*L1[j]*L2[j]*Math.cos((180-bend)*D));dl=dl+(dk-dl)*w}
     const hx=Math.hypot(A.x-H.x,A.z-H.z),dy=H.y-A.y;if(kf&&w>0&&dy>0&&Math.hypot(hx,dy)>dl&&dl>hx)drop=Math.max(drop,dy-Math.sqrt(dl*dl-hx*hx));
     // a foot pulled back under the hip would fold the knee; the body rides up a little to keep about 150 degrees there
     if(w>.5&&dy>0&&A.distanceTo(G[l.a])>.005){const dm=Math.sqrt(L1[j]**2+L2[j]**2-2*L1[j]*L2[j]*Math.cos(150*D));if(dm>hx&&Math.hypot(hx,dy)<dm)rise=Math.max(rise,Math.min(.08,Math.sqrt(dm*dm-hx*hx)-dy)*w)}return{A,w,hy:H.y}});
@@ -1483,9 +1486,20 @@ function u3Loop(){const tick=()=>{U3.raf=requestAnimationFrame(tick);if(document
 function u3Layout(){const vw=vid.videoWidth,vh=vid.videoHeight;$('#stage').style.aspectRatio=v3Side($('#vid3'),U3,!$('#u3').hidden&&vw>0,vw,vh)?vw+'/'+vh:''}
 function v3Side(b,X,on,vw,vh){const side=!!X&&on&&(vw<vh||b.clientWidth>=900);if(X&&X.side!==side){X.side=side;X.st.dist=side?4.6:3.4}b.classList.toggle('side',side);return side}
 addEventListener('resize',()=>{if(U3)u3Layout();if(RP.id)rp3Layout()});vid.addEventListener('loadedmetadata',()=>{if(U3)u3Layout()});
+// knee bend of the planted leg, yours (red) and the ghost's (blue), written beside each knee on the 3D view, and the
+// ghost's knee ringed, so the difference reads at a glance even where the two figures overlap
+const kneeBend=(A,B,C)=>{const u=A.clone().sub(B),v=C.clone().sub(B);return 180-u.angleTo(v)*180/Math.PI};
+function u3KneeTags(X,P,Gp){const cv=X.cv,c=cv.getContext('2d'),W=cv.width,H=cv.height,dpr=W/(cv.clientWidth||W),cam=X.st.cam;
+  let best=null;LEGS.forEach(l=>{const lo=Math.min(...[l.a,...l.f].map(i=>P(i).y));if(lo<.08&&(!best||lo<best.lo))best={l,lo}});if(!best)return;
+  const l=best.l,yb=kneeBend(P(l.h),P(l.k),P(l.a)),gb=kneeBend(Gp[l.h],Gp[l.k],Gp[l.a]),scr=v=>{const p=v.clone().project(cam);return[(p.x+1)/2*W,(1-p.y)/2*H]};
+  X.kn={you:Math.round(yb),ghost:Math.round(gb)};if(gb-yb<4)return;
+  const[yx,yy]=scr(P(l.k)),[gx,gy]=scr(Gp[l.k]),fs=Math.round(12*dpr),pad=4*dpr;c.save();c.font=`600 ${fs}px system-ui,sans-serif`;c.textBaseline='middle';
+  c.strokeStyle='#1d4fd6';c.lineWidth=2*dpr;c.beginPath();c.arc(gx,gy,9*dpr,0,7);c.stroke();
+  const tag=(x,y,txt,col,left)=>{const w=c.measureText(txt).width+2*pad,h=fs+2*pad,bx=left?x-w-12*dpr:x+12*dpr;c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.roundRect?c.roundRect(bx,y-h/2,w,h,h/2):c.rect(bx,y-h/2,w,h);c.fill();c.fillStyle=col;c.fillText(txt,bx+pad,y)};
+  const gl=gx<yx;tag(yx,yy,`You ${Math.round(yb)}°`,'#c0392b',!gl);tag(gx,gy,`Ghost ${Math.round(gb)}°`,'#1d4fd6',gl);c.restore()}
 function drawUser3D(w,pre,X=U3){if(!X||!w&&!pre)return;const{st,bones,joints,head,torso}=X,issues=X.iss(),gait=X.g();X.fig.forEach(m=>m.visible=true);let P;
   if(pre)P=i=>pre.P[i].clone();else{const V=i=>new THREE.Vector3(w[i].x,-w[i].y,-w[i].z),minY=Math.min(...[27,28,29,30,31,32].map(i=>-w[i].y)),off=new THREE.Vector3(0,-minY+.02,0);P=i=>V(i).add(off)}
-  {const on=X.onEl.checked,fix=X.fix(),Gp=on?(pre?pre.G:ghostPose(w.map((_,i)=>P(i)),gait,fix)):null,vis=!!Gp&&fix.size>0;
+  const on=X.onEl.checked,fix=X.fix(),Gp=on?(pre?pre.G:ghostPose(w.map((_,i)=>P(i)),gait,fix)):null,vis=!!Gp&&fix.size>0;{
     X.gBones.forEach(m=>m.visible=vis);X.gJoints.forEach(({m})=>m.visible=vis);X.gHead.visible=vis;X.gaps.visible=vis;let worst=null;
     if(vis){EDGES.forEach(([a,b],n)=>{const A=Gp[a],B=Gp[b],m=X.gBones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());const r=(a>=23&&b>=23?BONE_R.leg:BONE_R.def)*1.15;m.scale.set(r,len,r)});
       X.gJoints.forEach(({i,m})=>m.position.copy(Gp[i]));X.gHead.position.copy(Gp[7].clone().add(Gp[8]).multiplyScalar(.5));
@@ -1495,7 +1509,8 @@ function drawUser3D(w,pre,X=U3){if(!X||!w&&!pre)return;const{st,bones,joints,hea
           ax=Math.abs(fw)>=Math.max(Math.abs(dy),Math.abs(sw))?(fw>0?'ahead of':'behind'):Math.abs(dy)>=Math.abs(sw)?(dy>0?'higher than':'lower than'):sv?'to the side of':sw>0?'wider than':'further in than';worst={d,txt:`${sd?{L:'Left',R:'Right'}[sd]+' ':''}${nm}: ${Math.round(d*100)} cm ${ax} the ghost`}}});pa.needsUpdate=true}
     const fixes=[...fix].map(k=>NAMES[k].toLowerCase()).join(', '),left=[...issues].filter(k=>k==='cadence'||k==='osc').map(k=>NAMES[k].toLowerCase());
     const note=!on?'':!fix.size?(issues.size?`The ghost moves like you here: ${left.join(' and ')} is about rhythm and bounce, which a single pose cannot show.`:'Nothing was flagged, so the ghost would move exactly like you.'):`Blue ghost = you with ${fixes} fixed.${left.length?' Not shown: '+left.join(' and ')+'.':''} ${worst?'Now: '+worst.txt+'.':'This frame: you match the ghost.'}`;
-    if(!pre||vid.paused||performance.now()-(X.nAt||0)>300){X.nAt=performance.now();X.noteEl.textContent=note}}
+    const kn=X.kn&&X.kn.ghost-X.kn.you>=4?` Planted knee: you ${X.kn.you}°, ghost ${X.kn.ghost}°.`:'';X.kn=null;
+    if(!pre||vid.paused||performance.now()-(X.nAt||0)>300){X.nAt=performance.now();X.noteEl.textContent=note.replace(' This frame: you match the ghost.',kn?'':' This frame: you match the ghost.')+kn}}
   const hotSet=new Set();issues.forEach(k=>(FAULT_EDGES[k]||[]).forEach(e=>hotSet.add(e.join('-'))));const k=.5+.5*Math.sin(performance.now()/160);
   EDGES.forEach(([a,b],n)=>{const A=P(a),B=P(b),m=bones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());
     const r=[11,12,23,24].includes(a)&&[11,12,23,24].includes(b)?BONE_R.torso*.6:a>=23&&b>=23?BONE_R.leg:BONE_R.def;m.scale.set(r,len,r);
@@ -1504,7 +1519,7 @@ function drawUser3D(w,pre,X=U3){if(!X||!w&&!pre)return;const{st,bones,joints,hea
   const ears=P(7).add(P(8)).multiplyScalar(.5);head.position.copy(ears);
   const q=[P(11),P(12),P(24),P(11),P(24),P(23)];const pa=torso.geometry.attributes.position;q.forEach((v,i)=>pa.setXYZ(i,v.x,v.y,v.z));pa.needsUpdate=true;torso.geometry.computeVertexNormals();
   torso.material.color.set(issues.has('lean')?'#a8352a':'#2d3440');
-  renderTo(st,X.cv)}
+  renderTo(st,X.cv);if(vis&&(fix.has('knee')||fix.has('over'))&&gait?.view==='side')u3KneeTags(X,P,Gp)}
 
 try{setup3D()}catch(e){console.warn('3D off',e)}
 setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimationFrame(tickDemos);

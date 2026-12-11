@@ -3,6 +3,17 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.19.0 — 2026-12-11
+
+### Changed
+- The ghost shows the soft knee clearly. When knee at landing (or overstride) is flagged, the ghost's planted knee
+  bends about 25° as the foot lands ahead of the hip and deepens to about 40° as the body passes over it, easing off as
+  the foot pushes away (it was a flat 22° minimum, which differed from you by only about 8° under the hip; now about
+  19°: 35° against your 14° on a 7-minute treadmill clip). The body sinks into the landing to make the bend. The same
+  applies to the flat ghost on live replays.
+- The 3D view writes the planted knee's bend beside each knee, yours in red and the ghost's in blue, and rings the
+  ghost's knee; the note under it gives the same numbers ("Planted knee: you 14°, ghost 31°").
+
 ## 1.18.0 — 2026-12-11
 
 ### Fixed
