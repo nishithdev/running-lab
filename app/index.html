@@ -188,7 +188,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     </div>
     <div>
       <div id="fixChips" class="fixchips" aria-live="polite"></div><div class="stage" id="stage"><video id="vid" muted playsinline></video><canvas id="cv"></canvas><span id="ph" style="color:var(--mute)">Your skeleton overlay appears here</span></div>
-      <div id="u3" hidden style="margin-top:14px"><h3>Your run in 3D</h3><p class="small muted" style="margin:.2em 0 8px">Built from your video, frame by frame, and synced with the replay. Drag to walk around yourself; red pulsing parts are what to fix.</p><canvas id="c3User" class="c3d" role="img" aria-label="3D model of your running pose"></canvas></div>
+      <div id="u3" hidden style="margin-top:14px"><h3>Your run in 3D</h3><p class="small muted" style="margin:.2em 0 8px">Built from your video, frame by frame, and synced with the replay. Drag to walk around yourself; red pulsing parts are what to fix.</p><label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 6px;width:auto"><input type="checkbox" id="ghostOn" checked style="width:auto;margin:0"> Show the corrected ghost: your own movement, with only the flagged faults fixed</label><canvas id="c3User" class="c3d" role="img" aria-label="3D model of your running pose, with a see-through corrected ghost"></canvas><p class="small muted" id="ghostNote" style="margin:6px 0 0"></p></div>
       <div class="vlegend"><span><i style="background:#ff4b3a"></i>pulsing red = fix this</span><span><i style="background:#5aa2ff"></i>blue = fine / target zone</span><span><i style="background:repeating-linear-gradient(90deg,#999 0 4px,transparent 4px 8px)"></i>dashed = hip line / vertical</span></div>
       <div class="phases" id="vctl"><button type="button" class="ghost" id="replay" disabled>Replay with overlay</button><button type="button" class="ghost" id="pauseBtn">Pause</button><button type="button" class="ghost" id="step">Next frame</button><select id="speed" aria-label="Playback speed" style="width:auto;margin:0"><option value="1">1×</option><option value="0.5" selected>0.5×</option><option value="0.25">0.25×</option></select></div>
     </div>
@@ -329,7 +329,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.10.1</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.11.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -450,7 +450,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.10.1';
+const APP_VERSION='1.11.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1270,11 +1270,59 @@ function setupUser3D(){if(!HAS3D||U3)return U3;const st=makeStage();st.dist=3.4;
   const joints=[11,12,13,14,15,16,23,24,25,26,27,28].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),blue);m.castShadow=true;st.scene.add(m);return{i,m}});
   const head=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),base.clone());head.castShadow=true;st.scene.add(head);
   const torsoG=new THREE.BufferGeometry();torsoG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(18),3));const torso=new THREE.Mesh(torsoG,new THREE.MeshStandardMaterial({color:'#2d3440',side:THREE.DoubleSide,roughness:.7}));torso.castShadow=true;torso.frustumCulled=false;st.scene.add(torso);
-  U3={st,bones,joints,head,torso,hot};orbit($('#c3User'),st,()=>{if(vid.paused)drawUser3D(lastW)});return U3}
+  const gm=new THREE.MeshStandardMaterial({color:'#3d8bff',transparent:true,opacity:.38,roughness:.5,depthWrite:false});
+  const gBones=EDGES.map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,12),gm);m.renderOrder=2;st.scene.add(m);return m});
+  const gJoints=[13,14,15,16,25,26,27,28].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.04,12,8),gm);m.renderOrder=2;st.scene.add(m);return{i,m}});
+  const gHead=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),gm);gHead.renderOrder=2;st.scene.add(gHead);
+  const gapG=new THREE.BufferGeometry();gapG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(GAP_PTS.length*6),3));
+  const gaps=new THREE.LineSegments(gapG,new THREE.LineBasicMaterial({color:'#1d4fd6',transparent:true,opacity:.9,depthTest:false}));gaps.renderOrder=3;gaps.frustumCulled=false;st.scene.add(gaps);
+  U3={st,bones,joints,head,torso,hot,gBones,gJoints,gHead,gaps};$('#ghostOn').addEventListener('change',()=>{if(vid.paused)drawUser3D(lastW)});orbit($('#c3User'),st,()=>{if(vid.paused)drawUser3D(lastW)});return U3}
 const FAULT_EDGES={over:[[23,25],[25,27],[24,26],[26,28]],knee:[[23,25],[25,27],[24,26],[26,28]],heel:[[27,29],[28,30],[27,31],[28,32]],lean:[[11,23],[12,24]],osc:[[23,24]],drop:[[23,24]],valgus:[[23,25],[24,26]],cross:[[13,15],[14,16]],cadence:[]};
 const _up=window.THREE?new THREE.Vector3(0,1,0):null;
+// ---- corrected ghost: your own pose on this frame, with only the flagged faults fixed, bone lengths kept ----
+const GAP_PTS=[[27,'foot','L'],[28,'foot','R'],[25,'knee','L'],[26,'knee','R'],[15,'hand','L'],[16,'hand','R'],[0,'head','']];
+const LEGS=[{h:23,k:25,a:27,f:[29,31],s:'L'},{h:24,k:26,a:28,f:[30,32],s:'R'}];
+function rotZ(v,c,a){const x=v.x-c.x,y=v.y-c.y,co=Math.cos(a),si=Math.sin(a);v.x=c.x+x*co-y*si;v.y=c.y+x*si+y*co}
+function ghostPose(P,g,iss){const G=P.map(v=>v.clone()),dir=g?.dir||1,side=g?.view==='side',D=Math.PI/180,fwd=v=>v.x*dir;
+  const gy=Math.min(...[27,28,29,30,31,32].map(i=>P[i].y)),mid=(a,b)=>G[a].clone().add(G[b]).multiplyScalar(.5);
+  const L1=LEGS.map(l=>P[l.h].distanceTo(P[l.k])),L2=LEGS.map(l=>P[l.k].distanceTo(P[l.a]));
+  const near=l=>Math.max(0,Math.min(1,1-(Math.min(...[l.a,...l.f].map(i=>P[i].y))-gy)/.12)); // 1 when this foot is on the ground
+  // lean: tilt the upper body about the hips to about 6 degrees forward, keeping your own sway around it
+  if(side&&iss.has('lean')&&isFinite(g.lean)){const d=Math.max(-12,Math.min(12,6-g.lean))*D,c=mid(23,24);for(let i=0;i<23;i++)rotZ(G[i],c,-dir*d)}
+  // hip drop (front view): the hip of the swinging leg is lifted level with the other, the leg moving with it
+  if(!side&&iss.has('drop')){const[a,b]=[23,24],lo=G[a].y<G[b].y?0:1,l=LEGS[lo],dy=G[LEGS[1-lo].h].y-G[l.h].y;if(dy>0)[l.h,l.k,l.a,...l.f].forEach(i=>G[i].y+=dy)}
+  let drop=0,rise=0;const plan=LEGS.map((l,j)=>{const w=near(l),H=G[l.h],A=G[l.a].clone();
+    // overstride: the landing foot comes back to about a tenth of a leg ahead of the hip
+    if(side&&(iss.has('over')||iss.has('knee'))){const leg=L1[j]+L2[j],ex=fwd(A.clone().sub(H))-.1*leg;if(ex>0&&iss.has('over'))A.x-=dir*ex*w}
+    // knee: at least about 20 degrees of bend while the foot is on the ground; the body sinks a little into the landing instead
+    const kf=side&&(iss.has('knee')||iss.has('over'));let dl=L1[j]+L2[j];if(kf){const dk=Math.sqrt(L1[j]**2+L2[j]**2-2*L1[j]*L2[j]*Math.cos(158*D));dl=dl+(dk-dl)*w}
+    const hx=Math.hypot(A.x-H.x,A.z-H.z),dy=H.y-A.y;if(kf&&w>0&&dy>0&&Math.hypot(hx,dy)>dl&&dl>hx)drop=Math.max(drop,dy-Math.sqrt(dl*dl-hx*hx));
+    // a foot pulled back under the hip would fold the knee; the body rides up a little to keep about 150 degrees there
+    if(w>.5&&dy>0&&A.distanceTo(G[l.a])>.005){const dm=Math.sqrt(L1[j]**2+L2[j]**2-2*L1[j]*L2[j]*Math.cos(150*D));if(dm>hx&&Math.hypot(hx,dy)<dm)rise=Math.max(rise,Math.min(.08,Math.sqrt(dm*dm-hx*hx)-dy)*w)}return{A,w,hy:H.y}});
+  {const sh=drop>0?-drop:rise;if(sh)for(let i=0;i<25;i++)G[i].y+=sh;plan.forEach(p=>p.A.y+=sh*(1-p.w))} // a foot in the air rides with the body
+  LEGS.forEach((l,j)=>{const H=G[l.h],A=plan[j].A;
+    if(!(A.distanceTo(G[l.a])<1e-4&&Math.abs(H.y-plan[j].hy)<1e-4&&!(!side&&iss.has('valgus')))){ // else the leg is untouched: kept exactly as you moved it
+    let v=A.clone().sub(H),d=v.length();const lim=L1[j]+L2[j]-.002;if(d>lim){v.multiplyScalar(lim/d);A.copy(H).add(v);d=lim}
+    const u=v.clone().normalize(),k0=P[l.k].clone().sub(P[l.h]);let pole=k0.sub(u.clone().multiplyScalar(k0.dot(u)));if(pole.lengthSq()<1e-6)pole=new THREE.Vector3(dir,0,0);pole.normalize();
+    // knee collapse (front view): keep the knee over the line from hip to foot
+    if(!side&&iss.has('valgus'))pole.z*=.25,pole.normalize();
+    const a=(L1[j]**2-L2[j]**2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1[j]**2-a*a));G[l.k].copy(H).add(u.clone().multiplyScalar(a)).add(pole.multiplyScalar(h));
+    const sh=A.clone().sub(G[l.a]);G[l.a].copy(A);l.f.forEach(i=>G[i].add(sh))}
+    // foot strike: a landing heel-first foot is laid flatter (about 3 degrees toe-up), as on a midfoot landing
+    if(side&&iss.has('heel')){const w=near(l),hl=G[l.f[0]],toe=G[l.f[1]],p=Math.atan2(toe.y-hl.y,fwd(toe.clone().sub(hl)));if(p>3*D&&fwd(A.clone().sub(H))>0)l.f.forEach(i=>rotZ(G[i],A,-dir*(p-3*D)*w))}});
+  // arm crossover: hands stop at your middle, on their own side
+  if(iss.has('cross')){const c=mid(23,24);[[15,[17,19,21],11],[16,[18,20,22],12]].forEach(([wr,hs,shd])=>{const sg=Math.sign(G[shd].z-c.z)||1,lim=c.z+sg*.05;if((G[wr].z-lim)*sg<0){const dz=lim-G[wr].z;[wr,...hs].forEach(i=>G[i].z+=dz);G[wr-2].z+=dz/2}})}
+  return G}
 function drawUser3D(w){if(!U3||!w)return;const{st,bones,joints,head,torso}=U3;const V=i=>new THREE.Vector3(w[i].x,-w[i].y,-w[i].z);
   let minY=Math.min(...[27,28,29,30,31,32].map(i=>-w[i].y));const off=new THREE.Vector3(0,-minY+.02,0);const P=i=>V(i).add(off);
+  {const on=$('#ghostOn').checked,fix=new Set([...issues].filter(k=>k!=='cadence'&&k!=='osc')),Gp=on?ghostPose(w.map((_,i)=>P(i)),gait,fix):null,vis=!!Gp&&fix.size>0;
+    U3.gBones.forEach(m=>m.visible=vis);U3.gJoints.forEach(({m})=>m.visible=vis);U3.gHead.visible=vis;U3.gaps.visible=vis;let worst=null;
+    if(vis){EDGES.forEach(([a,b],n)=>{const A=Gp[a],B=Gp[b],m=U3.gBones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());const r=(a>=23&&b>=23?BONE_R.leg:BONE_R.def)*1.15;m.scale.set(r,len,r)});
+      U3.gJoints.forEach(({i,m})=>m.position.copy(Gp[i]));U3.gHead.position.copy(Gp[7].clone().add(Gp[8]).multiplyScalar(.5));
+      const pa=U3.gaps.geometry.attributes.position;GAP_PTS.forEach(([i,nm,sd],n)=>{const a=P(i),b=Gp[i],d=a.distanceTo(b),z=d<.02;pa.setXYZ(2*n,a.x,a.y,a.z);pa.setXYZ(2*n+1,z?a.x:b.x,z?a.y:b.y,z?a.z:b.z);
+        if(d>=.03&&(!worst||d>worst.d)){const dx=(a.x-b.x)*(gait?.dir||1),dy=a.y-b.y,dz=a.z-b.z,ax=Math.abs(dx)>=Math.max(Math.abs(dy),Math.abs(dz))?(dx>0?'ahead of':'behind'):Math.abs(dy)>=Math.abs(dz)?(dy>0?'higher than':'lower than'):'wider than';worst={d,txt:`${sd?{L:'Left',R:'Right'}[sd]+' ':''}${nm}: ${Math.round(d*100)} cm ${ax} the ghost`}}});pa.needsUpdate=true}
+    const fixes=[...fix].map(k=>NAMES[k].toLowerCase()).join(', '),left=[...issues].filter(k=>k==='cadence'||k==='osc').map(k=>NAMES[k].toLowerCase());
+    $('#ghostNote').textContent=!on?'':!fix.size?(issues.size?`The ghost moves like you here: ${left.join(' and ')} is about rhythm and bounce, which a single pose cannot show.`:'Nothing was flagged, so the ghost would move exactly like you.'):`Blue ghost = you with ${fixes} fixed.${left.length?' Not shown: '+left.join(' and ')+'.':''} ${worst?'Now: '+worst.txt+'.':'This frame: you match the ghost.'}`}
   const hotSet=new Set();issues.forEach(k=>(FAULT_EDGES[k]||[]).forEach(e=>hotSet.add(e.join('-'))));const k=.5+.5*Math.sin(performance.now()/160);
   EDGES.forEach(([a,b],n)=>{const A=P(a),B=P(b),m=bones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());
     const r=[11,12,23,24].includes(a)&&[11,12,23,24].includes(b)?BONE_R.torso*.6:a>=23&&b>=23?BONE_R.leg:BONE_R.def;m.scale.set(r,len,r);

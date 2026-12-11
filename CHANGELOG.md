@@ -3,6 +3,22 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.11.0 — 2026-12-11
+
+### Added
+- Corrected ghost in "Your run in 3D": a see-through blue copy of your own movement, frame by frame, with only the
+  faults your form check flagged fixed, so the difference shows exactly what to change. Bone lengths stay yours.
+  - Overstride: the landing foot comes back to about a tenth of a leg ahead of the hip; the body rides up a little so
+    the knee keeps about 150° rather than folding.
+  - Knee at landing: at least about 20° of bend while the foot is on the ground.
+  - Foot strike: a heel-first landing is laid flatter, as on a midfoot landing.
+  - Body lean: the upper body tilts to about 6° forward, keeping your own sway.
+  - Hip drop, knee collapse and arm crossover (front or back view): hips level, knee over the hip-to-foot line,
+    hands stop at your middle.
+  - Cadence and bounce are rhythm, not pose, so the ghost does not show them; the note under the view says so.
+- Lines join your foot, knee, hand and head to the ghost's, and the note names the biggest gap on the frame shown
+  ("Right foot: 14 cm ahead of the ghost"). A checkbox turns the ghost off.
+
 ## 1.10.1 — 2026-12-10
 
 ### Added
