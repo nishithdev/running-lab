@@ -244,7 +244,8 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
         <div class="livestats" id="rpStats"></div>
       </div>
     </div>
-    <div class="rpctl"><button type="button" id="rpPlay">Play</button><input type="range" id="rpSeek" min="0" max="1" step="0.1" value="0" aria-label="Position"><span class="small muted num" id="rpTime">0:00</span><select id="rpRate" aria-label="Speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button type="button" class="ghost" id="rpExact" hidden title="The Mac finds the pose again on every frame of this video, so the skeleton matches the video exactly, slow motion included">Exact skeleton</button></div>
+    <div class="rpctl"><button type="button" id="rpPlay">Play</button><input type="range" id="rpSeek" min="0" max="1" step="0.1" value="0" aria-label="Position"><span class="small muted num" id="rpTime">0:00</span><select id="rpRate" aria-label="Speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button type="button" class="ghost" id="rpExact" hidden title="The Mac finds the pose again on every frame of this video, so the skeleton matches the video exactly, slow motion included">Exact skeleton</button><label class="small" style="display:flex;gap:6px;align-items:center;margin:0;width:auto;flex:none"><input type="checkbox" id="rpGhostOn" checked style="width:auto;margin:0"> Ghost</label></div>
+    <p class="small muted" id="rpGhostNote" style="margin:4px 0 0"></p>
     <p class="small muted" id="rpNote"></p>
   </div>
   <div id="lHistBox" hidden><h3>Past live sessions</h3><div id="lHist" class="small" style="overflow-x:auto"></div></div>
@@ -329,7 +330,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.11.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.12.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -450,7 +451,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.11.0';
+const APP_VERSION='1.12.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1285,6 +1286,8 @@ const LEGS=[{h:23,k:25,a:27,f:[29,31],s:'L'},{h:24,k:26,a:28,f:[30,32],s:'R'}];
 function rotZ(v,c,a){const x=v.x-c.x,y=v.y-c.y,co=Math.cos(a),si=Math.sin(a);v.x=c.x+x*co-y*si;v.y=c.y+x*si+y*co}
 function ghostPose(P,g,iss){const G=P.map(v=>v.clone()),dir=g?.dir||1,side=g?.view==='side',D=Math.PI/180,fwd=v=>v.x*dir;
   const gy=Math.min(...[27,28,29,30,31,32].map(i=>P[i].y)),mid=(a,b)=>G[a].clone().add(G[b]).multiplyScalar(.5);
+  // sideways axis: along the hips, level with the ground (depth in a side view, across the picture in a front or back view)
+  const lat=(()=>{const v=P[23].clone().sub(P[24]);v.y=0;return v.lengthSq()>1e-6?v.normalize():side?new THREE.Vector3(0,0,1):new THREE.Vector3(1,0,0)})();
   const L1=LEGS.map(l=>P[l.h].distanceTo(P[l.k])),L2=LEGS.map(l=>P[l.k].distanceTo(P[l.a]));
   const near=l=>Math.max(0,Math.min(1,1-(Math.min(...[l.a,...l.f].map(i=>P[i].y))-gy)/.12)); // 1 when this foot is on the ground
   // lean: tilt the upper body about the hips to about 6 degrees forward, keeping your own sway around it
@@ -1301,17 +1304,18 @@ function ghostPose(P,g,iss){const G=P.map(v=>v.clone()),dir=g?.dir||1,side=g?.vi
     if(w>.5&&dy>0&&A.distanceTo(G[l.a])>.005){const dm=Math.sqrt(L1[j]**2+L2[j]**2-2*L1[j]*L2[j]*Math.cos(150*D));if(dm>hx&&Math.hypot(hx,dy)<dm)rise=Math.max(rise,Math.min(.08,Math.sqrt(dm*dm-hx*hx)-dy)*w)}return{A,w,hy:H.y}});
   {const sh=drop>0?-drop:rise;if(sh)for(let i=0;i<25;i++)G[i].y+=sh;plan.forEach(p=>p.A.y+=sh*(1-p.w))} // a foot in the air rides with the body
   LEGS.forEach((l,j)=>{const H=G[l.h],A=plan[j].A;
-    if(!(A.distanceTo(G[l.a])<1e-4&&Math.abs(H.y-plan[j].hy)<1e-4&&!(!side&&iss.has('valgus')))){ // else the leg is untouched: kept exactly as you moved it
+    if(!(A.distanceTo(G[l.a])<1e-4&&Math.abs(H.y-plan[j].hy)<1e-4)){ // else the leg is untouched: kept exactly as you moved it
     let v=A.clone().sub(H),d=v.length();const lim=L1[j]+L2[j]-.002;if(d>lim){v.multiplyScalar(lim/d);A.copy(H).add(v);d=lim}
     const u=v.clone().normalize(),k0=P[l.k].clone().sub(P[l.h]);let pole=k0.sub(u.clone().multiplyScalar(k0.dot(u)));if(pole.lengthSq()<1e-6)pole=new THREE.Vector3(dir,0,0);pole.normalize();
-    // knee collapse (front view): keep the knee over the line from hip to foot
-    if(!side&&iss.has('valgus'))pole.z*=.25,pole.normalize();
     const a=(L1[j]**2-L2[j]**2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1[j]**2-a*a));G[l.k].copy(H).add(u.clone().multiplyScalar(a)).add(pole.multiplyScalar(h));
     const sh=A.clone().sub(G[l.a]);G[l.a].copy(A);l.f.forEach(i=>G[i].add(sh))}
+    // knee collapse (front or back view): a knee that falls inside the line from hip to foot is moved back out onto it
+    if(!side&&iss.has('valgus')){const H=G[l.h],A=G[l.a],K=G[l.k],u=A.clone().sub(H),n=u.lengthSq();if(n>1e-6){const c=mid(23,24),sg=Math.sign(H.clone().sub(c).dot(lat))||1,
+      Lp=H.clone().add(u.multiplyScalar(K.clone().sub(H).dot(A.clone().sub(H))/n)),dev=K.clone().sub(Lp).dot(lat)*sg;if(dev<0)K.add(lat.clone().multiplyScalar(-dev*sg))}}
     // foot strike: a landing heel-first foot is laid flatter (about 3 degrees toe-up), as on a midfoot landing
     if(side&&iss.has('heel')){const w=near(l),hl=G[l.f[0]],toe=G[l.f[1]],p=Math.atan2(toe.y-hl.y,fwd(toe.clone().sub(hl)));if(p>3*D&&fwd(A.clone().sub(H))>0)l.f.forEach(i=>rotZ(G[i],A,-dir*(p-3*D)*w))}});
   // arm crossover: hands stop at your middle, on their own side
-  if(iss.has('cross')){const c=mid(23,24);[[15,[17,19,21],11],[16,[18,20,22],12]].forEach(([wr,hs,shd])=>{const sg=Math.sign(G[shd].z-c.z)||1,lim=c.z+sg*.05;if((G[wr].z-lim)*sg<0){const dz=lim-G[wr].z;[wr,...hs].forEach(i=>G[i].z+=dz);G[wr-2].z+=dz/2}})}
+  if(iss.has('cross')){const c=mid(23,24);[[15,[17,19,21],11],[16,[18,20,22],12]].forEach(([wr,hs,shd])=>{const sg=Math.sign(G[shd].clone().sub(c).dot(lat))||1,o=G[wr].clone().sub(c).dot(lat)*sg;if(o<.05){const d=lat.clone().multiplyScalar((.05-o)*sg);[wr,...hs].forEach(i=>G[i].add(d));G[wr-2].add(d.clone().multiplyScalar(.5))}})}
   return G}
 function drawUser3D(w){if(!U3||!w)return;const{st,bones,joints,head,torso}=U3;const V=i=>new THREE.Vector3(w[i].x,-w[i].y,-w[i].z);
   let minY=Math.min(...[27,28,29,30,31,32].map(i=>-w[i].y));const off=new THREE.Vector3(0,-minY+.02,0);const P=i=>V(i).add(off);
@@ -1320,7 +1324,9 @@ function drawUser3D(w){if(!U3||!w)return;const{st,bones,joints,head,torso}=U3;co
     if(vis){EDGES.forEach(([a,b],n)=>{const A=Gp[a],B=Gp[b],m=U3.gBones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());const r=(a>=23&&b>=23?BONE_R.leg:BONE_R.def)*1.15;m.scale.set(r,len,r)});
       U3.gJoints.forEach(({i,m})=>m.position.copy(Gp[i]));U3.gHead.position.copy(Gp[7].clone().add(Gp[8]).multiplyScalar(.5));
       const pa=U3.gaps.geometry.attributes.position;GAP_PTS.forEach(([i,nm,sd],n)=>{const a=P(i),b=Gp[i],d=a.distanceTo(b),z=d<.02;pa.setXYZ(2*n,a.x,a.y,a.z);pa.setXYZ(2*n+1,z?a.x:b.x,z?a.y:b.y,z?a.z:b.z);
-        if(d>=.03&&(!worst||d>worst.d)){const dx=(a.x-b.x)*(gait?.dir||1),dy=a.y-b.y,dz=a.z-b.z,ax=Math.abs(dx)>=Math.max(Math.abs(dy),Math.abs(dz))?(dx>0?'ahead of':'behind'):Math.abs(dy)>=Math.abs(dz)?(dy>0?'higher than':'lower than'):'wider than';worst={d,txt:`${sd?{L:'Left',R:'Right'}[sd]+' ':''}${nm}: ${Math.round(d*100)} cm ${ax} the ghost`}}});pa.needsUpdate=true}
+        if(d>=.03&&(!worst||d>worst.d)){const sv=gait?.view==='side',fw=sv?(a.x-b.x)*(gait?.dir||1):(a.z-b.z)*(gait?.view==='back'?-1:1),dy=a.y-b.y,
+          own=sv?0:Math.sign((sd?P(sd==='L'?23:24).x:a.x)-(P(23).x+P(24).x)/2)||1,sw=sv?a.z-b.z:(a.x-b.x)*own,
+          ax=Math.abs(fw)>=Math.max(Math.abs(dy),Math.abs(sw))?(fw>0?'ahead of':'behind'):Math.abs(dy)>=Math.abs(sw)?(dy>0?'higher than':'lower than'):sv?'to the side of':sw>0?'wider than':'further in than';worst={d,txt:`${sd?{L:'Left',R:'Right'}[sd]+' ':''}${nm}: ${Math.round(d*100)} cm ${ax} the ghost`}}});pa.needsUpdate=true}
     const fixes=[...fix].map(k=>NAMES[k].toLowerCase()).join(', '),left=[...issues].filter(k=>k==='cadence'||k==='osc').map(k=>NAMES[k].toLowerCase());
     $('#ghostNote').textContent=!on?'':!fix.size?(issues.size?`The ghost moves like you here: ${left.join(' and ')} is about rhythm and bounce, which a single pose cannot show.`:'Nothing was flagged, so the ghost would move exactly like you.'):`Blue ghost = you with ${fixes} fixed.${left.length?' Not shown: '+left.join(' and ')+'.':''} ${worst?'Now: '+worst.txt+'.':'This frame: you match the ghost.'}`}
   const hotSet=new Set();issues.forEach(k=>(FAULT_EDGES[k]||[]).forEach(e=>hotSet.add(e.join('-'))));const k=.5+.5*Math.sin(performance.now()/160);
@@ -1419,7 +1425,7 @@ async function replayOpen(id){const s=liveLoad().find(x=>x.id===id.split('__')[0
   const box=$('#lReplay');box.hidden=false;$('#rpTitle').textContent='Replay · '+new Date(s.when).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(rv?' · '+(VIEWNAME[rv.view]||rv.name||''):'');$('#rpNote').textContent='Loading…';
   let r;try{r=await fetch('api/live/replay/'+encodeURIComponent(id),{cache:'no-store'});if(!r.ok)throw 0}catch{$('#rpNote').textContent='No replay was saved for this session.';return}
   const D=await r.json(),vid=$('#rpVid'),hasV=r.headers.get('X-Has-Video')==='1';
-  Object.assign(RP,{id,D,s,hasV,t:0,playing:false,dur:Math.max(s.durS||0,D.secs.at(-1)?.t||0,D.track.at(-1)?.[0]||0),last:0});
+  Object.assign(RP,{id,D,s,hasV,view:rv?.view||s.view,t:0,playing:false,dur:Math.max(s.durS||0,D.secs.at(-1)?.t||0,D.track.at(-1)?.[0]||0),last:0});
   const cam=$('#rpCam');cam.style.aspectRatio=D.W&&D.H?D.W+'/'+D.H:'16/9';cam.classList.toggle('nomirror',!D.mirror);cam.classList.toggle('remote',!hasV);
   $('#rpSeek').max=RP.dur.toFixed(1);$('#rpSeek').value=0;
   if(hasV){vid.hidden=false;vid.src='api/live/replay/'+encodeURIComponent(id)+'/video';vid.onended=()=>replayPause()}else{vid.hidden=true;vid.removeAttribute('src')}
@@ -1441,6 +1447,28 @@ function replayPlay(){if(!RP.id)return;RP.playing=true;$('#rpPlay').textContent=
   RP.last=performance.now();cancelAnimationFrame(RP.raf);const step=now=>{if(!RP.playing)return;if(!RP.hasV){RP.t+=(now-RP.last)/1000*+$('#rpRate').value;if(RP.t>=RP.dur){RP.t=RP.dur;replayPause()}}RP.last=now;replayRender(rpClock());RP.raf=requestAnimationFrame(step)};RP.raf=requestAnimationFrame(step)}
 function replayPause(){RP.playing=false;cancelAnimationFrame(RP.raf);$('#rpPlay').textContent='Play';if(RP.hasV)$('#rpVid').pause()}
 function replaySeek(t){if(!RP.id)return;t=Math.max(0,Math.min(RP.dur,t));if(RP.hasV)$('#rpVid').currentTime=Math.max(0,t-(RP.D.recT0||0));else RP.t=t;replayRender(t)}
+// corrected ghost on the replay: the same fixes as "Your run in 3D", worked out on the flat video points scaled to metres
+// with your height; it fixes what was flagged during the session for this camera's view
+const RPG={side:['over','knee','heel','lean'],front:['drop','valgus','cross']};
+function replayGhost(lm,lo,s,W,H){const note=$('#rpGhostNote'),D=RP.D,on=$('#rpGhostOn').checked;if(!on||!window.THREE){note.textContent='';return}
+  const view=s?.view||RP.view,side=view==='side',cues=RP.s.cues||{},fix=new Set(RPG[side?'side':'front'].filter(k=>(cues[k]||0)>=5));
+  if(!fix.size){note.textContent=Object.keys(cues).length?`Ghost: nothing it can fix was flagged for this ${side?'side':'front or back'} view, so it would move exactly like you.`:'Ghost: no form cue came up in this session, so it would move exactly like you.';return}
+  const fixes=[...fix].map(k=>NAMES[k].toLowerCase()).join(', ');if(!lm){note.textContent=`Blue ghost = you with ${fixes} fixed.`;return}
+  const T=D.track,px=(f,i)=>[f[1+2*i]*W,f[2+2*i]*H];
+  if(!D._leg)D._leg=T.map(f=>{const d=(a,b)=>{const p=px(f,a),q=px(f,b);return Math.hypot(p[0]-q[0],p[1]-q[1])};return Math.max(d(23,27),d(24,28))});
+  // scale and running direction from the poses around this moment: the longest legs (straightest, least foreshortened) and the way the toes point
+  const a=Math.max(0,lo-20),b=Math.min(T.length,lo+21),L=D._leg.slice(a,b).sort((x,y)=>x-y),legPx=L[Math.floor(L.length*.8)]||D._leg[lo];if(!(legPx>0))return;
+  const sc=.48*(D.heightCm||heightCm()||175)/100/legPx;let tw=0;for(let i=a;i<b;i++){const f=T[i];tw+=px(f,31)[0]-px(f,29)[0]+px(f,32)[0]-px(f,30)[0]}
+  const P=lm.map(p=>new THREE.Vector3(p.x*W*sc,-p.y*H*sc,0)),dir=Math.sign(tw)||1,Gp=ghostPose(P,{dir,view:side?'side':'front',lean:s?.lean??NaN},fix),Q=v=>[v.x/sc,-v.y/sc];
+  const x=$('#rpCv').getContext('2d'),lw=Math.max(3,W/220);x.save();x.shadowBlur=0;x.lineCap='round';
+  x.strokeStyle='rgba(61,139,255,.8)';x.lineWidth=lw*1.25;EDGES.forEach(([i,j])=>{x.beginPath();x.moveTo(...Q(Gp[i]));x.lineTo(...Q(Gp[j]));x.stroke()});
+  x.fillStyle='rgba(61,139,255,.85)';[13,14,15,16,25,26,27,28].forEach(i=>{x.beginPath();x.arc(...Q(Gp[i]),lw*1.3,0,7);x.fill()});
+  {const c=Q(Gp[0]),r=Math.hypot(...[0,1].map(k=>Q(Gp[7])[k]-Q(Gp[8])[k]))*.75;if(r>2){x.lineWidth=lw;x.beginPath();x.arc(c[0],c[1],r,0,7);x.stroke()}}
+  let worst=null;const cx=(P[23].x+P[24].x)/2;x.setLineDash([lw*1.5,lw*1.5]);x.lineWidth=lw*.6;x.strokeStyle='rgba(61,139,255,.95)';
+  GAP_PTS.forEach(([i,nm,sd])=>{const p=P[i],g=Gp[i],d=p.distanceTo(g);if(d<.02)return;x.beginPath();x.moveTo(...Q(p));x.lineTo(...Q(g));x.stroke();
+    if(d>=.03&&(!worst||d>worst.d)){const dx=p.x-g.x,dy=p.y-g.y,ax=Math.abs(dx)>=Math.abs(dy)?(side?(dx*dir>0?'ahead of':'behind'):(dx*(Math.sign((sd?P[sd==='L'?23:24].x:p.x)-cx)||1)>0?'wider than':'further in than')):(dy>0?'higher than':'lower than');
+      worst={d,txt:`${sd?{L:'Left',R:'Right'}[sd]+' ':''}${nm}: ${Math.round(d*100)} cm ${ax} the ghost`}}});
+  x.restore();note.textContent=`Blue ghost = you with ${fixes} fixed (flagged during this session). ${worst?'Now: '+worst.txt+'.':'This moment: you match the ghost.'}`}
 function replayRender(t){const D=RP.D;if(!D)return;
   // skeleton: nearest recorded pose (within 0.25 s)
   const T=D.track;let lo=0,hi=T.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m][0]<=t+.002)lo=m;else hi=m-1}
@@ -1453,7 +1481,7 @@ function replayRender(t){const D=RP.D;if(!D)return;
   $('#rpTiles').innerHTML=`<div class="${s&&s.osc!=null?oscLvl(s.osc):''}"><b>${s&&s.osc!=null?s.osc.toFixed(1)+' cm':'–'}</b>bounce</div><div class="${side&&s.lean!=null?leanLvl(s.lean):''}"><b>${side&&s.lean!=null?Math.round(s.lean)+'°':'–'}</b>body lean</div><div><b>${(side||s?.belt)&&s.kmh!=null?spdTxt(s.kmh):'–'}</b>${(side||s?.belt)&&s.kmh!=null?(s.belt?'treadmill · ':'')+paceTxt(s.kmh):'speed'}</div><div><b>${s?.gct!=null?s.gct+'<small>ms</small>':'–'}</b>ground contact</div><div><b>${s?.flight!=null?s.flight+'<small>ms</small>':'–'}</b>flight time</div><div class="${s?.balL!=null?(Math.abs(s.balL-50)>5?'hi':Math.abs(s.balL-50)>3?'mid':'ok'):''}"><b>${s?.balL!=null?Math.round(s.balL)+' / '+Math.round(100-s.balL):'–'}</b>left / right contact</div>`;
   {const e=$('#rpCue');if(s?.cue){e.className='livecue cue cue-'+(s.cl||'mid');e.textContent=s.cue}else{e.className='livecue';e.textContent=''}}
   $('#rpStats').innerHTML=`<div><b>${fmt(t)}</b>time</div><div><b>${(s?.steps??0).toLocaleString()}</b>steps</div><div><b>${Math.round(RP.s.avg)}</b>session avg</div><div><b>${RP.s.onPct}%</b>on target</div>`;
-  if(lm||RP.lastDrawn){const W=D.W||640,H=D.H||480;liveDraw(lm,W,H,$('#rpCv'),{view:s?.view,lean:s?.lean,num:n});RP.lastDrawn=!!lm;
+  if(lm||RP.lastDrawn){const W=D.W||640,H=D.H||480;liveDraw(lm,W,H,$('#rpCv'),{view:s?.view,lean:s?.lean,num:n});RP.lastDrawn=!!lm;replayGhost(lm,lo,s,W,H);
     // ring each foot as it lands, and fill it while it is on the ground
     if(lm&&D.contacts)for(const k of D.contacts){if(t<k.s||t>k.o)continue;const[hl,toe]=FOOTPTS[k.f],x=$('#rpCv').getContext('2d'),cx=(lm[hl].x+lm[toe].x)/2*W,cy=(lm[hl].y+lm[toe].y)/2*H,lw=Math.max(2,W/250),fresh=t-k.s<.18;
       x.strokeStyle=k.f==='L'?'#1d6fd6':'#e0457b';x.lineWidth=lw*(fresh?2:1);x.beginPath();x.arc(cx,cy,(fresh?18:11)*lw/2,0,7);x.stroke()}}
@@ -1462,7 +1490,7 @@ function replayRender(t){const D=RP.D;if(!D)return;
   if(document.activeElement!==$('#rpSeek'))$('#rpSeek').value=t.toFixed(1);$('#rpTime').textContent=fmt(t)+' / '+fmt(RP.dur)}
 $('#lHist').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(b)replayOpen(b.dataset.replay)});
 $('#rpClose').addEventListener('click',replayClose);$('#rpExact').addEventListener('click',replayExact);$('#rpPlay').addEventListener('click',()=>RP.playing?replayPause():replayPlay());
-$('#rpSeek').addEventListener('input',e=>replaySeek(+e.target.value));$('#rpRate').addEventListener('change',()=>{if(RP.hasV)$('#rpVid').playbackRate=+$('#rpRate').value});
+$('#rpSeek').addEventListener('input',e=>replaySeek(+e.target.value));$('#rpGhostOn').addEventListener('change',()=>{if(RP.id&&!RP.playing)replayRender(rpClock())});$('#rpRate').addEventListener('change',()=>{if(RP.hasV)$('#rpVid').playbackRate=+$('#rpRate').value});
 $('#rpVid').addEventListener('seeked',()=>{if(!RP.playing)replayRender(rpClock())});
 // ---- framing guide: an outline of where you should appear (head near the top, feet near the bottom, centred)
 // and a check of the live pose against it, so the camera can be lined up before running

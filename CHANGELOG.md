@@ -3,6 +3,21 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.12.0 — 2026-12-11
+
+### Added
+- Corrected ghost on live session replays: the replay video shows a see-through blue figure of your own movement
+  with the faults flagged during that session fixed (side view: overstride, knee at landing, foot strike, body lean;
+  front or back view: hip drop, knee collapse, arm crossover). It uses the same fixes as "Your run in 3D", worked out
+  on the saved skeleton scaled to metres with your height. Dashed lines join you to the ghost, the note under the
+  controls names the biggest gap, and a Ghost checkbox turns it off. Works on existing replays, with or without video.
+
+### Fixed
+- Ghost, front or back view: knee collapse and arm crossover were corrected along the depth axis instead of across
+  the body. The knee now moves back out onto the hip-to-foot line and hands back to their own side.
+- Ghost note, front or back view: a sideways gap is now called "wider than" or "further in than" the ghost, and a
+  forward one "ahead of" or "behind".
+
 ## 1.11.0 — 2026-12-11
 
 ### Added
