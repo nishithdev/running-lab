@@ -3,6 +3,17 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.14.0 — 2026-12-11
+
+### Added
+- "Soft knees: how to bend the knee more" in How to run: an animated side-by-side landing (straight leg far ahead
+  with a jolt, versus a soft knee under the hip bending about 20°, with the knee angle shown live), what to do
+  (shorter quicker steps, land under your hips, quiet feet, lean from the ankles) and how to check it.
+- Four animated soft-knee drills: soft hops, pogo hops, A-skips and single-leg step-downs, each with sets and cues.
+- Soft-knee drills in the 8-week plan: a warm-up before two runs every week that builds from 5 to 10 minutes
+  (weeks 1–2, 3–4, 5–8), with the same animated drills and a link to the side-by-side landing. When your form check
+  or last live session flagged a straight-knee landing or overstride, the plan says so.
+
 ## 1.13.0 — 2026-12-11
 
 ### Added

@@ -101,6 +101,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 .formfig{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
 .stick{width:100%;height:auto;display:block;background:#faf9f8;border-radius:8px}
+.skdrills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:14px}.skdrills figure{margin:0}.skdrills figcaption{font-size:14px;line-height:1.4;margin-top:6px}.skcmp{max-width:760px}
 .phases{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .phases button{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .phases button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -260,6 +261,12 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     <label>Age (for heart-rate zones)<input type="number" id="age" min="12" max="90" value="30" inputmode="numeric"></label>
   </div>
   <div class="weeks" id="weeks"></div>
+  <div class="card" style="margin-top:18px"><h3>Soft-knee drills (in every week)</h3><p class="muted small" id="skWhy" style="margin:.3em 0 0"></p>
+    <table class="ftab"><thead><tr><th>Weeks</th><th>Before 2 runs a week</th><th>Time</th></tr></thead><tbody>
+      <tr><td>1–2</td><td>Soft hops 3 × 20 s, pogo hops 2 × 15</td><td>5 min</td></tr>
+      <tr><td>3–4</td><td>Add A-skips 2 × 20 m</td><td>7 min</td></tr>
+      <tr><td>5–8</td><td>Add single-leg step-downs 2 × 8 each leg; A-skips 3 × 20 m</td><td>10 min</td></tr></tbody></table>
+    <div class="skdrills" id="skPlan"></div><p class="small" style="margin:10px 0 0"><a href="#how" onclick="setTimeout(()=>document.getElementById('softKnee')?.scrollIntoView({block:'start'}),150)">How to bend the knee more, with a side-by-side landing →</a></p></div>
   <div class="card" style="margin-top:18px"><h3>Form drills to add (from your video)</h3><ul id="drills"></ul></div>
 </div></section>
 
@@ -280,6 +287,19 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
       </div>
       <ul class="cues" id="cues"></ul>
     </div>
+  </div>
+  <div class="card" style="margin-bottom:20px;scroll-margin-top:60px" id="softKnee">
+    <h3>Soft knees: how to bend the knee more</h3>
+    <p class="muted small" style="margin:.3em 0 0">You don't bend the knee on purpose. Land the foot under your hips with shorter, quicker steps and the knee gives about 20° by itself as you land, like a spring. It is a small bend, about as much as landing a gentle hop: don't squat or run crouched.</p>
+    <svg class="stick sk skcmp" data-sk="cmp" viewBox="0 0 600 380" style="margin-top:12px" role="img" aria-label="Animated landing: on the left a straight leg landing far ahead with a jolt, on the right a soft knee landing under the hip and bending about 20 degrees"></svg>
+    <ul class="small" style="margin:12px 0 0;padding-left:1.2em;line-height:1.55">
+      <li><b>Shorter, quicker steps.</b> Raise your cadence about 5% (160 → 168 steps a minute); a foot that lands under you cannot land on a straight leg.</li>
+      <li><b>"Land under your hips"</b> and <b>"quiet feet"</b>: loud slapping usually means a straight-leg landing.</li>
+      <li><b>Lean a little forward from the ankles</b>, not the waist, so the foot lands below you.</li>
+      <li><b>Check it:</b> the "straight-knee landing" cue in Live cadence should go away, and in a replay the blue ghost shows your own landing with the soft knee.</li>
+    </ul>
+    <h3 style="margin-top:18px;font-size:19px">Drills that teach it</h3>
+    <div class="skdrills" id="skHow"></div>
   </div>
   <div class="card" style="margin-bottom:20px">
     <h3>Watch it: form clips</h3>
@@ -330,7 +350,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.13.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.14.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -451,7 +471,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.13.0';
+const APP_VERSION='1.14.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1033,12 +1053,68 @@ function renderPlan(){
       if(days>3)L.push(['Sat',`Easy outdoor run ${mi(easy).toFixed(1)} mi + 4× 20 s strides`,'run']);
       if(days>4)L.push(['Mon','Recovery walk 30–40 min','walk']);}
     L.sort((a,b)=>'MonTueWedThuFriSatSun'.indexOf(a[0])-'MonTueWedThuFriSatSun'.indexOf(b[0]));
-    return `<div class="card wk"><h3><span>Week ${i+1}</span><span class="muted">${goal==='start'?(i===3||i===7?'easier':''):mi(km).toFixed(0)+' mi'}</span></h3><ul>${L.map(l=>`<li><b>${l[0]}</b> <span class="tag" style="background:${TYPES[l[2]].c}">${TYPES[l[2]].n}</span> ${l[1]}</li>`).join('')}<li class="muted"><b>+</b> ${issues.length?'10 min form drills before 2 runs':'Strength 20 min, 2×'}</li></ul></div>`});
+    return `<div class="card wk"><h3><span>Week ${i+1}</span><span class="muted">${goal==='start'?(i===3||i===7?'easier':''):mi(km).toFixed(0)+' mi'}</span></h3><ul>${L.map(l=>`<li><b>${l[0]}</b> <span class="tag" style="background:${TYPES[l[2]].c}">${TYPES[l[2]].n}</span> ${l[1]}</li>`).join('')}<li class="muted"><b>+</b> ${issues.length?'10 min form drills before 2 runs':'Strength 20 min, 2×'}</li><li class="muted"><b>+</b> Soft-knee drills before ${skDays(goal,days)}: ${SK_WEEK[i<2?0:i<4?1:2]}</li></ul></div>`});
+  {const live=liveLoad().at(-1)?.cues||{},fl=issues.some(f=>f.k==='knee'||f.k==='over')||(live.knee||0)>=5||(live.over||0)>=5;
+   $('#skWhy').textContent=fl?'Your form check flagged a straight-knee landing or overstride, so start every week with these: they teach the foot to land under you on a soft knee.':'A 5–10 minute warm-up before two runs a week, so landing on a soft knee becomes automatic.'}
   $('#weeks').innerHTML=wks.join('');
   const base_d=[['Strength, twice a week','Squats, single-leg deadlifts, calf raises 3×15, side planks.']];
   const dr=issues.map(f=>[NAMES[f.k],f.fix]);
   $('#drills').innerHTML=(dr.length?dr:[['No video yet','Upload a clip in Form video and this list fills with drills for what it finds.']]).concat(base_d).map(d=>`<li style="padding:6px 0"><b>${d[0]}:</b> ${d[1]}</li>`).join('')}
 ['#goal','#days','#age'].forEach(s=>$(s).addEventListener('input',renderPlan));
+
+// ---------- soft-knee drills: animated figures (side view, facing right) ----------
+const SK_WEEK=['soft hops 3 × 20 s, pogo hops 2 × 15 (5 min)','soft hops, pogo hops, A-skips 2 × 20 m (7 min)','soft hops, pogo hops, A-skips 3 × 20 m, step-downs 2 × 8 each leg (10 min)'];
+const skDays=(goal,days)=>goal==='start'?'Mon and Sat':days>3?'Thu and Sat':'Tue and Thu';
+const SK_DRILLS=[['hops','Soft hops','3 × 20 s. Small, quiet hops on the spot; let the knees give a little on every landing.'],
+  ['pogo','Pogo hops','2 × 15. Quick and springy; the ankles do most of the work, knees soft, never locked.'],
+  ['askip','A-skips','2 × 20 m. Drive one knee up, step the other foot down under your hip and land soft.'],
+  ['step','Single-leg step-downs','2 × 8 each leg, slow. From a low step, lower the other heel to the floor by bending the standing knee, knee over toes. Builds the strength to land on a bent knee.']];
+['#skHow','#skPlan'].forEach(q=>{$(q).innerHTML=SK_DRILLS.map(([k,n,t])=>`<figure><svg class="stick sk" data-sk="${k}" viewBox="0 0 240 255" role="img" aria-label="${n}, animated"></svg><figcaption><b>${n}</b> · ${t}</figcaption></figure>`).join('')});
+const SKC={ink:'#151314',far:'#b9b2ae',red:'#c63d2f',blue:'#1d6fd6',mut:'#6b6563',D:Math.PI/180};
+const skL=(p,q,c,w)=>`<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const skT=(x,y,t,c=SKC.mut,sz=16,a='middle',wt=400)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${sz}" fill="${c}" text-anchor="${a}" font-weight="${wt}">${t}</text>`;
+const skLen=(l1,l2,k)=>Math.sqrt(l1*l1+l2*l2-2*l1*l2*Math.cos(k*SKC.D));
+const skAng=(H,K,A)=>{const a=Math.atan2(H.y-K.y,H.x-K.x)-Math.atan2(A.y-K.y,A.x-K.x);let d=Math.abs(a)/SKC.D;return d>180?360-d:d};
+// two-bone leg from hip to ankle, knee bending forward
+function skIK(H,A,l1,l2){let dx=A.x-H.x,dy=A.y-H.y,d=Math.hypot(dx,dy);const m=l1+l2-.3;if(d>m){A={x:H.x+dx/d*m,y:H.y+dy/d*m};dx=A.x-H.x;dy=A.y-H.y;d=m}
+  const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a)),ux=dx/d,uy=dy/d;let nx=-uy,ny=ux;if(nx<0){nx=-nx;ny=-ny}return{k:{x:H.x+ux*a+nx*h,y:H.y+uy*a+ny*h},a:A}}
+function skBody(H,lean,T,hd,arm,col=SKC.ink){const D=SKC.D,S={x:H.x+T*Math.sin(lean*D),y:H.y-T*Math.cos(lean*D)},hc={x:S.x+(hd+7)*Math.sin(lean*D),y:S.y-(hd+7)*Math.cos(lean*D)};
+  const E=a=>({x:S.x+T*.42*Math.sin(a*D),y:S.y+T*.42*Math.cos(a*D)}),Hn=(e,a)=>({x:e.x+T*.38*Math.sin((a+95)*D),y:e.y+T*.38*Math.cos((a+95)*D)});
+  const e2=E(-arm),e1=E(arm);return skL(S,e2,SKC.far,T*.075)+skL(e2,Hn(e2,-arm),SKC.far,T*.07)+skL(H,S,col,T*.12)+`<circle cx="${hc.x.toFixed(1)}" cy="${hc.y.toFixed(1)}" r="${hd}" fill="${col}"/>`+skL(S,e1,col,T*.08)+skL(e1,Hn(e1,arm),col,T*.075)}
+const skFoot=(A,ft,pitch,c,w)=>skL(A,{x:A.x+ft*Math.cos(pitch*SKC.D),y:A.y-ft*Math.sin(pitch*SKC.D)},c,w);
+const skLeg=(H,A,l1,l2,c,w,ft,pitch)=>{const g=skIK(H,A,l1,l2);return{s:skL(H,g.k,c,w)+skL(g.k,g.a,c,w)+skFoot(g.a,ft,pitch,c,w*.75),k:g.k,a:g.a}};
+const skEase=q=>q<.5?2*q*q:1-2*(1-q)*(1-q);
+function skCmp(p){const g=318,L1=88,L2=88,ay=g-11;let o=`<line x1="10" y1="${g}" x2="590" y2="${g}" stroke="#cfc8c3" stroke-width="2"/><line x1="300" y1="10" x2="300" y2="${g-10}" stroke="#ebe6e2" stroke-width="2"/>`;
+  [[150,false],[440,true]].forEach(([hx,soft])=>{const dx=soft?14:72,kT=soft?162:176,hT=ay-Math.sqrt(Math.max(0,skLen(L1,L2,kT)**2-dx*dx));let A,hy,pitch,st=-1;
+    if(p<.35){const q=skEase(p/.35);A={x:hx+dx+30*(1-q),y:ay-45*(1-q)};hy=hT;pitch=soft?6:20}
+    else{st=Math.min(1,(p-.35)/.45);const ax=hx+dx-(dx+22)*st,k=soft?kT-24*Math.sin(Math.PI*st):kT-5*Math.sin(Math.PI*st),d=skLen(L1,L2,k),ddx=ax-hx;A={x:ax,y:ay};hy=ay-Math.sqrt(Math.max(0,d*d-ddx*ddx));pitch=soft?Math.max(0,6-st*40):Math.max(0,20-st*70)}
+    const H={x:hx,y:hy},col=soft?SKC.ink:SKC.red;
+    o+=`<line x1="${hx}" y1="${hy.toFixed(1)}" x2="${hx}" y2="${g}" stroke="#bdb6b2" stroke-dasharray="4 5" stroke-width="1.5"/>`;
+    o+=skLeg(H,{x:hx-42,y:hy+118},L1,L2,SKC.far,9,26,-30).s;o+=skBody(H,7,88,16,40);
+    const L=skLeg(H,A,L1,L2,col,10,28,pitch);o+=L.s;const ang=skAng(H,L.k,L.a);
+    o+=skT(L.k.x+14,L.k.y+5,Math.round(ang)+'°',soft?SKC.blue:SKC.red,17,'start',700);
+    if(soft&&st>=0){const r=22,a1=Math.atan2(H.y-L.k.y,H.x-L.k.x),a2=Math.atan2(L.a.y-L.k.y,L.a.x-L.k.x),P=a=>`${(L.k.x+r*Math.cos(a)).toFixed(1)} ${(L.k.y+r*Math.sin(a)).toFixed(1)}`;o+=`<path d="M${P(a1)} A${r} ${r} 0 0 ${a2>a1?1:0} ${P(a2)}" fill="none" stroke="${SKC.blue}" stroke-width="2.5"/>`}
+    if(!soft&&st>=0&&st<.3){const f=1-st/.3,z=(x,y)=>`<path d="M${x-12} ${y} l6 -7 l6 7 l6 -7 l6 7" fill="none" stroke="${SKC.red}" stroke-width="2.5" opacity="${f.toFixed(2)}"/>`;o+=z(L.a.x-10,g+14)+z(L.k.x-30,L.k.y-14)+skT(L.k.x-40,L.k.y-26,'jolt',SKC.red,15,'end',700).replace('<text',`<text opacity="${f.toFixed(2)}"`)}
+    o+=skT(hx,348,soft?'Soft knee · do':'Straight leg · avoid',soft?SKC.ink:SKC.red,20,'middle',700);
+    o+=skT(hx,370,soft?'Foot under the hip, knee gives ~20°: a spring':'Foot far ahead, knee locked: brakes, jolts',SKC.mut,14)});
+  return o}
+function skHops(p,lift,comp,kAir,pogo){const g=240,L1=55,L2=55,s=Math.sin(2*Math.PI*p),up=s>0?lift*s:0,k=s>0?kAir:kAir-comp*(-s),ay=g-8-up,d=skLen(L1,L2,k),hy=ay-Math.sqrt(Math.max(0,d*d-16)),H={x:118,y:hy},toe=pogo&&s>0?-28*s:0;
+  let o=`<line x1="10" y1="${g}" x2="230" y2="${g}" stroke="#cfc8c3" stroke-width="2"/>`;o+=skLeg({x:112,y:hy},{x:108,y:ay},L1,L2,SKC.far,7,20,toe).s+skBody(H,3,60,11,25);
+  const L=skLeg(H,{x:122,y:ay},L1,L2,SKC.ink,8,22,toe);o+=L.s+skT(L.k.x+12,L.k.y+5,Math.round(skAng(H,L.k,L.a))+'°',SKC.blue,14,'start',700);
+  if(s<=0&&-s>.6)o+=skT(196,g-12,'knees soft',SKC.blue,13,'middle',700);return o}
+function skAskip(p){const g=240,L1=55,L2=55,D=SKC.D,legs=[0,.5].map(o=>{const m=Math.max(0,Math.sin(2*Math.PI*(p+o))),th=85*m*D,be=(12+95*m)*D,k={x:L1*Math.sin(th),y:L1*Math.cos(th)};return{m,k,a:{x:k.x+L2*Math.sin(th-be),y:k.y+L2*Math.cos(th-be)}}});
+  const hy=g-8-Math.max(...legs.map(l=>l.a.y)),H={x:105,y:hy},P=v=>({x:H.x+v.x,y:H.y+v.y});let o=`<line x1="10" y1="${g}" x2="230" y2="${g}" stroke="#cfc8c3" stroke-width="2"/>`;
+  const draw=(l,c,w)=>skL(H,P(l.k),c,w)+skL(P(l.k),P(l.a),c,w)+skFoot(P(l.a),20,l.m>.3?25*l.m:0,c,w*.75);o+=draw(legs[1],SKC.far,7)+skBody(H,4,60,11,10+40*(legs[1].m-legs[0].m));o+=draw(legs[0],SKC.ink,8);
+  const sup=legs[0].m<legs[1].m?legs[0]:legs[1];if(sup.m<.05){o+=skT(P(sup.k).x+12,P(sup.k).y+5,Math.round(skAng(H,P(sup.k),P(sup.a)))+'°',SKC.blue,14,'start',700)}
+  const dr=legs[0].m>legs[1].m?legs[0]:legs[1];if(dr.m>.8)o+=skT(P(dr.k).x+8,P(dr.k).y-12,'knee up',SKC.mut,13,'start');return o}
+function skStep(p){const g=240,L1=55,L2=55,top=g-32,k=172-50*(.5-.5*Math.cos(2*Math.PI*p)),A={x:118,y:top-8},d=skLen(L1,L2,k),bx=.35*(172-k),H={x:A.x-bx,y:A.y-Math.sqrt(Math.max(0,d*d-bx*bx))};
+  let o=`<line x1="10" y1="${g}" x2="230" y2="${g}" stroke="#cfc8c3" stroke-width="2"/><rect x="70" y="${top}" width="80" height="${g-top}" fill="#ebe6e2" stroke="#cfc8c3"/>`;
+  const fa={x:H.x+34,y:Math.min(g-8,H.y+L1+L2-4)};o+=skLeg(H,fa,L1,L2,SKC.far,7,20,fa.y>=g-8.5?0:-20).s+skBody(H,8+.35*(172-k),60,11,20);
+  const L=skLeg(H,A,L1,L2,SKC.ink,8,22,0);o+=L.s+skT(L.k.x+12,L.k.y+5,Math.round(skAng(H,L.k,L.a))+'°',SKC.blue,14,'start',700);if(k<135)o+=skT(196,40,'knee over toes',SKC.mut,13);return `<g transform="translate(0,10)">${o}</g>`}
+const SK_DRAW={cmp:[skCmp,1.9,.62],hops:[p=>skHops(p,20,24,170),.8,.8],pogo:[p=>skHops(p,9,9,172,true),.42,.8],askip:[skAskip,1.1,.25],step:[skStep,3.2,.5]};
+const skStill=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function skFrame(now){document.querySelectorAll('svg.sk').forEach(v=>{if(!skStill&&!v.getClientRects().length)return;const[f,per,still]=SK_DRAW[v.dataset.sk];v.innerHTML=f(skStill?still:(now/1000/per)%1)});if(!skStill)requestAnimationFrame(skFrame)}
+requestAnimationFrame(skFrame);
 
 // ---------- guide ----------
 const G=[

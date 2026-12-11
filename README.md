@@ -25,7 +25,8 @@ overstride and foot strike, says what to work on, and shows a 3D clip of the fau
 ![Form check findings with 3D fault-vs-fix clips](docs/images/form.png)
 
 **A training plan built from both.** Eight weeks based on your recent mileage and your form check, with heart-rate
-zones and form drills.
+zones and form drills, including a soft-knee warm-up that builds over the eight weeks. How to run shows an animated
+straight-leg versus soft-knee landing and the drills that teach it.
 
 ![Eight-week plan](docs/images/plan.png)
 
