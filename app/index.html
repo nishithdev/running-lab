@@ -83,7 +83,7 @@ pre,.scroll{overflow-x:auto}
 .appfoot{padding-top:0;border-top:1px solid var(--line);padding-top:16px}.appfoot a{color:inherit}
 .savedbox{margin-top:14px}.savedbox h3{margin:0 0 6px;font-size:17px}.savedrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.savedrow b{font-weight:600}.savedrow .sp{flex:1;min-width:180px}.savedrow button{padding:4px 12px}.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9d5b;margin-right:6px;vertical-align:middle}.rstats{margin-top:10px;font-size:14px}.rstats summary{cursor:pointer;font-weight:600}.rstats table{border-collapse:collapse;margin-top:6px;width:100%}.rstats td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.rstats td:first-child{color:#6b6460;white-space:nowrap;width:40%}#rsHist table{border-collapse:collapse;white-space:nowrap}#rsHist th,#rsHist td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left}.macopt{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#5d5753;margin-top:8px}.macopt input{margin-top:3px}.fixchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}.fixchips span{background:#c63d2f;color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}.fclip{grid-column:1/-1;margin-top:10px}.fclip summary{cursor:pointer;font-size:14px;font-weight:600;color:#c63d2f}.fclip video{width:100%;max-width:720px;aspect-ratio:16/9;display:block;border-radius:8px;margin-top:8px;background:#f3f0ed}.clips figcaption{font-size:15px;margin-top:6px}
 .c3d{width:100%;aspect-ratio:600/420;display:block;border-radius:8px;background:#f5f3f1}.c3d[hidden]{display:none}
-.vid3.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}.vid3.side #u3{margin-top:0!important;display:flex;flex-direction:column;min-width:0}.vid3.side #u3 h3{font-size:17px;margin:0 0 4px}.vid3.side .u3intro{display:none}.vid3.side #c3User{flex:1;aspect-ratio:auto;min-height:240px}
+.vid3.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}.vid3.side>.v3box{margin-top:0!important;display:flex;flex-direction:column;min-width:0}.vid3.side .v3box h3{font-size:17px;margin:0 0 4px}.vid3.side .u3intro{display:none}.vid3.side .v3box .c3d{flex:1;aspect-ratio:auto;min-height:240px}
 .demo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}.demo figure{margin:0}.demo figcaption{font-size:13px;color:var(--mute);text-align:center}
 .vlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.vlegend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center}
@@ -191,7 +191,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     </div>
     <div>
       <div id="fixChips" class="fixchips" aria-live="polite"></div><div class="vid3" id="vid3"><div class="stage" id="stage"><video id="vid" muted playsinline></video><canvas id="cv"></canvas><span id="ph" style="color:var(--mute)">Your skeleton overlay appears here</span></div>
-      <div id="u3" hidden style="margin-top:14px"><h3>Your run in 3D</h3><p class="small muted u3intro" style="margin:.2em 0 8px">Built from your video, frame by frame, and synced with the replay. Drag to walk around yourself; red pulsing parts are what to fix.</p><label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 6px;width:auto"><input type="checkbox" id="ghostOn" checked style="width:auto;margin:0"> Show the corrected ghost: your own movement, with only the flagged faults fixed</label><canvas id="c3User" class="c3d" role="img" aria-label="3D model of your running pose, with a see-through corrected ghost"></canvas><p class="small muted" id="ghostNote" style="margin:6px 0 0"></p></div></div>
+      <div id="u3" class="v3box" hidden style="margin-top:14px"><h3>Your run in 3D</h3><p class="small muted u3intro" style="margin:.2em 0 8px">Built from your video, frame by frame, and synced with the replay. Drag to walk around yourself; red pulsing parts are what to fix.</p><label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 6px;width:auto"><input type="checkbox" id="ghostOn" checked style="width:auto;margin:0"> Show the corrected ghost: your own movement, with only the flagged faults fixed</label><canvas id="c3User" class="c3d" role="img" aria-label="3D model of your running pose, with a see-through corrected ghost"></canvas><p class="small muted" id="ghostNote" style="margin:6px 0 0"></p></div></div>
       <div class="vlegend"><span><i style="background:#ff4b3a"></i>pulsing red = fix this</span><span><i style="background:#5aa2ff"></i>blue = fine / target zone</span><span><i style="background:repeating-linear-gradient(90deg,#999 0 4px,transparent 4px 8px)"></i>dashed = hip line / vertical</span></div>
       <div class="phases" id="vctl"><button type="button" class="ghost" id="replay" disabled>Replay with overlay</button><button type="button" class="ghost" id="pauseBtn">Pause</button><button type="button" class="ghost" id="step">Next frame</button><select id="speed" aria-label="Playback speed" style="width:auto;margin:0"><option value="1">1×</option><option value="0.5" selected>0.5×</option><option value="0.25">0.25×</option></select></div>
     </div>
@@ -238,7 +238,8 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <div id="lReplay" class="livesum" hidden>
     <div class="rphead"><h3 id="rpTitle">Replay</h3><button type="button" class="ghost" id="rpClose">Close</button></div>
     <div class="livegrid">
-      <div class="livecam" id="rpCam"><video id="rpVid" playsinline muted preload="auto"></video><canvas id="rpCv" aria-hidden="true"></canvas></div>
+      <div class="vid3" id="rpV3"><div class="livecam" id="rpCam"><video id="rpVid" playsinline muted preload="auto"></video><canvas id="rpCv" aria-hidden="true"></canvas></div>
+      <div id="rp3" class="v3box" hidden style="margin-top:12px"><h3>Your run in 3D</h3><p class="small muted u3intro" style="margin:.2em 0 6px">From the exact skeleton, smoothed and synced with the video. Drag to walk around yourself.</p><canvas id="c3Rp" class="c3d" aria-label="Your running form in 3D with the corrected ghost"></canvas><p class="small muted" id="rp3Note" style="margin:4px 0 0"></p></div></div>
       <div class="livepanel">
         <div class="livenum num" id="rpNum">–</div><div class="liveunit">steps per minute</div>
         <div class="livestate" id="rpState"></div>
@@ -352,7 +353,7 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   <dt>Cool down</dt><dd>5 min walk, then calves, hip flexors and hamstrings, 30 s each.</dd>
   <dt>Progress</dt><dd>Raise weekly distance by about 10%, and take an easier week every 4th week.</dd></dl></div>
 </div></section>
-<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.16.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
+<footer class="band appfoot"><div class="wrap small muted">Running Lab <span id="appVer">v1.17.0</span> · <a href="https://github.com/nishithdev/running-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a><span id="srvVer"></span></div></footer>
 
 <script src="vendor/three.min.js"></script>
 <script src="mp4demux.js"></script>
@@ -473,7 +474,7 @@ async function storePull(first){let st;try{st=await (await fetch('api/store',{ca
   kvSet('runlab.stats',stats.map(({kind,...s})=>s).sort((a,b)=>a.when<b.when?-1:1));
   lsSave();render();if(gChanged&&!isSavedView())showFindings();rsHistShow();
   $('#syncNote').innerHTML='<span class="syncdot"></span>Stored in the database on this Mac and shared with your other devices. Nothing is kept in this browser.'}
-const APP_VERSION='1.16.0';
+const APP_VERSION='1.17.0';
 (async()=>{try{const j=await (await fetch('api/health',{cache:'no-store'})).json();if(j.version)$('#srvVer').textContent=j.version===APP_VERSION?' · Mac server v'+j.version:' · Mac server v'+j.version+' (reload this page to update)'}catch{}})();
 (async()=>{if(!await storeOK()){if(ONMAC)$('#syncNote').textContent='Not connected to the Mac\'s database: changes on this page will not be kept.';return}await storePull(true);savedRefresh();
   setInterval(async()=>{if(document.hidden)return;try{const j=await (await fetch('api/store/rev',{cache:'no-store'})).json();if(j.rev!==STORE.rev)await storePull(false)}catch{}},4000);
@@ -1371,7 +1372,8 @@ function drawDemo3D(canvas,k,now,t){const{st,man}=demoStage();const front=FRONT.
 // ---- your run in 3D, from the pose model's world landmarks ----
 let U3=null;
 const BONE_R={def:.03,leg:.042,torso:.05};
-function setupUser3D(){if(!HAS3D||U3)return U3;const st=makeStage();st.dist=3.4;st.yaw=25;st.pitch=10;st.target.set(0,.9,0);
+function setupUser3D(){if(!HAS3D||U3)return U3;U3=make3D($('#c3User'),{onEl:$('#ghostOn'),noteEl:$('#ghostNote'),iss:()=>issues,g:()=>gait,fix:u3Fix});u3Loop();return U3}
+function make3D(cv,o){const st=makeStage();st.dist=3.4;st.yaw=25;st.pitch=10;st.target.set(0,.9,0);
   const base=mat('#e9e3de'),hot=mat('#e0473a'),blue=mat('#2d3440');const bones=EDGES.map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,12),base.clone());m.castShadow=true;st.scene.add(m);return m});
   const joints=[11,12,13,14,15,16,23,24,25,26,27,28].map(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),blue);m.castShadow=true;st.scene.add(m);return{i,m}});
   const head=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),base.clone());head.castShadow=true;st.scene.add(head);
@@ -1382,7 +1384,7 @@ function setupUser3D(){if(!HAS3D||U3)return U3;const st=makeStage();st.dist=3.4;
   const gHead=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),gm);gHead.renderOrder=2;st.scene.add(gHead);
   const gapG=new THREE.BufferGeometry();gapG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(GAP_PTS.length*6),3));
   const gaps=new THREE.LineSegments(gapG,new THREE.LineBasicMaterial({color:'#1d4fd6',transparent:true,opacity:.9,depthTest:false}));gaps.renderOrder=3;gaps.frustumCulled=false;st.scene.add(gaps);
-  U3={st,bones,joints,head,torso,hot,gBones,gJoints,gHead,gaps,raf:0,fig:[...bones,...joints.map(j=>j.m),head,torso]};orbit($('#c3User'),st,()=>{});u3Loop();return U3}
+  const X={...o,cv,st,bones,joints,head,torso,hot,gBones,gJoints,gHead,gaps,raf:0,fig:[...bones,...joints.map(j=>j.m),head,torso]};orbit(cv,st,()=>{});return X}
 const FAULT_EDGES={over:[[23,25],[25,27],[24,26],[26,28]],knee:[[23,25],[25,27],[24,26],[26,28]],heel:[[27,29],[28,30],[27,31],[28,32]],lean:[[11,23],[12,24]],osc:[[23,24]],drop:[[23,24]],valgus:[[23,25],[24,26]],cross:[[13,15],[14,16]],cadence:[]};
 const _up=window.THREE?new THREE.Vector3(0,1,0):null;
 // ---- corrected ghost: your own pose on this frame, with only the flagged faults fixed, bone lengths kept ----
@@ -1437,43 +1439,45 @@ function u3Track(){const fix=u3Fix(),fk=[...fix].sort().join();
   const F=frames.filter(f=>f.w&&f.w.length>=33),n=F.length;if(n<2){U3T=null;return null}
   const t=new Float64Array(n),raw=new Float32Array(n*99);
   F.forEach((f,k)=>{t[k]=f.t;for(let i=0;i<33;i++){const p=f.w[i];raw[k*99+i*3]=p.x;raw[k*99+i*3+1]=-p.y;raw[k*99+i*3+2]=-p.z}});
-  const P=u3Smooth(t,raw,99,.03),fl=new Float32Array(n);
+  U3T=u3Build(t,raw,fix,gait);U3T.src=frames;U3T.len=frames.length;U3T.fk=fk;U3T.g=gait;return U3T}
+// t: times; raw: 33 points a frame, already turned to y up and z toward the camera
+function u3Build(t,raw,fix,g){const n=t.length,P=u3Smooth(t,raw,99,.03),fl=new Float32Array(n);
   for(let k=0;k<n;k++){let m=1e9;for(const i of[27,28,29,30,31,32])m=Math.min(m,P[k*99+i*3+1]);fl[k]=.02-m}
   const fs=u3Smooth(t,fl,1,.05);for(let k=0;k<n;k++)for(let i=0;i<33;i++)P[k*99+i*3+1]+=fs[k];
   let G=null;if(fix.size){const d=new Float32Array(n*99),V=[];for(let i=0;i<33;i++)V.push(new THREE.Vector3());
-    for(let k=0;k<n;k++){for(let i=0;i<33;i++)V[i].set(P[k*99+i*3],P[k*99+i*3+1],P[k*99+i*3+2]);const Q=ghostPose(V,gait,fix);for(let i=0;i<33;i++){d[k*99+i*3]=Q[i].x-V[i].x;d[k*99+i*3+1]=Q[i].y-V[i].y;d[k*99+i*3+2]=Q[i].z-V[i].z}}
+    for(let k=0;k<n;k++){for(let i=0;i<33;i++)V[i].set(P[k*99+i*3],P[k*99+i*3+1],P[k*99+i*3+2]);const Q=ghostPose(V,g,fix);for(let i=0;i<33;i++){d[k*99+i*3]=Q[i].x-V[i].x;d[k*99+i*3+1]=Q[i].y-V[i].y;d[k*99+i*3+2]=Q[i].z-V[i].z}}
     G=u3Smooth(t,d,99,.05);for(let x=0;x<G.length;x++)G[x]+=P[x]}
-  U3T={src:frames,len:frames.length,fk,g:gait,t,P,G,n};return U3T}
+  return{t,P,G,n}}
 // the pose at any moment, blended between the two nearest video frames
-const U3S={P:Array.from({length:33},()=>new THREE.Vector3()),G:Array.from({length:33},()=>new THREE.Vector3())};
-function u3At(T,t){const a=T.t;let lo=0,hi=T.n-1;if(t<a[0]-.08||t>a[hi]+.08)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=t)lo=m;else hi=m-1}
+const U3S=window.THREE&&{P:Array.from({length:33},()=>new THREE.Vector3()),G:Array.from({length:33},()=>new THREE.Vector3())};
+function u3At(T,t,S=U3S){const a=T.t;let lo=0,hi=T.n-1;if(t<a[0]-.08||t>a[hi]+.08)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=t)lo=m;else hi=m-1}
   let k=lo,u=0;if(k<T.n-1&&t>a[k]){const g=a[k+1]-a[k];if(g<=.2)u=(t-a[k])/g;else if(t-a[k]>.08){if(a[k+1]-t<=.08){k++}else return null}}
   const f=(A,o)=>{for(let i=0;i<33;i++){const p=k*99+i*3,q=p+(u?99:0);o[i].set(A[p]+(A[q]-A[p])*u,A[p+1]+(A[q+1]-A[p+1])*u,A[p+2]+(A[q+2]-A[p+2])*u)}return o};
-  return{P:f(T.P,U3S.P),G:T.G?f(T.G,U3S.G):null}}
+  return{P:f(T.P,S.P),G:T.G?f(T.G,S.G):null}}
 // drawn on every screen refresh: between video frames the time runs on from the last frame at the playback speed
 const U3C={mt:0,at:0};
 const u3Clock=()=>vid.paused||!U3C.at?vid.currentTime:Math.min(U3C.mt+(performance.now()-U3C.at)/1000*vid.playbackRate,U3C.mt+.25);
 function u3Now(t){if(!U3||busy)return;const T=u3Track(),pre=T&&u3At(T,t);if(pre)drawUser3D(null,pre);else if(!T&&lastW)drawUser3D(lastW);else u3Blank()}
 // out of view at this moment: an empty floor rather than a frozen or missing figure
-function u3Blank(){[...U3.fig,...U3.gBones,...U3.gJoints.map(j=>j.m),U3.gHead,U3.gaps].forEach(m=>m.visible=false);if(performance.now()-(U3.nAt||0)>300){U3.nAt=performance.now();$('#ghostNote').textContent='You are not in view at this moment of the video.'}renderTo(U3.st,$('#c3User'))}
+function u3Blank(X=U3){[...X.fig,...X.gBones,...X.gJoints.map(j=>j.m),X.gHead,X.gaps].forEach(m=>m.visible=false);if(performance.now()-(X.nAt||0)>300){X.nAt=performance.now();X.noteEl.textContent='You are not in view at this moment of the video.'}renderTo(X.st,X.cv)}
 function u3Loop(){const tick=()=>{U3.raf=requestAnimationFrame(tick);if(document.hidden||!$('#c3User').getClientRects().length)return;u3Now(u3Clock())};cancelAnimationFrame(U3.raf);tick()}
 // beside the video when it is portrait (or the column is wide); stacked under it otherwise
-function u3Layout(){const b=$('#vid3'),vw=vid.videoWidth,vh=vid.videoHeight,side=!$('#u3').hidden&&vw>0&&(vw<vh||b.clientWidth>=900);
-  if(U3&&U3.side!==side){U3.side=side;U3.st.dist=side?4.6:3.4}b.classList.toggle('side',side);$('#stage').style.aspectRatio=side?vw+'/'+vh:''}
-addEventListener('resize',()=>{if(U3)u3Layout()});vid.addEventListener('loadedmetadata',()=>{if(U3)u3Layout()});
-function drawUser3D(w,pre){if(!U3||!w&&!pre)return;const{st,bones,joints,head,torso}=U3;U3.fig.forEach(m=>m.visible=true);let P;
+function u3Layout(){const vw=vid.videoWidth,vh=vid.videoHeight;$('#stage').style.aspectRatio=v3Side($('#vid3'),U3,!$('#u3').hidden&&vw>0,vw,vh)?vw+'/'+vh:''}
+function v3Side(b,X,on,vw,vh){const side=!!X&&on&&(vw<vh||b.clientWidth>=900);if(X&&X.side!==side){X.side=side;X.st.dist=side?4.6:3.4}b.classList.toggle('side',side);return side}
+addEventListener('resize',()=>{if(U3)u3Layout();if(RP.id)rp3Layout()});vid.addEventListener('loadedmetadata',()=>{if(U3)u3Layout()});
+function drawUser3D(w,pre,X=U3){if(!X||!w&&!pre)return;const{st,bones,joints,head,torso}=X,issues=X.iss(),gait=X.g();X.fig.forEach(m=>m.visible=true);let P;
   if(pre)P=i=>pre.P[i].clone();else{const V=i=>new THREE.Vector3(w[i].x,-w[i].y,-w[i].z),minY=Math.min(...[27,28,29,30,31,32].map(i=>-w[i].y)),off=new THREE.Vector3(0,-minY+.02,0);P=i=>V(i).add(off)}
-  {const on=$('#ghostOn').checked,fix=u3Fix(),Gp=on?(pre?pre.G:ghostPose(w.map((_,i)=>P(i)),gait,fix)):null,vis=!!Gp&&fix.size>0;
-    U3.gBones.forEach(m=>m.visible=vis);U3.gJoints.forEach(({m})=>m.visible=vis);U3.gHead.visible=vis;U3.gaps.visible=vis;let worst=null;
-    if(vis){EDGES.forEach(([a,b],n)=>{const A=Gp[a],B=Gp[b],m=U3.gBones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());const r=(a>=23&&b>=23?BONE_R.leg:BONE_R.def)*1.15;m.scale.set(r,len,r)});
-      U3.gJoints.forEach(({i,m})=>m.position.copy(Gp[i]));U3.gHead.position.copy(Gp[7].clone().add(Gp[8]).multiplyScalar(.5));
-      const pa=U3.gaps.geometry.attributes.position;GAP_PTS.forEach(([i,nm,sd],n)=>{const a=P(i),b=Gp[i],d=a.distanceTo(b),z=d<.02;pa.setXYZ(2*n,a.x,a.y,a.z);pa.setXYZ(2*n+1,z?a.x:b.x,z?a.y:b.y,z?a.z:b.z);
+  {const on=X.onEl.checked,fix=X.fix(),Gp=on?(pre?pre.G:ghostPose(w.map((_,i)=>P(i)),gait,fix)):null,vis=!!Gp&&fix.size>0;
+    X.gBones.forEach(m=>m.visible=vis);X.gJoints.forEach(({m})=>m.visible=vis);X.gHead.visible=vis;X.gaps.visible=vis;let worst=null;
+    if(vis){EDGES.forEach(([a,b],n)=>{const A=Gp[a],B=Gp[b],m=X.gBones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());const r=(a>=23&&b>=23?BONE_R.leg:BONE_R.def)*1.15;m.scale.set(r,len,r)});
+      X.gJoints.forEach(({i,m})=>m.position.copy(Gp[i]));X.gHead.position.copy(Gp[7].clone().add(Gp[8]).multiplyScalar(.5));
+      const pa=X.gaps.geometry.attributes.position;GAP_PTS.forEach(([i,nm,sd],n)=>{const a=P(i),b=Gp[i],d=a.distanceTo(b),z=d<.02;pa.setXYZ(2*n,a.x,a.y,a.z);pa.setXYZ(2*n+1,z?a.x:b.x,z?a.y:b.y,z?a.z:b.z);
         if(d>=.03&&(!worst||d>worst.d)){const sv=gait?.view==='side',fw=sv?(a.x-b.x)*(gait?.dir||1):(a.z-b.z)*(gait?.view==='back'?-1:1),dy=a.y-b.y,
           own=sv?0:Math.sign((sd?P(sd==='L'?23:24).x:a.x)-(P(23).x+P(24).x)/2)||1,sw=sv?a.z-b.z:(a.x-b.x)*own,
           ax=Math.abs(fw)>=Math.max(Math.abs(dy),Math.abs(sw))?(fw>0?'ahead of':'behind'):Math.abs(dy)>=Math.abs(sw)?(dy>0?'higher than':'lower than'):sv?'to the side of':sw>0?'wider than':'further in than';worst={d,txt:`${sd?{L:'Left',R:'Right'}[sd]+' ':''}${nm}: ${Math.round(d*100)} cm ${ax} the ghost`}}});pa.needsUpdate=true}
     const fixes=[...fix].map(k=>NAMES[k].toLowerCase()).join(', '),left=[...issues].filter(k=>k==='cadence'||k==='osc').map(k=>NAMES[k].toLowerCase());
     const note=!on?'':!fix.size?(issues.size?`The ghost moves like you here: ${left.join(' and ')} is about rhythm and bounce, which a single pose cannot show.`:'Nothing was flagged, so the ghost would move exactly like you.'):`Blue ghost = you with ${fixes} fixed.${left.length?' Not shown: '+left.join(' and ')+'.':''} ${worst?'Now: '+worst.txt+'.':'This frame: you match the ghost.'}`;
-    if(!pre||vid.paused||performance.now()-(U3.nAt||0)>300){U3.nAt=performance.now();$('#ghostNote').textContent=note}}
+    if(!pre||vid.paused||performance.now()-(X.nAt||0)>300){X.nAt=performance.now();X.noteEl.textContent=note}}
   const hotSet=new Set();issues.forEach(k=>(FAULT_EDGES[k]||[]).forEach(e=>hotSet.add(e.join('-'))));const k=.5+.5*Math.sin(performance.now()/160);
   EDGES.forEach(([a,b],n)=>{const A=P(a),B=P(b),m=bones[n],d=B.clone().sub(A),len=d.length();m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(_up,d.normalize());
     const r=[11,12,23,24].includes(a)&&[11,12,23,24].includes(b)?BONE_R.torso*.6:a>=23&&b>=23?BONE_R.leg:BONE_R.def;m.scale.set(r,len,r);
@@ -1482,7 +1486,7 @@ function drawUser3D(w,pre){if(!U3||!w&&!pre)return;const{st,bones,joints,head,to
   const ears=P(7).add(P(8)).multiplyScalar(.5);head.position.copy(ears);
   const q=[P(11),P(12),P(24),P(11),P(24),P(23)];const pa=torso.geometry.attributes.position;q.forEach((v,i)=>pa.setXYZ(i,v.x,v.y,v.z));pa.needsUpdate=true;torso.geometry.computeVertexNormals();
   torso.material.color.set(issues.has('lean')?'#a8352a':'#2d3440');
-  renderTo(st,$('#c3User'))}
+  renderTo(st,X.cv)}
 
 try{setup3D()}catch(e){console.warn('3D off',e)}
 setPhase(reduce?0:-1);requestAnimationFrame(tickStick);if(!reduce)requestAnimationFrame(tickDemos);
@@ -1577,7 +1581,7 @@ async function replayOpen(id){const s=liveLoad().find(x=>x.id===id.split('__')[0
   $('#rpNote').textContent=hasV?(D.retracked?`Skeleton redone on every video frame: a pose on ${D.retracked.poses.toLocaleString()} of ${D.retracked.frames.toLocaleString()} frames.`:'The skeleton here was recorded live 15 times a second. Press Exact skeleton to find it on every video frame.'):'No video for this session (older videos are removed to save space, or the browser could not record); the skeleton and readings replay.';
   $('#rpExact').hidden=!hasV||!!D.retracked;$('#rpExact').disabled=false;
   replayRender(0);box.scrollIntoView({behavior:'smooth',block:'start'});
-  if(hasV&&r.headers.get('X-Retracking'))replayExact(true)} // the automatic exact skeleton is still running: follow it, then reload
+  rp3Load(id);if(hasV&&r.headers.get('X-Retracking'))replayExact(true)} // the automatic exact skeleton is still running: follow it, then reload
 async function replayExact(auto){const id=RP.id;if(!id)return;const b=$('#rpExact'),note=$('#rpNote');if(auto!==true)replayPause();b.disabled=true;note.textContent='Finding the pose on every frame of the video…';
   try{const r=await fetch('api/live/replay/'+encodeURIComponent(id)+'/retrack',{method:'POST'});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'failed');
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='',res=null;
@@ -1585,11 +1589,11 @@ async function replayExact(auto){const id=RP.id;if(!id)return;const b=$('#rpExac
       if(m.error)throw new Error(m.error);if(m.total&&RP.id===id)note.textContent=`Finding the pose on every frame of the video… ${Math.round(m.done/m.total*100)}%`;if(m.ok)res=m}}
     if(!res)throw new Error('stopped');if(RP.id===id)await replayOpen(id)}
   catch(e){if(RP.id===id){note.textContent='Could not redo the skeleton ('+e.message+').';b.disabled=false}}}
-function replayClose(){replayPause();const v=$('#rpVid');v.pause();v.removeAttribute('src');v.load?.();$('#lReplay').hidden=true;RP.id=null}
+function replayClose(){replayPause();const v=$('#rpVid');v.pause();v.removeAttribute('src');v.load?.();$('#lReplay').hidden=true;RP.id=null;RP.T3=null;$('#rp3').hidden=true}
 const rpClock=()=>RP.hasV?$('#rpVid').currentTime+(RP.D.recT0||0):RP.t;
-function replayPlay(){if(!RP.id)return;RP.playing=true;$('#rpPlay').textContent='Pause';const rate=+$('#rpRate').value;
+function replayPlay(){if(!RP.id)return;RP.playing=true;RP.at=0;$('#rpPlay').textContent='Pause';const rate=+$('#rpRate').value;
   if(RP.hasV){const v=$('#rpVid');v.playbackRate=rate;if(rpClock()>=RP.dur-.2)v.currentTime=0;v.play().catch(()=>{})}else if(RP.t>=RP.dur-.2)RP.t=0;
-  const v=$('#rpVid');if(RP.hasV&&v.requestVideoFrameCallback){const cb=(_,m)=>{if(!RP.playing)return;replayRender(m.mediaTime+(RP.D.recT0||0));v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb);return}
+  const v=$('#rpVid');if(RP.hasV&&v.requestVideoFrameCallback){const cb=(_,m)=>{if(!RP.playing)return;RP.mt=m.mediaTime+(RP.D.recT0||0);RP.at=performance.now();replayRender(RP.mt);v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb);return}
   RP.last=performance.now();cancelAnimationFrame(RP.raf);const step=now=>{if(!RP.playing)return;if(!RP.hasV){RP.t+=(now-RP.last)/1000*+$('#rpRate').value;if(RP.t>=RP.dur){RP.t=RP.dur;replayPause()}}RP.last=now;replayRender(rpClock());RP.raf=requestAnimationFrame(step)};RP.raf=requestAnimationFrame(step)}
 function replayPause(){RP.playing=false;cancelAnimationFrame(RP.raf);$('#rpPlay').textContent='Play';if(RP.hasV)$('#rpVid').pause()}
 function replaySeek(t){if(!RP.id)return;t=Math.max(0,Math.min(RP.dur,t));if(RP.hasV)$('#rpVid').currentTime=Math.max(0,t-(RP.D.recT0||0));else RP.t=t;replayRender(t)}
@@ -1615,6 +1619,25 @@ function replayGhost(lm,lo,s,W,H){const note=$('#rpGhostNote'),D=RP.D,on=$('#rpG
     if(d>=.03&&(!worst||d>worst.d)){const dx=p.x-g.x,dy=p.y-g.y,ax=Math.abs(dx)>=Math.abs(dy)?(side?(dx*dir>0?'ahead of':'behind'):(dx*(Math.sign((sd?P[sd==='L'?23:24].x:p.x)-cx)||1)>0?'wider than':'further in than')):(dy>0?'higher than':'lower than');
       worst={d,txt:`${sd?{L:'Left',R:'Right'}[sd]+' ':''}${nm}: ${Math.round(d*100)} cm ${ax} the ghost`}}});
   x.restore();note.textContent=`Blue ghost = you with ${fixes} fixed (flagged during this session). ${worst?'Now: '+worst.txt+'.':'This moment: you match the ghost.'}`}
+// 3D view of a live replay, from the 3D points the exact skeleton saves; smoothed and drawn on every screen refresh
+// like "Your run in 3D", with the ghost fixing what was flagged for this camera's view during the session
+let RP3=null;const RP3S=window.THREE?{P:Array.from({length:33},()=>new THREE.Vector3()),G:Array.from({length:33},()=>new THREE.Vector3())}:null;
+function rp3Fix(){const cues=RP.s?.cues||{};return new Set(RPG[RP.view==='side'?'side':'front'].filter(k=>(cues[k]||0)>=5))}
+function rp3Layout(){const D=RP.D;v3Side($('#rpV3'),RP3,!$('#rp3').hidden,D?.W||0,D?.H||0)}
+async function rp3Load(id){$('#rp3').hidden=true;$('#rpGhostNote').hidden=false;$('#rpV3').classList.remove('side');RP.T3=null;if(!HAS3D)return;
+  let A;try{const r=await fetch('api/live/replay/'+encodeURIComponent(id)+'/world',{cache:'no-store'});if(!r.ok)return;A=await r.json()}catch{return}
+  if(RP.id!==id||!Array.isArray(A)||A.length<2)return;
+  const n=A.length,t=new Float64Array(n),raw=new Float32Array(n*99);
+  A.forEach((f,k)=>{t[k]=f[0];for(let i=0;i<33;i++){raw[k*99+i*3]=f[1+3*i]/100;raw[k*99+i*3+1]=-f[2+3*i]/100;raw[k*99+i*3+2]=-f[3+3*i]/100}});
+  let tw=0;for(let k=0;k<n;k++)tw+=raw[k*99+93]-raw[k*99+87]+raw[k*99+96]-raw[k*99+90]; // toes ahead of heels: the way you run
+  const L=RP.D.secs.map(x=>x.lean).filter(x=>x!=null).sort((a,b)=>a-b);
+  RP.g3={dir:Math.sign(tw)||1,view:RP.view==='side'?'side':RP.view==='back'?'back':'front',lean:L.length?L[L.length>>1]:NaN};
+  const T=u3Build(t,raw,rp3Fix(),RP.g3);if(RP.id!==id)return;RP.T3=T;
+  if(!RP3){RP3=make3D($('#c3Rp'),{onEl:$('#rpGhostOn'),noteEl:$('#rp3Note'),iss:rp3Fix,g:()=>RP.g3,fix:rp3Fix});rp3Loop()}
+  $('#rp3').hidden=false;$('#rpGhostNote').hidden=true;rp3Layout()}
+const rp3Clock=()=>RP.playing&&RP.hasV&&RP.at?Math.min(RP.mt+(performance.now()-RP.at)/1000*$('#rpVid').playbackRate,RP.mt+.25):rpClock();
+function rp3Loop(){const tick=()=>{RP3.raf=requestAnimationFrame(tick);if(!RP.id||!RP.T3||document.hidden||!$('#c3Rp').getClientRects().length)return;
+  const pre=u3At(RP.T3,rp3Clock(),RP3S);if(pre)drawUser3D(null,pre,RP3);else u3Blank(RP3)};tick()}
 function replayRender(t){const D=RP.D;if(!D)return;
   // skeleton: nearest recorded pose (within 0.25 s)
   const T=D.track;let lo=0,hi=T.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m][0]<=t+.002)lo=m;else hi=m-1}

@@ -429,6 +429,18 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.path.startswith("/api/live/replay/"):  # GET /api/live/replay/<session id>[/video]
             rest = urllib.parse.unquote(self.path.split("/api/live/replay/", 1)[1].split("?")[0])
+            if rest.endswith("/world"):  # 3D body points of a re-tracked replay (gzip JSON)
+                gz = store_db.replay_world_get(_clean_id(rest[:-6]))
+                if not gz:
+                    return self._json({"error": "not found"}, 404)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Content-Length", str(len(gz)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(gz)
+                return
             want_video = rest.endswith("/video")
             sid = _clean_id(rest[:-6] if want_video else rest)
             if want_video:
@@ -452,6 +464,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(gz)))
             self.send_header("X-Has-Video", "1" if store_db.live_video_path(sid) else "0")
+            self.send_header("X-Has-3D", "1" if store_db.replay_world_get(sid) else "0")
             with RETRACK_LOCK:
                 st = RETRACK.get(sid)
             if st and not ("ok" in st or "error" in st):
@@ -845,7 +858,7 @@ def _retrack_work(sid):
         _retrack_set(sid, done=round(min(sum(prog.values()), dur), 2), total=round(dur, 2))
         time.sleep(0.25)
     rows = sorted((r for f in futs for r in f.result()), key=lambda r: r["t"])
-    off, track, seen = float(D.get("recT0") or 0), [], set()
+    off, track, world, seen = float(D.get("recT0") or 0), [], [], set()
     for r in rows:
         if not r["lm"] or r["t"] in seen:
             continue
@@ -854,6 +867,8 @@ def _retrack_work(sid):
         for p in r["lm"]:
             row += [round(p[0], 4), round(p[1], 4)]
         track.append(row)
+        if r.get("w"):  # 3D body points in centimetres around the hips, for the 3D view of the replay
+            world.append([row[0]] + [round(v * 100) for p in r["w"] for v in p])
     if not track:
         raise RuntimeError("no pose found in the video")
     if not store_db.replay_get(sid):
@@ -863,7 +878,9 @@ def _retrack_work(sid):
     D["track"] = track
     D["retracked"] = {"frames": len(rows), "poses": len(track), "at": int(time.time() * 1000)}
     store_db.replay_put(sid, gzip.compress(json.dumps(D, separators=(",", ":")).encode(), 6))
-    return {"frames": len(rows), "poses": len(track), "secs": round(time.time() - t0, 1)}
+    if world:
+        store_db.replay_world_put(sid, gzip.compress(json.dumps(world, separators=(",", ":")).encode(), 6))
+    return {"frames": len(rows), "poses": len(track), "world": len(world), "secs": round(time.time() - t0, 1)}
 
 
 def main():

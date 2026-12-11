@@ -20,7 +20,7 @@ Each session is saved with its readings, so you can compare runs:
 ![Live cadence: steps per minute, form tiles and past sessions](docs/images/live.png)
 
 **Form check from a video.** Upload a side-on clip. It measures cadence, bounce, knee angle at landing, lean,
-overstride and foot strike, says what to work on, and shows a 3D clip of the fault next to the fix. "Your run in 3D", beside the video and smoothed to play fluidly, adds a see-through corrected ghost: your own movement with only the flagged faults fixed. Slow-motion clips (120 or 240 fps) are spotted and scored in real time.
+overstride and foot strike, says what to work on, and shows a 3D clip of the fault next to the fix. "Your run in 3D" (on form checks and live replays), beside the video and smoothed to play fluidly, adds a see-through corrected ghost: your own movement with only the flagged faults fixed. Slow-motion clips (120 or 240 fps) are spotted and scored in real time.
 
 ![Form check findings with 3D fault-vs-fix clips](docs/images/form.png)
 

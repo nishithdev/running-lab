@@ -55,6 +55,8 @@ def init(data_dir):
     with LOCK, _con() as c:
         c.executescript(SCHEMA)
         c.execute("INSERT OR IGNORE INTO meta VALUES('rev','0')")
+        if "world" not in [r[1] for r in c.execute("PRAGMA table_info(live_replays)")]:  # 3D body points of a re-tracked replay
+            c.execute("ALTER TABLE live_replays ADD COLUMN world BLOB")
     _migrate_files(data_dir)
 
 
@@ -287,6 +289,17 @@ def replay_put(sid, gz):
 def replay_get(sid):
     with _con() as c:
         r = c.execute("SELECT frames FROM live_replays WHERE id = ?", (sid,)).fetchone()
+    return bytes(r[0]) if r and r[0] else None
+
+
+def replay_world_put(sid, gz):
+    with LOCK, _con() as c:
+        c.execute("UPDATE live_replays SET world = ? WHERE id = ?", (gz, sid))
+
+
+def replay_world_get(sid):
+    with _con() as c:
+        r = c.execute("SELECT world FROM live_replays WHERE id = ?", (sid,)).fetchone()
     return bytes(r[0]) if r and r[0] else None
 
 

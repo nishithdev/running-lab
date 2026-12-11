@@ -3,6 +3,19 @@
 Running Lab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH. The version is in `VERSION`,
 shown in the page footer, and reported by the Mac server at `/api/health`.
 
+## 1.17.0 — 2026-12-11
+
+### Added
+- Live session replays get "Your run in 3D" with the corrected ghost too, the same smooth view as the form check:
+  smoothed over time with no lag, blended between video frames and drawn on every screen refresh. It sits beside
+  a portrait video and under a landscape one. The ghost fixes what was flagged for that camera's view during the
+  session, and its note measures the gaps in 3D (it replaces the flat note while the 3D view shows).
+- The exact skeleton now also keeps the 3D body points (in centimetres, gzip, about 1 MB for 8 minutes), stored with
+  the replay and deleted with it. A replay redone before this version needs Exact skeleton again to get its 3D view.
+
+### Changed
+- The 3D view is built by one shared function for the form check and replays.
+
 ## 1.16.0 — 2026-12-11
 
 ### Changed
